@@ -33,7 +33,7 @@ export function Statistika() {
     return [...g].sort((a, b) => b - a);
   }, [podaci, postavke.skolskaGodinaPocetak]);
 
-  if (!podaci) return <Zaglavlje naslov="Izvještaji" />;
+  if (!podaci) return <Zaglavlje naslov="Statistika i izvještaji" nazadNa="/dokumentacija" />;
   const s = izracunajStatistiku(podaci, izabrana, period);
 
   const excel = async () => {
@@ -51,13 +51,13 @@ export function Statistika() {
 
   return (
     <>
-      <Zaglavlje naslov="Izvještaji" />
+      <Zaglavlje naslov="Statistika i izvještaji" nazadNa="/dokumentacija" />
       <main className="sadrzaj sirok">
         <div className="plocice">
           <a href="#/dokumentacija" className="istaknuta"><Ikona ime="kopija" /><strong>Dokumentacija</strong><span>inspekcija, obrasci, propisi</span></a>
           <a href="#/uvid" className="istaknuta"><Ikona ime="print" /><strong>Za uvid pedagogu</strong><span>sve što se traži na uvid</span></a>
           <a href="#/ai" className="ai-plocica"><Ikona ime="iskra" /><strong>Pametni alati</strong><span>plan, izvještaj, zapisnik, letak</span></a>
-          <a href="#/izvjestaj"><Ikona ime="kalendar" /><strong>Dnevni / sedmični</strong><span>izvještaj šta sam radio/la</span></a>
+          <a href="#/izvjestaj"><Ikona ime="kalendar" /><strong>Izvještaj o radu</strong><span>3 dana, 7 dana, mjesec – detaljno</span></a>
           <a href={`#/print/dnevnik/${danasIso().slice(0, 7)}`}><Ikona ime="print" /><strong>Dnevnik rada</strong><span>ovaj mjesec, za print</span></a>
           <a href="#/print/spiskovi"><Ikona ime="ucenici" /><strong>Spiskovi odjeljenja</strong><span>svako odjeljenje s razrednikom</span></a>
           <a href="#/instrumenti"><Ikona ime="knjiga" /><strong>Psihološki instrumenti</strong><span>upitnici, bodovanje, sociometrija</span></a>

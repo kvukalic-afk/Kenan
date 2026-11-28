@@ -8,6 +8,8 @@ import { RedStavke, StatusOznaka, Zaglavlje, type StavkaVremena } from '../compo
 import { useToast } from '../components/Toast';
 import { AnalizaModal } from '../components/AnalizaModal';
 import { RedTestiranja } from './Instrumenti';
+import { NAZIV_ZAPISA, spominjanja, sviZapisi, type Spominjanje } from '../lib/zapisi';
+import { ucitajSvePodatke } from '../lib/podaci';
 import { REZIMI, sastaviIzvore, type RezimAnalize } from '../lib/analiza';
 import { prikaz } from '../lib/datum';
 import { idi } from '../lib/router';
@@ -20,19 +22,26 @@ export function Karton({ sifra }: { sifra: string }) {
   const [uredi, setUredi] = useState(false);
   const [aiPregled, setAiPregled] = useState<RezimAnalize | null>(null);
   const podaci = useLiveQuery(async () => {
-    const [ucenik, razgovori, saradnja, radionice, razredi, biljeske, analize, testiranja] = await Promise.all([
+    const [ucenik, razredi, sve] = await Promise.all([
       db.ucenici.where('sifra').equals(sifra).first(),
-      db.razgovori.where('sifra').equals(sifra).toArray(),
-      db.saradnja.where('sifra').equals(sifra).toArray(),
-      db.radionice.where('ucenicizaPracenje').equals(sifra).toArray(),
       db.razredi.toArray(),
-      db.brzeBiljeske.where('sifra').equals(sifra).toArray(),
-      db.analize.where('sifra').equals(sifra).toArray(),
-      db.testiranja.where('sifra').equals(sifra).toArray(),
+      ucitajSvePodatke(),
     ]);
+    const razgovori = sve.razgovori.filter((r) => r.sifra === sifra);
+    const saradnja = sve.saradnja.filter((s) => s.sifra === sifra);
+    const radionice = sve.radionice.filter((r) => (r.ucenicizaPracenje ?? []).includes(sifra));
+    const biljeske = sve.brzeBiljeske.filter((b) => b.sifra === sifra);
+    const analize = sve.analize.filter((a) => a.sifra === sifra);
+    const testiranja = sve.testiranja.filter((t) => t.sifra === sifra);
     const razrednik = razredi.find((r) => r.razred === ucenik?.razred)?.razrednik ?? '';
     testiranja.sort((a, b) => b.datum.localeCompare(a.datum) || b.createdAt.localeCompare(a.createdAt));
-    return { ucenik, razgovori, saradnja, radionice, razrednik, biljeske, analize, testiranja };
+    // sve ostalo gdje se učenik pojavljuje: obrasci, sociometrija i spominjanje u tekstu drugih zapisa
+    const vec = new Set<string>([
+      ...razgovori.map((x) => `razgovor:${x.id}`), ...saradnja.map((x) => `saradnja:${x.id}`), ...radionice.map((x) => `radionica:${x.id}`),
+      ...biljeske.map((x) => `biljeska:${x.id}`), ...analize.map((x) => `analiza:${x.id}`), ...testiranja.map((x) => `testiranje:${x.id}`),
+    ]);
+    const spomenut = ucenik ? spominjanja(ucenik, sviZapisi(sve), vec) : [];
+    return { ucenik, razgovori, saradnja, radionice, razrednik, biljeske, analize, testiranja, spomenut };
   }, [sifra]);
 
   if (!podaci) return <Zaglavlje naslov={sifra} nazadNa="/ucenici" />;
@@ -46,7 +55,8 @@ export function Karton({ sifra }: { sifra: string }) {
     );
   }
 
-  const linija: (StavkaVremena | { vrsta: 'biljeska'; z: BrzaBiljeska })[] = [
+  const linija: (StavkaVremena | { vrsta: 'biljeska'; z: BrzaBiljeska } | { vrsta: 'spomen'; z: { id: string; datum: string; createdAt: string }; s: Spominjanje })[] = [
+    ...podaci.spomenut.map((s) => ({ vrsta: 'spomen' as const, z: { id: s.zapis.kljuc, datum: s.zapis.datum, createdAt: s.zapis.createdAt }, s })),
     ...podaci.biljeske.map((z) => ({ vrsta: 'biljeska' as const, z })),
     ...podaci.razgovori.map((z) => ({ vrsta: 'razgovor' as const, z })),
     ...podaci.saradnja.map((z) => ({ vrsta: 'saradnja' as const, z })),
@@ -74,6 +84,7 @@ export function Karton({ sifra }: { sifra: string }) {
           <div className="red-dugmadi" style={{ marginTop: 12 }}>
             <a className="dugme primarno" href={`#/novi/razgovor?sifra=${encodeURIComponent(sifra)}`}><Ikona ime="razgovor" /> + Razgovor</a>
             <a className="dugme" href={`#/novi/saradnja?sifra=${encodeURIComponent(sifra)}`}><Ikona ime="saradnja" /> + Saradnja</a>
+            <a className="dugme" href={`#/biljeske?sifra=${encodeURIComponent(sifra)}`}><Ikona ime="uredi" /> + Bilješka</a>
             <button type="button" className="dugme" onClick={() => setUredi(true)}><Ikona ime="uredi" /> Uredi</button>
             <a className="dugme" href={`#/print/karton/${encodeURIComponent(sifra)}`}><Ikona ime="print" /> Preuzmi karton za print</a>
           </div>
@@ -117,7 +128,7 @@ export function Karton({ sifra }: { sifra: string }) {
 
         <div className="naslov-sekcije">
           <h2>Vremenska linija</h2>
-          <span className="blijedo malo">{podaci.razgovori.length} razg. · {podaci.saradnja.length} sar. · {podaci.radionice.length} rad.</span>
+          <span className="blijedo malo">{podaci.razgovori.length} razg. · {podaci.saradnja.length} sar. · {podaci.radionice.length} rad.{podaci.spomenut.length ? ` · ${podaci.spomenut.length} drugo` : ''}</span>
         </div>
         {linija.length === 0 ? (
           <Prazno>Još nema zapisa za ovog učenika. Dodaj prvi razgovor dugmetom „+ Razgovor“.</Prazno>
@@ -125,7 +136,19 @@ export function Karton({ sifra }: { sifra: string }) {
           <ul className="vremenska-linija">
             {linija.map((s) => (
               <li key={s.z.id}>
-                {s.vrsta === 'biljeska' ? (
+                {s.vrsta === 'spomen' ? (
+                  <a className="stavka" href={s.s.zapis.href}>
+                    <span className={`vrsta ${s.s.nacin === 'tekst' ? 'spomen' : 'instrument'}`} aria-hidden />
+                    <span className="glavno">
+                      <span className="red1">
+                        <span className={`oznaka ${s.s.nacin === 'tekst' ? 'spomen' : 'instrument'}`}>{s.s.nacin === 'tekst' ? 'Spomenut/a' : NAZIV_ZAPISA[s.s.zapis.vrsta]}</span>
+                        {s.s.nacin === 'tekst' ? `${NAZIV_ZAPISA[s.s.zapis.vrsta]}${s.s.zapis.sifre[0] ? ` – ${s.s.zapis.sifre[0]}` : ''}: ${s.s.zapis.naslov}` : s.s.zapis.naslov}
+                      </span>
+                      <span className="red2">{s.s.opis}</span>
+                    </span>
+                    <span className="desno broj">{prikaz(s.z.datum)}</span>
+                  </a>
+                ) : s.vrsta === 'biljeska' ? (
                   <a className="stavka" href="#/biljeske">
                     <span className="vrsta biljeska" aria-hidden />
                     <span className="glavno">

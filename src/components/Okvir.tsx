@@ -12,6 +12,7 @@ export function Zaglavlje({ naslov, nazadNa, desno }: { naslov: string; nazadNa?
       )}
       <h1>{naslov}</h1>
       {desno}
+      <a className="ikona-dugme" href="#/pretraga" aria-label="Pretraga"><Ikona ime="trazi" /></a>
       <a className="ikona-dugme" href="#/postavke" aria-label="Postavke"><Ikona ime="postavke" /></a>
     </header>
   );
@@ -22,7 +23,7 @@ export function DonjaNavigacija({ aktivno }: { aktivno: string }) {
     { put: '/', ime: 'pocetna', naziv: 'Početna', kljuc: '' },
     { put: '/ucenici', ime: 'ucenici', naziv: 'Učenici', kljuc: 'ucenici' },
     { put: '/radionice', ime: 'radionica', naziv: 'Rad', kljuc: 'radionice' },
-    { put: '/statistika', ime: 'statistika', naziv: 'Izvještaji', kljuc: 'statistika' },
+    { put: '/dokumentacija', ime: 'dokument', naziv: 'Dokumenti', kljuc: 'dokumentacija' },
   ];
   return (
     <nav className="donja-nav" aria-label="Glavna navigacija">

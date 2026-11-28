@@ -27,12 +27,12 @@ const vrijeme = (iso: string) => {
 
 type Period = 'sve' | 'sedmica' | 'mjesec' | 'godina';
 
-export function BrzeBiljeske({ pocetniTab }: { pocetniTab?: string }) {
+export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string; pocetnaSifra?: string }) {
   const toast = useToast();
   const { ucenici, poSifri, razrednik, razredi } = useImenik();
   const [tab, setTab] = useState<'biljeske' | 'analize'>(pocetniTab === 'analize' ? 'analize' : 'biljeske');
   const [tekst, setTekst] = useState('');
-  const [sifra, setSifra] = useState('');
+  const [sifra, setSifra] = useState(pocetnaSifra ?? '');
   const [kategorija, setKategorija] = useState(KATEGORIJE_BILJESKI[0]);
   const [osobe, setOsobe] = useState<string[]>([]);
   const [trazi, setTrazi] = useState('');

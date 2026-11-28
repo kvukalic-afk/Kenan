@@ -5,6 +5,7 @@ import { obrisi, uuid } from '../db/repo';
 import { Ikona } from '../components/Ikona';
 import { DatumPolje, Modal, Polje, Potvrda, Prazno } from '../components/Polja';
 import { Zaglavlje } from '../components/Okvir';
+import { Fascikla } from './Fascikla';
 import { useToast } from '../components/Toast';
 import { prikaz } from '../lib/datum';
 import { GRUPE, IZVORI, PROPIS_TEKST, spremnost } from '../lib/dokumentacija';
@@ -16,20 +17,21 @@ import { idi } from '../lib/router';
 import { potvrdiStavku, useKontrola } from '../lib/useKontrola';
 import { punoIme, type MojDokument, type Postavke } from '../types';
 
-type Tab = 'spremnost' | 'obrasci' | 'dokumenti' | 'propisi';
-const TABOVI: [Tab, string][] = [['spremnost', 'Spremnost'], ['obrasci', 'Obrasci'], ['dokumenti', 'Moji dokumenti'], ['propisi', 'Propisi']];
+type Tab = 'fascikla' | 'spremnost' | 'obrasci' | 'dokumenti' | 'propisi';
+const TABOVI: [Tab, string][] = [['fascikla', 'Fascikla'], ['spremnost', 'Rokovi'], ['obrasci', 'Obrasci'], ['dokumenti', 'Moji dok.'], ['propisi', 'Propisi']];
 
 export function Dokumentacija({ pocetniTab }: { pocetniTab?: string }) {
-  const [tab, setTab] = useState<Tab>((TABOVI.find(([t]) => t === pocetniTab)?.[0]) ?? 'spremnost');
+  const [tab, setTab] = useState<Tab>((TABOVI.find(([t]) => t === pocetniTab)?.[0]) ?? 'fascikla');
   const promijeni = (t: Tab) => { setTab(t); idi(`/dokumentacija?tab=${t}`, true); };
   return (
     <>
-      <Zaglavlje naslov="Dokumentacija" nazadNa="/statistika" />
+      <Zaglavlje naslov="Dokumenti" />
       <main className="sadrzaj">
-        <div className="segment cetiri" role="tablist">
+        <div className="segment cetiri pet" role="tablist">
           {TABOVI.map(([t, n]) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => promijeni(t)}>{n}</button>)}
         </div>
         <div key={tab} className="ulaz">
+          {tab === 'fascikla' && <Fascikla />}
           {tab === 'spremnost' && <Spremnost />}
           {tab === 'obrasci' && <Obrasci />}
           {tab === 'dokumenti' && <MojiDokumenti />}

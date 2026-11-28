@@ -257,3 +257,4 @@ table.upitnik tbody tr:nth-child(even) td { background: #f3f8f8; }
 .rl-ocjena span { width: 15pt; height: 15pt; border: 0.8pt solid #555; border-radius: 50%; display: inline-grid; place-items: center; font-size: 9pt; }
 .program-plan td, .program-evidencija td { font-size: 9.5pt; }
 .program-evidencija td { height: 7.5mm; }
+.blok-sekcije { break-inside: auto; }

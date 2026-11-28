@@ -30,6 +30,15 @@ export async function snimakBaze(): Promise<Snimak> {
   return { ucenici, razgovori, radionice, saradnja, sifrarnik, razredi, aktivnosti, plan, brzeBiljeske, analize, kontrola, obrasci, dokumenti, testiranja, obrisano, postavke: postavke ?? null };
 }
 
+/** Svi zapisi (bez učenika i postavki) – za karton, pretragu i izvještaje. */
+export async function ucitajSvePodatke() {
+  const [razgovori, saradnja, radionice, aktivnosti, brzeBiljeske, analize, obrasci, testiranja] = await Promise.all([
+    db.razgovori.toArray(), db.saradnja.toArray(), db.radionice.toArray(), db.aktivnosti.toArray(),
+    db.brzeBiljeske.toArray(), db.analize.toArray(), db.obrasci.toArray(), db.testiranja.toArray(),
+  ]);
+  return { razgovori, saradnja, radionice, aktivnosti, brzeBiljeske, analize, obrasci, testiranja };
+}
+
 /** Mapa šifra → učenik i razred → razrednik, za prikaz imena svuda u appu. */
 export function useImenik() {
   const p = useLiveQuery(async () => {

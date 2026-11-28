@@ -5,7 +5,8 @@ import { Ikona } from '../components/Ikona';
 import { TabelaMjeseci, TabelaRaspodjele } from '../components/StatTabele';
 import { danasIso, MJESECI, nazivSkolskeGodine, prikaz } from '../lib/datum';
 import { nazad } from '../lib/router';
-import { useImenik, usePostavke } from '../lib/podaci';
+import { ucitajSvePodatke, useImenik, usePostavke } from '../lib/podaci';
+import { NAZIV_ZAPISA, spominjanja, sviZapisi } from '../lib/zapisi';
 import { izracunajStatistiku, sazetak, type Period, type Statistika } from '../lib/statistika';
 import { zadnjiRazgovorPoUceniku } from '../lib/zakazano';
 import { evidencijaPoPodrucjima, IZVOR_NORME, PODRUCJA, satiTekst, stavkeDnevnika, uMjesecu, vrijemeRealizacije, zaokruzi, type RedEvidencije } from '../lib/podrucja';
@@ -241,7 +242,13 @@ export function PrintKarton({ sifra }: { sifra: string }) {
       db.analize.where('sifra').equals(sifra).toArray(),
       db.testiranja.where('sifra').equals(sifra).toArray(),
     ]);
-    return { ucenik, razgovori, saradnja, radionice, biljeske, analize, testiranja };
+    const sve = await ucitajSvePodatke();
+    const vec = new Set<string>([
+      ...razgovori.map((x) => `razgovor:${x.id}`), ...saradnja.map((x) => `saradnja:${x.id}`), ...radionice.map((x) => `radionica:${x.id}`),
+      ...biljeske.map((x) => `biljeska:${x.id}`), ...analize.map((x) => `analiza:${x.id}`), ...testiranja.map((x) => `testiranje:${x.id}`),
+    ]);
+    const spomenut = ucenik ? spominjanja(ucenik, sviZapisi(sve), vec).sort((a, b) => a.zapis.datum.localeCompare(b.zapis.datum)) : [];
+    return { ucenik, razgovori, saradnja, radionice, biljeske, analize, testiranja, spomenut };
   }, [sifra]);
   const uc = useUcenikZaDokument(sifra);
   if (!p) return <Ucitavanje />;
@@ -346,6 +353,24 @@ export function PrintKarton({ sifra }: { sifra: string }) {
               <div className="tekst-celija" style={{ fontSize: '9.5pt', whiteSpace: 'pre-wrap' }}>{a.tekst}</div>
             </div>
           ))}
+        </>
+      )}
+
+      {p.spomenut.length > 0 && (
+        <>
+          <h2>Obrasci, sociometrija i spominjanje u drugim zapisima</h2>
+          <table className="lista-tab">
+            <thead><tr><th style={{ width: '12%' }}>Datum</th><th style={{ width: '30%' }}>Zapis</th><th>Šta piše</th></tr></thead>
+            <tbody>
+              {p.spomenut.map((s) => (
+                <tr key={s.zapis.kljuc}>
+                  <td>{prikaz(s.zapis.datum)}</td>
+                  <td>{NAZIV_ZAPISA[s.zapis.vrsta]}{s.nacin === 'tekst' && s.zapis.sifre[0] ? ` (${s.zapis.sifre[0]})` : ''}: {s.zapis.naslov}{s.nacin === 'tekst' ? <em> – spominje se u tekstu</em> : null}</td>
+                  <td className="tekst-celija">{s.opis}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </>
       )}
 
@@ -615,7 +640,7 @@ export function PrintDnevnik({ mjesec, uvid = false }: { mjesec: string; uvid?: 
   );
 }
 
-function TabelaEvidencije({ redovi, napomena }: { redovi: RedEvidencije[]; napomena: string }) {
+export function TabelaEvidencije({ redovi, napomena }: { redovi: RedEvidencije[]; napomena: string }) {
   const n = redovi.reduce((s, r) => s + r.norma, 0), o = redovi.reduce((s, r) => s + r.ostvareno, 0);
   return (
     <>
@@ -683,7 +708,7 @@ export function PrintObrazac({ id }: { id: string }) {
 // ---------- 9. Analiza ----------
 
 /** Tekst s podnaslovima („Naslov:“ u svom redu) i stavkama („• …“) kao uredan HTML. */
-function FormatiranTekst({ tekst }: { tekst: string }) {
+export function FormatiranTekst({ tekst }: { tekst: string }) {
   const blokovi: ReactNode[] = [];
   let lista: string[] = [];
   const zatvoriListu = () => { if (lista.length) { blokovi.push(<ul key={`l${blokovi.length}`} className="letak-lista">{lista.map((x, i) => <li key={i}>{x}</li>)}</ul>); lista = []; } };
