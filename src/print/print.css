@@ -195,3 +195,65 @@ table.upitnik tr { break-inside: avoid; page-break-inside: avoid; }
 .socio-matrica thead th:not(.ime) { width: auto; }
 
 .print-stranica .tabela.socio-pregled td, .print-stranica .tabela.socio-pregled th { font-size: 9.5pt; padding: 2pt 5pt; }
+
+/* ---------- Upitnici: vizuelna traka, profil, QR ---------- */
+.upitnik-traka { display: flex; align-items: center; gap: 8pt; padding: 6pt 10pt; margin: 2pt 0 8pt; border-radius: 8pt; color: #fff; font-size: 10pt; background: linear-gradient(90deg, #10465a, #2f7d6b); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.upitnik-ikona { font-size: 16pt; line-height: 1; }
+.upitnik-traka-desno { margin-left: auto; font-size: 9pt; opacity: 0.95; }
+table.upitnik { border-radius: 6pt; overflow: hidden; }
+table.upitnik thead th { background: #dfeef0; color: #10465a; }
+table.upitnik tbody tr:nth-child(even) td { background: #f3f8f8; }
+.krug { width: 10pt; height: 10pt; border-color: #2f7d6b; }
+.print-profil .profil { gap: 7pt; }
+.print-profil .profil-red { padding: 6pt 9pt; border-radius: 7pt; }
+.print-profil .profil-opis, .print-profil .profil-zanimanja, .print-profil .profil-savjet { font-size: 9.5pt; }
+.print-profil .profil-traka { height: 7pt; margin: 3pt 0 4pt; }
+.print-profil .sestougao { width: 52mm; height: 52mm; color: #333; }
+.print-profil .profil-kod span { width: 26pt; height: 26pt; font-size: 15pt; border-radius: 6pt; }
+.print-profil .profil-mali { font-size: 9pt; }
+.profil-razmisli { margin-top: 10pt; font-size: 10pt; break-inside: avoid; }
+.qr-plakat { text-align: center; padding: 6mm 0 4mm; break-after: page; page-break-after: always; }
+.qr-plakat-ikona { font-size: 34pt; line-height: 1; margin-bottom: 4mm; }
+.qr-plakat .qr { margin: 0 auto 6mm; box-shadow: 0 0 0 1.2pt #10465a; border-radius: 8pt; }
+.qr-koraci { display: inline-block; text-align: left; font-size: 13pt; line-height: 1.6; margin: 0 auto; padding-left: 18pt; }
+.qr-plakat-link { overflow-wrap: anywhere; }
+.qr-listici { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.qr-listic { display: flex; gap: 8pt; align-items: center; border: 1pt dashed #777; border-radius: 6pt; padding: 6pt; break-inside: avoid; }
+.qr-listic .qr { box-shadow: none; padding: 0; }
+.qr-listic-naslov { font-weight: 700; font-size: 10.5pt; color: #10465a; margin-bottom: 3pt; }
+.qr-listic-tekst { font-size: 9pt; color: #333; }
+.qr-listic-skola { font-size: 7.5pt; color: #777; margin-top: 4pt; }
+
+/* ---------- Radni listovi (Akademija vještina) ---------- */
+.rl-blok { margin: 7pt 0; break-inside: avoid; }
+.rl-pitanje { font-weight: 700; margin: 0 0 3pt !important; font-size: 10.5pt; color: #10465a; }
+.rl-tekst { font-size: 11pt; margin: 8pt 0; padding: 6pt 9pt; border: 1pt dashed #9bb7c1; border-radius: 6pt; }
+.rl-tabela { width: 100%; border-collapse: collapse; margin: 7pt 0; font-size: 9.5pt; break-inside: avoid; }
+.rl-tabela th { background: #e9f0f2; color: #10465a; border: 0.6pt solid #888; padding: 3pt 4pt; text-align: left; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rl-tabela td { border: 0.6pt solid #999; height: 10mm; padding: 2pt 4pt; vertical-align: top; }
+.rl-tabela tr.rl-primjer td { height: auto; color: #666; font-style: italic; background: #fafafa; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rl-okviri { display: grid; gap: 4mm; margin: 7pt 0; break-inside: avoid; }
+.rl-okvir { border: 1.4pt solid var(--boja); border-radius: 8pt; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rl-okvir-naslov { background: var(--boja); color: #fff; font-weight: 700; padding: 3pt 7pt; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rl-okvir-pomoc { font-size: 8.5pt; color: #666; padding: 2pt 7pt; font-style: italic; }
+.rl-kvadratici { display: grid; grid-template-columns: 1fr 1fr; gap: 3pt 12pt; font-size: 10pt; }
+.rl-info ul { margin: 0; padding-left: 15pt; font-size: 10pt; } .rl-info li { margin-bottom: 2pt; }
+.rl-koraci { display: flex; flex-wrap: wrap; gap: 5pt; margin: 8pt 0; break-inside: avoid; }
+.rl-korak { display: inline-flex; align-items: center; gap: 5pt; padding: 4pt 9pt 4pt 4pt; border-radius: 999px; background: #e3eef1; font-size: 9.5pt; font-weight: 600; color: #10465a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rl-korak-br { width: 15pt; height: 15pt; border-radius: 50%; background: #17556b; color: #fff; display: inline-grid; place-items: center; font-size: 8.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rl-tijelo-omot { text-align: center; margin: 6pt 0; break-inside: avoid; }
+.rl-tijelo { width: 42mm; height: 58mm; }
+.rl-legenda { font-size: 9.5pt; margin: 2pt 0 0 !important; }
+.rl-termometar { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3pt; }
+.rl-termometar span { border: 0.8pt solid #555; border-radius: 50%; height: 18pt; display: grid; place-items: center; font-weight: 700; font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rl-termometar-opis { display: flex; justify-content: space-between; font-size: 8.5pt; color: #555; margin-top: 2pt; }
+.rl-schulte-omot { display: flex; gap: 8mm; justify-content: center; margin: 6pt 0; break-inside: avoid; }
+.rl-schulte { border-collapse: collapse; }
+.rl-schulte td { width: 11mm; height: 11mm; border: 1pt solid #333; text-align: center; vertical-align: middle; font-size: 13pt; font-weight: 700; color: #10465a; }
+.rl-stroop { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5pt 8pt; font-weight: 800; font-size: 11.5pt; letter-spacing: 0.02em; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rl-izlazna { margin-top: 10pt; border: 1pt dashed #777; border-radius: 6pt; padding: 6pt 9pt; font-size: 10pt; break-inside: avoid; }
+.rl-izlazna-naslov { font-weight: 700; color: #10465a; margin-bottom: 2pt; }
+.rl-ocjena { margin-top: 4pt; display: flex; gap: 8pt; align-items: center; }
+.rl-ocjena span { width: 15pt; height: 15pt; border: 0.8pt solid #555; border-radius: 50%; display: inline-grid; place-items: center; font-size: 9pt; }
+.program-plan td, .program-evidencija td { font-size: 9.5pt; }
+.program-evidencija td { height: 7.5mm; }

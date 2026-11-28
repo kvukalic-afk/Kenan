@@ -68,9 +68,25 @@ export interface Instrument {
   linkovi: { naziv: string; url: string }[];
   upozorenje?: string;
   prevod?: string;
+  /** učenik ga smije popuniti sam na mobitelu (QR/link) – samo nekliničke skale */
+  samostalno?: boolean;
+  /** opisi za profil koji vidi učenik (po ID-u skale) */
+  profil?: Record<string, ProfilSkale>;
+  /** RIASEC: prikaži Hollandov kod i šestougao */
+  hollandKod?: boolean;
 }
 
-export const OBLASTI = ['Opšti skrining', 'Anksioznost', 'Raspoloženje', 'Trauma i rizik', 'Pažnja i ponašanje', 'Slika o sebi i dobrobit', 'Odnosi u razredu', 'Praćenje'] as const;
+export interface ProfilSkale {
+  opis: string;
+  nisko?: string;
+  visoko?: string;
+  savjet?: string;
+  zanimanja?: string;
+  skole?: string;
+  boja?: string;
+}
+
+export const OBLASTI = ['Opšti skrining', 'Anksioznost', 'Raspoloženje', 'Trauma i rizik', 'Pažnja i ponašanje', 'Slika o sebi i dobrobit', 'Ličnost i karijera', 'Učenje i vještine', 'Odnosi u razredu', 'Praćenje'] as const;
 export type Oblast = (typeof OBLASTI)[number];
 
 export const NAZIV_NACINA: Record<Nacin, string> = {
@@ -109,6 +125,17 @@ const SDQ_PROSOC: Prag[] = [
   { od: 0, nivo: 'povisen', opis: 'Odstupajuće (nisko)' },
   { od: 5, nivo: 'granicno', opis: 'Granično' },
   { od: 6, nivo: 'uredno', opis: 'Uobičajeno' },
+];
+
+const PRAG_PROFILA: Prag[] = [
+  { od: 1, nivo: 'info', opis: 'Niže izraženo' },
+  { od: 2.6, nivo: 'info', opis: 'Srednje' },
+  { od: 3.6, nivo: 'info', opis: 'Izraženo' },
+];
+const PRAG_NAVIKA: Prag[] = [
+  { od: 0, nivo: 'granicno', opis: 'Vrijedi raditi na ovome' },
+  { od: 6, nivo: 'info', opis: 'Srednje' },
+  { od: 9, nivo: 'uredno', opis: 'Dobra navika' },
 ];
 
 const ALARM_SAMOPOVREDJIVANJE = 'Dijete je označilo misli o smrti ili samopovređivanju. Isti dan: razgovor s djetetom (procjena rizika, npr. C-SSRS), ne ostavljaj ga samog, obavijesti roditelje i direktora i postupi po protokolu (po potrebi Centar za mentalno zdravlje / hitna služba).';
@@ -709,6 +736,424 @@ export const INSTRUMENTI: Instrument[] = [
     linkovi: [{ naziv: 'KIDSCREEN – registracija i obrasci', url: 'https://www.kidscreen.org/' }],
   },
 
+  // ---------------- Ličnost i karijera ----------------
+  {
+    id: 'ipip50',
+    kratko: 'IPIP-50',
+    naziv: 'Moja ličnost – Velikih pet',
+    izvorni: 'IPIP Big-Five Factor Markers (50 items)',
+    oblast: 'Ličnost i karijera',
+    ikona: '🧬',
+    uzrast: '13+ godina (8.–9. razred)',
+    informanti: ['dijete'],
+    trajanje: '10 minuta',
+    trajanjeMin: 20,
+    brojPitanja: 50,
+    nacin: 'u-appu',
+    samostalno: true,
+    mjeri: 'Pet širokih crta ličnosti: društvenost, saradljivost, savjesnost, emocionalnu stabilnost i otvorenost za ideje. Učeniku daje jezik da opiše sebe i poveže to sa školom i zanimanjem.',
+    kada: [
+      'Profesionalna orijentacija u 8. i 9. razredu – zajedno s upitnikom interesa (RIASEC).',
+      'Radionica „Ko sam ja?“ i individualni razgovor o izboru srednje škole.',
+      'Kao povod za razgovor o snagama, ne kao etiketa.',
+    ],
+    tumacenje: [
+      'Rezultat je prosjek od 1 do 5 za svaku crtu. Orijentaciono: do 2,5 niže, 2,6–3,5 srednje, od 3,6 izraženo.',
+      'Nema dobrih i loših crta: tih učenik nije „lošiji“ od društvenog, samo mu odgovaraju drugačiji poslovi i načini učenja.',
+      'Za tinejdžere su crte još u razvoju – profil opisuje kako se učenik danas vidi.',
+    ],
+    uputa: { dijete: 'Ispod su rečenice koje opisuju ponašanje ljudi. Za svaku označi koliko tačno opisuje TEBE – kakav/kakva si sada, a ne kakav/kakva bi volio/la biti. Nema tačnih ni netačnih odgovora.' },
+    stavke: {
+      dijete: [
+        'Ja sam „duša društva“.',
+        'Malo me brine šta se dešava drugima.',
+        'Uvijek sam pripremljen/a.',
+        'Lako me uhvati stres.',
+        'Imam bogat rječnik.',
+        'Ne pričam mnogo.',
+        'Zanimaju me ljudi.',
+        'Ostavljam svoje stvari razbacane.',
+        'Uglavnom sam opušten/a.',
+        'Teško razumijem apstraktne ideje.',
+        'Osjećam se ugodno među ljudima.',
+        'Vrijeđam ljude.',
+        'Pazim na detalje.',
+        'Brinem se zbog stvari.',
+        'Imam bogatu maštu.',
+        'Držim se po strani.',
+        'Saosjećam s osjećanjima drugih.',
+        'Često zabrljam stvari.',
+        'Rijetko sam tužan/na.',
+        'Ne zanimaju me apstraktne ideje.',
+        'Ja započinjem razgovore.',
+        'Ne zanimaju me tuđi problemi.',
+        'Obaveze završim odmah.',
+        'Lako me nešto uznemiri.',
+        'Imam odlične ideje.',
+        'Nemam mnogo toga da kažem.',
+        'Imam meko srce.',
+        'Često zaboravim vratiti stvari na svoje mjesto.',
+        'Lako se uzrujam.',
+        'Nemam dobru maštu.',
+        'U društvu razgovaram s mnogo različitih ljudi.',
+        'Drugi me baš i ne zanimaju.',
+        'Volim red.',
+        'Raspoloženje mi se lako mijenja.',
+        'Brzo shvatam stvari.',
+        'Ne volim privlačiti pažnju na sebe.',
+        'Odvojim vrijeme za druge.',
+        'Izbjegavam svoje obaveze.',
+        'Imam česte i nagle promjene raspoloženja.',
+        'Koristim teške i stručne riječi.',
+        'Ne smeta mi da budem u centru pažnje.',
+        'Osjećam emocije drugih.',
+        'Držim se rasporeda.',
+        'Lako se iznerviram.',
+        'Provodim vrijeme razmišljajući o stvarima.',
+        'Tih/a sam među nepoznatim ljudima.',
+        'Učinim da se ljudi oko mene osjećaju opušteno.',
+        'Precizan/na sam i temeljit/a u svom radu.',
+        'Često sam tužan/na.',
+        'Pun/a sam ideja.',
+      ],
+    },
+    odgovori: [
+      { v: 1, t: 'Uopšte nije tačno' },
+      { v: 2, t: 'Uglavnom nije tačno' },
+      { v: 3, t: 'Ni da ni ne' },
+      { v: 4, t: 'Uglavnom tačno' },
+      { v: 5, t: 'Potpuno tačno' },
+    ],
+    obrnute: [6, 16, 26, 36, 46, 2, 12, 22, 32, 8, 18, 28, 38, 4, 14, 24, 29, 34, 39, 44, 49, 10, 20, 30],
+    skale: [
+      { id: 'E', naziv: 'Društvenost (ekstraverzija)', stavke: [1, 6, 11, 16, 21, 26, 31, 36, 41, 46], nacin: 'prosjek', pragovi: PRAG_PROFILA },
+      { id: 'A', naziv: 'Saradljivost i toplina', stavke: [2, 7, 12, 17, 22, 27, 32, 37, 42, 47], nacin: 'prosjek', pragovi: PRAG_PROFILA },
+      { id: 'C', naziv: 'Savjesnost i organizovanost', stavke: [3, 8, 13, 18, 23, 28, 33, 38, 43, 48], nacin: 'prosjek', pragovi: PRAG_PROFILA },
+      { id: 'S', naziv: 'Emocionalna stabilnost', stavke: [4, 9, 14, 19, 24, 29, 34, 39, 44, 49], nacin: 'prosjek', pragovi: PRAG_PROFILA },
+      { id: 'O', naziv: 'Otvorenost i radoznalost', stavke: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50], nacin: 'prosjek', pragovi: PRAG_PROFILA },
+    ],
+    profil: {
+      E: { boja: '#e8833a', opis: 'Koliko te ljudi i društvo „pune energijom“.', visoko: 'Voliš društvo, lako započinješ razgovor i ne smeta ti da budeš u centru pažnje. Odgovaraju ti poslovi s puno kontakta s ljudima.', nisko: 'Energiju puniš u miru i manjem društvu. Dobro razmišljaš prije nego što progovoriš i možeš se dugo koncentrisati na jedan posao.' },
+      A: { boja: '#d6577a', opis: 'Koliko ti je stalo do drugih i do slaganja s ljudima.', visoko: 'Topao/la si, saosjećaš s drugima i ljudi se uz tebe osjećaju dobro. To je snaga za poslove pomaganja, brige i rada u timu.', nisko: 'Direktan/na si i ne bojiš se neslaganja. To pomaže u pregovaranju i takmičenju; pazi da drugi tvoju iskrenost ne dožive kao grubost.' },
+      C: { boja: '#2f7d6b', opis: 'Koliko si organizovan/na, uporan/na i odgovoran/na prema obavezama.', visoko: 'Organizovan/na si i završavaš ono što počneš. Ta crta najbolje predviđa uspjeh u školi i na poslu.', nisko: 'Spontan/a si i fleksibilan/na. Pomoći će ti planer, podsjetnici i dijeljenje velikih zadataka na male korake.' },
+      S: { boja: '#3a7bd5', opis: 'Koliko ostaješ smiren/a pod pritiskom.', visoko: 'Uglavnom si smiren/a i stres ti ne remeti rad. To je prednost u zahtjevnim i hitnim poslovima.', nisko: 'Osjećanja doživljavaš snažno i brže te uhvati stres. To nije mana – vrijedi naučiti tehnike smirivanja, a ako ti je često teško, razgovaraj sa školskim psihologom.' },
+      O: { boja: '#7a5cc2', opis: 'Koliko voliš nove ideje, maštu i razmišljanje.', visoko: 'Radoznao/la si, maštovit/a i voliš nove ideje. Odgovaraju ti kreativni, istraživački i stručni poslovi.', nisko: 'Voliš konkretno, provjereno i praktično. Odgovaraju ti poslovi s jasnim zadacima i vidljivim rezultatom.' },
+    },
+    licenca: 'Javno vlasništvo (International Personality Item Pool, ipip.ori.org): slobodna upotreba, prevod i prilagodba. Postoji validirana hrvatska verzija (Mlačić i Goldberg, 2007), korištena i s adolescentima.',
+    izvor: 'Goldberg, L. R. (1992). The development of markers for the Big-Five factor structure. Psychological Assessment, 4, 26–42; Mlačić, B. i Goldberg, L. R. (2007). An analysis of a cross-cultural personality inventory: The IPIP Big-Five factor markers in Croatia. Journal of Personality Assessment, 88(2), 168–177.',
+    linkovi: [
+      { naziv: 'International Personality Item Pool', url: 'https://ipip.ori.org/' },
+      { naziv: 'Hrvatski markeri Velepetoroga modela (Hrčak)', url: 'https://hrcak.srce.hr/clanak/35801' },
+    ],
+    prevod: RADNI_PREVOD,
+  },
+  {
+    id: 'riasec',
+    kratko: 'RIASEC',
+    naziv: 'Moji interesi – upitnik za izbor zanimanja',
+    izvorni: 'Upitnik interesa po Hollandovoj teoriji (školska verzija)',
+    oblast: 'Ličnost i karijera',
+    ikona: '🧭',
+    uzrast: '7.–9. razred',
+    informanti: ['dijete'],
+    trajanje: '10 minuta',
+    trajanjeMin: 20,
+    brojPitanja: 48,
+    nacin: 'u-appu',
+    samostalno: true,
+    hollandKod: true,
+    mjeri: 'Šest tipova interesa po Hollandu: praktični (R), istraživački (I), umjetnički (A), socijalni (S), poduzetnički (E) i organizacijski (C). Rezultat je Hollandov kod od tri slova i prijedlog zanimanja i smjerova srednje škole.',
+    kada: [
+      'Profesionalna orijentacija u 9. razredu (prije upisa u srednju školu), može i u 7. i 8.',
+      'Radionica „Moj put“ i individualni razgovor s neodlučnim učenikom.',
+      'Roditeljski sastanak o upisu: učenik donese svoj profil.',
+    ],
+    tumacenje: [
+      'Za svaki tip zbir je 0–16. Hollandov kod čine tri najizraženija tipa (npr. SAE).',
+      'Kod pokazuje šta učenik VOLI, a ne šta MOŽE – za odluku su važni i ocjene, sposobnosti, zdravlje i mogućnosti upisa.',
+      'Ako su svi rezultati niski ili isti, učenik možda još ne poznaje dovoljno zanimanja: pokaži mu opise zanimanja i posjetite srednje škole.',
+    ],
+    uputa: { dijete: 'Za svaku aktivnost označi koliko bi volio/la da je radiš – bez obzira na to da li to već znaš raditi i koliko se zarađuje. Prati prvi utisak.' },
+    stavke: {
+      dijete: [
+        'Popravljati bicikl, motor ili kućne aparate',
+        'Izvoditi eksperimente u laboratoriji',
+        'Crtati, slikati ili dizajnirati',
+        'Pomagati drugima kad imaju problem',
+        'Voditi grupu ili tim',
+        'Voditi evidenciju, tabele i spiskove',
+        'Raditi s alatom i mašinama',
+        'Rješavati teške matematičke zadatke',
+        'Pisati priče, pjesme ili tekstove',
+        'Objašnjavati drugima ono što ne razumiju',
+        'Prodavati nešto ili ubjeđivati druge',
+        'Raditi na računaru s brojevima i podacima',
+        'Uzgajati biljke ili brinuti o životinjama',
+        'Istraživati kako funkcioniše ljudsko tijelo',
+        'Svirati, pjevati ili komponovati',
+        'Brinuti o bolesnima ili starijima',
+        'Pokrenuti svoj posao ili projekat',
+        'Sređivati dokumente i papire po redu',
+        'Praviti nešto od drveta ili metala',
+        'Čitati o svemiru, prirodi ili novim otkrićima',
+        'Glumiti ili nastupati pred publikom',
+        'Raditi s malom djecom',
+        'Organizovati događaje i akcije',
+        'Pratiti troškove i računati novac',
+        'Voziti traktor, kamion ili raditi s teškim mašinama',
+        'Programirati ili otkrivati kako radi računar',
+        'Fotografisati, snimati i montirati video',
+        'Slušati druge i davati im savjete',
+        'Govoriti pred drugima i zastupati svoje mišljenje',
+        'Raditi po jasnim pravilima i uputstvima',
+        'Postavljati električne instalacije ili popravljati kvarove',
+        'Analizirati podatke i tražiti uzrok problema',
+        'Uređivati prostor, odjeću ili izgled stvari',
+        'Volontirati i učestvovati u humanitarnim akcijama',
+        'Donositi odluke i preuzimati odgovornost',
+        'Provjeravati greške u tekstovima ili brojevima',
+        'Raditi vani, u prirodi ili na gradilištu',
+        'Proučavati biljke, životinje ili hemijske tvari',
+        'Smišljati nove, neobične ideje',
+        'Raditi u timu s drugim ljudima',
+        'Pregovarati i dogovarati se oko cijene ili uslova',
+        'Planirati raspored i voditi kalendar',
+        'Sastavljati namještaj ili uređaje po uputstvu',
+        'Postavljati pitanja i tražiti dokaze dok nešto ne shvatim',
+        'Praviti rukotvorine ili ukrase',
+        'Miriti druge kad se posvađaju',
+        'Takmičiti se i biti najbolji/a',
+        'Raditi u kancelariji, banci ili pošti',
+      ],
+    },
+    odgovori: [{ v: 0, t: 'Ne bih volio/la' }, { v: 1, t: 'Svejedno mi je' }, { v: 2, t: 'Volio/la bih' }],
+    skale: [
+      { id: 'R', naziv: 'R – Praktični', stavke: [1, 7, 13, 19, 25, 31, 37, 43] },
+      { id: 'I', naziv: 'I – Istraživački', stavke: [2, 8, 14, 20, 26, 32, 38, 44] },
+      { id: 'A', naziv: 'A – Umjetnički', stavke: [3, 9, 15, 21, 27, 33, 39, 45] },
+      { id: 'S', naziv: 'S – Socijalni', stavke: [4, 10, 16, 22, 28, 34, 40, 46] },
+      { id: 'E', naziv: 'E – Poduzetnički', stavke: [5, 11, 17, 23, 29, 35, 41, 47] },
+      { id: 'C', naziv: 'C – Organizacijski', stavke: [6, 12, 18, 24, 30, 36, 42, 48] },
+    ],
+    profil: {
+      R: { boja: '#b8692e', opis: 'Praktičar: voliš konkretan rad rukama, alat, mašine, prirodu i životinje. Najbolje učiš radeći.', zanimanja: 'automehaničar, električar, stolar, mašinski tehničar, poljoprivredni i veterinarski tehničar, građevinar, vozač, vatrogasac', skole: 'mašinska, elektro, građevinska, poljoprivredna i veterinarska, saobraćajna škola; zanatska zanimanja' },
+      I: { boja: '#3a7bd5', opis: 'Istraživač: voliš da razumiješ kako stvari rade, postavljaš pitanja i rješavaš teške zadatke.', zanimanja: 'ljekar, farmaceut, inženjer, programer, biolog, hemičar, laborant, matematičar, istraživač', skole: 'gimnazija (prirodno-matematički smjer), medicinska (laboratorijski tehničar), tehnička škola – računarstvo' },
+      A: { boja: '#7a5cc2', opis: 'Umjetnik: voliš da stvaraš, izražavaš se i radiš na svoj način, bez previše pravila.', zanimanja: 'grafički dizajner, arhitekt, novinar, muzičar, glumac, fotograf, video montažer, frizer, kozmetičar, kuhar', skole: 'umjetnička i muzička škola, gimnazija (jezički/opšti smjer), grafički smjer, frizerska, ugostiteljska škola' },
+      S: { boja: '#d6577a', opis: 'Pomagač: voliš ljude, objašnjavanje, brigu o drugima i rad u timu.', zanimanja: 'nastavnik, odgajatelj, medicinska sestra/tehničar, fizioterapeut, psiholog, socijalni radnik, policajac', skole: 'medicinska škola, gimnazija (opšti smjer), smjerovi za njegu i zdravstvo' },
+      E: { boja: '#e8833a', opis: 'Poduzetnik: voliš voditi, ubjeđivati, organizovati i preuzimati rizik.', zanimanja: 'menadžer, poduzetnik, pravnik, trgovac, agent prodaje, ugostitelj, voditelj, političar', skole: 'ekonomska, trgovačka, ugostiteljsko-turistička škola, gimnazija' },
+      C: { boja: '#2f7d6b', opis: 'Organizator: voliš red, jasna pravila, brojeve i tačnost.', zanimanja: 'računovođa, bankarski službenik, administrativni radnik, ekonomski tehničar, carinik, IT podrška, logističar', skole: 'ekonomska škola, upravna i birotehnička, gimnazija, smjer za logistiku' },
+    },
+    licenca: 'Upitnik izrađen za ovu aplikaciju prema Hollandovoj teoriji (RIASEC), s aktivnostima prilagođenim učenicima u BiH. Nije standardizovan test – služi za razgovor i istraživanje interesa.',
+    izvor: 'Holland, J. L. (1997). Making vocational choices: A theory of vocational personalities and work environments (3. izd.). Odessa, FL: PAR.',
+    linkovi: [
+      { naziv: 'HZZ „Moj izbor“ – online upitnik interesa (hrvatski; provjeri dostupnost)', url: 'https://razvojkarijere.hzz.hr/moj-izbor-upitnik-interesa-ikompetencija/' },
+      { naziv: 'HZZ – opisi zanimanja', url: 'https://razvojkarijere.hzz.hr/zanimanje/' },
+    ],
+  },
+  {
+    id: 'vrijednosti',
+    kratko: 'Vrijednosti',
+    naziv: 'Šta mi je važno u poslu – radne vrijednosti',
+    izvorni: 'Upitnik radnih vrijednosti (školska verzija)',
+    oblast: 'Ličnost i karijera',
+    ikona: '⚖️',
+    uzrast: '8.–9. razred',
+    informanti: ['dijete'],
+    trajanje: '5 minuta',
+    trajanjeMin: 15,
+    brojPitanja: 18,
+    nacin: 'u-appu',
+    samostalno: true,
+    mjeri: 'Šest radnih vrijednosti: postignuće, samostalnost, priznanje, odnosi s ljudima, sigurnost i dobri uslovi rada. Pomaže učeniku da shvati šta mu je važno u budućem poslu, a ne samo šta voli raditi.',
+    kada: [
+      'Uz upitnik interesa (RIASEC) – dvije osobe s istim interesima mogu željeti vrlo različite poslove.',
+      'Razgovor s učenikom kojem roditelji „biraju školu“: šta je važno njemu, a šta njima.',
+    ],
+    tumacenje: [
+      'Prosjek 1–5 za svaku vrijednost. Gledaj redoslijed: dvije-tri najviše su učenikove najvažnije radne vrijednosti.',
+      'Dobro pitanje za razgovor: „Koje zanimanje iz tvog Hollandovog koda ispunjava i ove vrijednosti?“',
+    ],
+    uputa: { dijete: 'Zamisli svoj budući posao. Koliko ti je važno da u tom poslu…' },
+    uvodStavki: { dijete: 'Važno mi je…' },
+    stavke: {
+      dijete: [
+        'da vidim rezultate svog rada',
+        'da sam odlučujem kako ću raditi',
+        'da me drugi cijene i poštuju zbog posla',
+        'da radim s ljudima s kojima se slažem',
+        'da imam siguran i stalan posao',
+        'da imam dobru platu',
+        'da koristim ono u čemu sam najbolji/a',
+        'da mogu smišljati nove ideje i načine rada',
+        'da mogu napredovati i postati šef',
+        'da pomažem drugima',
+        'da imam pravednog šefa koji me podržava',
+        'da posao bude raznolik, a ne stalno isti',
+        'da osjećam da sam nešto postigao/la',
+        'da imam slobodu i ne radim pod stalnim nadzorom',
+        'da moj posao bude ugledan',
+        'da radim nešto korisno za zajednicu',
+        'da znam tačno šta se od mene očekuje',
+        'da imam dovoljno vremena za porodicu i slobodno vrijeme',
+      ],
+    },
+    odgovori: [{ v: 1, t: 'Nije važno' }, { v: 2, t: 'Malo' }, { v: 3, t: 'Srednje' }, { v: 4, t: 'Veoma' }, { v: 5, t: 'Najvažnije' }],
+    skale: [
+      { id: 'pos', naziv: 'Postignuće', stavke: [1, 7, 13], nacin: 'prosjek' },
+      { id: 'sam', naziv: 'Samostalnost i kreativnost', stavke: [2, 8, 14], nacin: 'prosjek' },
+      { id: 'pri', naziv: 'Priznanje i napredovanje', stavke: [3, 9, 15], nacin: 'prosjek' },
+      { id: 'odn', naziv: 'Ljudi i pomaganje', stavke: [4, 10, 16], nacin: 'prosjek' },
+      { id: 'sig', naziv: 'Sigurnost i podrška', stavke: [5, 11, 17], nacin: 'prosjek' },
+      { id: 'usl', naziv: 'Plata i uslovi rada', stavke: [6, 12, 18], nacin: 'prosjek' },
+    ],
+    profil: {
+      pos: { boja: '#2f7d6b', opis: 'Želiš da vidiš rezultate i koristiš svoje sposobnosti. Traži poslove s jasnim ciljevima i mogućnošću da budeš dobar/dobra u nečemu.' },
+      sam: { boja: '#7a5cc2', opis: 'Želiš slobodu i prostor za svoje ideje. Odgovaraju ti kreativni poslovi, vlastiti posao ili rad bez stalnog nadzora.' },
+      pri: { boja: '#e8833a', opis: 'Važni su ti ugled, napredovanje i vođenje. Traži poslove u kojima se trud vidi i nagrađuje.' },
+      odn: { boja: '#d6577a', opis: 'Važni su ti ljudi i pomaganje. Odgovaraju ti timski rad i poslovi koji su korisni drugima.' },
+      sig: { boja: '#3a7bd5', opis: 'Važni su ti sigurnost, jasna pravila i podrška. Odgovaraju ti stabilne firme i ustanove.' },
+      usl: { boja: '#b8692e', opis: 'Važni su ti plata, raznolikost i vrijeme za sebe. Raspitaj se o uslovima rada u zanimanjima koja te zanimaju.' },
+    },
+    licenca: 'Upitnik izrađen za ovu aplikaciju prema konceptu radnih vrijednosti (O*NET Work Importance). Nije standardizovan test.',
+    izvor: 'Prema: McCloy, R. i sar. (1999). Development of the O*NET Computerized Work Importance Profiler. National Center for O*NET Development.',
+    linkovi: [],
+  },
+  // ---------------- Učenje i vještine ----------------
+  {
+    id: 'navike',
+    kratko: 'Navike učenja',
+    naziv: 'Kako učim – upitnik navika učenja',
+    izvorni: 'Upitnik navika učenja (školska verzija)',
+    oblast: 'Učenje i vještine',
+    ikona: '📚',
+    uzrast: '5.–9. razred',
+    informanti: ['dijete'],
+    trajanje: '5 minuta',
+    trajanjeMin: 15,
+    brojPitanja: 20,
+    nacin: 'u-appu',
+    samostalno: true,
+    mjeri: 'Pet područja učenja: planiranje, pažnja, strategije razumijevanja, ponavljanje i samoprovjera te motivacija. Uz svaki slabiji rezultat učenik dobije konkretan savjet.',
+    kada: [
+      'Učenik koji „uči, a ne zna“, pad uspjeha, prelazak iz razredne u predmetnu nastavu (5. razred).',
+      'Radionica „Kako učiti pametno“ – prije i poslije.',
+      'Razgovor s roditeljima o pomoći u učenju.',
+    ],
+    tumacenje: [
+      'Za svako područje zbir 0–12: do 5 vrijedi raditi na tome, 6–8 srednje, 9–12 dobra navika.',
+      'Pitanja 6, 12, 14 i 20 se boduju obrnuto.',
+      'Upitnik pokazuje navike, ne sposobnosti. Kod izraženih teškoća u čitanju, pisanju ili računanju razmisli o procjeni teškoća učenja.',
+    ],
+    uputa: { dijete: 'Kako obično učiš? Za svaku rečenicu označi koliko često to radiš.' },
+    stavke: {
+      dijete: [
+        'Napravim plan kada ću učiti za kontrolni.',
+        'Dok učim, mobitel mi je van domašaja.',
+        'Učim tako da razumijem, a ne samo napamet.',
+        'Prije kontrolnog sam sebe ispitam.',
+        'Kad mi nešto ne ide, ne odustajem lako.',
+        'Za učenje se uhvatim tek veče prije kontrolnog.',
+        'Učim na mirnom mjestu, bez televizora.',
+        'Pravim kratke bilješke, mape ili šeme.',
+        'Gradivo ponovim nekoliko puta, s razmakom od nekoliko dana.',
+        'Znam zašto mi je važno ono što učim.',
+        'Imam svoj raspored obaveza za sedmicu.',
+        'Misli mi lutaju dok učim.',
+        'Novo gradivo povezujem s onim što već znam.',
+        'Samo pročitam lekciju i mislim da je znam.',
+        'Kad dobijem lošu ocjenu, razmislim šta mogu drugačije.',
+        'Unaprijed pripremim knjige, sveske i pribor.',
+        'Učim u kraćim dijelovima, uz male pauze.',
+        'Kad nešto ne razumijem, pitam nastavnika ili druga.',
+        'Objasnim gradivo naglas, kao da ga predajem nekome.',
+        'Učim samo kad me neko natjera.',
+      ],
+    },
+    odgovori: [{ v: 0, t: 'Nikad' }, { v: 1, t: 'Ponekad' }, { v: 2, t: 'Često' }, { v: 3, t: 'Uvijek' }],
+    obrnute: [6, 12, 14, 20],
+    skale: [
+      { id: 'plan', naziv: 'Planiranje i organizacija', stavke: [1, 6, 11, 16], pragovi: PRAG_NAVIKA },
+      { id: 'paz', naziv: 'Pažnja i mjesto za učenje', stavke: [2, 7, 12, 17], pragovi: PRAG_NAVIKA },
+      { id: 'str', naziv: 'Učenje s razumijevanjem', stavke: [3, 8, 13, 18], pragovi: PRAG_NAVIKA },
+      { id: 'pon', naziv: 'Ponavljanje i samoprovjera', stavke: [4, 9, 14, 19], pragovi: PRAG_NAVIKA },
+      { id: 'mot', naziv: 'Motivacija i upornost', stavke: [5, 10, 15, 20], pragovi: PRAG_NAVIKA },
+    ],
+    profil: {
+      plan: { boja: '#2f7d6b', opis: 'Znaš li unaprijed kada ćeš šta učiti?', savjet: 'Upiši kontrolne u kalendar i počni učiti 3–4 dana ranije, po malo svaki dan. Uveče pripremi torbu za sutra.' },
+      paz: { boja: '#3a7bd5', opis: 'Može li tvoja pažnja ostati na gradivu?', savjet: 'Mobitel u drugu sobu. Uči 25 minuta, pa 5 minuta pauze (tehnika „pomodoro“).' },
+      str: { boja: '#7a5cc2', opis: 'Razumiješ li ono što učiš?', savjet: 'Nakon svakog dijela napiši 3 ključne riječi i nacrtaj mapu. Pitaj „zašto?“ i poveži s nečim što znaš.' },
+      pon: { boja: '#e8833a', opis: 'Provjeravaš li da li zaista znaš?', savjet: 'Zatvori knjigu i prisjeti se što više možeš, pa provjeri. Ispitivanje sebe je najbolji način učenja. Ponovi sutra i za tri dana.' },
+      mot: { boja: '#d6577a', opis: 'Učiš li i kad te niko ne tjera?', savjet: 'Postavi mali cilj („danas 2 zadatka“) i nagradi se kad ga ispuniš. Greške su informacija šta treba vježbati, a ne dokaz da „nisi za to“.' },
+    },
+    licenca: 'Upitnik izrađen za ovu aplikaciju prema istraživanjima djelotvornih strategija učenja. Nije standardizovan test.',
+    izvor: 'Prema: Dunlosky, J. i sar. (2013). Improving students’ learning with effective learning techniques. Psychological Science in the Public Interest, 14(1), 4–58.',
+    linkovi: [],
+  },
+  {
+    id: 'sel',
+    kratko: 'SEL vještine',
+    naziv: 'Moje socio-emocionalne vještine – samoprocjena',
+    izvorni: 'Samoprocjena po CASEL modelu (školska verzija)',
+    oblast: 'Učenje i vještine',
+    ikona: '🤝',
+    uzrast: '4.–9. razred',
+    informanti: ['dijete'],
+    trajanje: '5 minuta',
+    trajanjeMin: 15,
+    brojPitanja: 15,
+    nacin: 'u-appu',
+    samostalno: true,
+    mjeri: 'Pet socio-emocionalnih kompetencija po CASEL modelu: samosvijest, samoregulacija, socijalna svjesnost, vještine u odnosima i odgovorno odlučivanje.',
+    kada: [
+      'Na prvoj i posljednjoj radionici programa (procjena prije i poslije).',
+      'Izbor učenika za grupu vještina – uz zapažanja razrednika.',
+    ],
+    tumacenje: [
+      'Za svaku kompetenciju zbir 3–12. Najkorisnije je poređenje prije i poslije programa kod istog učenika i grupe.',
+      'Samoprocjena mlađe djece je često previsoka – dopuni je zapažanjima razrednika.',
+    ],
+    uputa: { dijete: 'Koliko se ove rečenice odnose na tebe? Odgovaraj iskreno – ovo nije test i nema loših odgovora.' },
+    stavke: {
+      dijete: [
+        'Znam prepoznati i imenovati šta osjećam.',
+        'Kad sam ljut/a, mogu se smiriti prije nego što nešto uradim.',
+        'Primijetim kad je nekome tužno ili teško.',
+        'Znam reći šta mi smeta bez vikanja i vrijeđanja.',
+        'Prije odluke razmislim o posljedicama.',
+        'Znam u čemu sam dobar/dobra.',
+        'Mogu završiti zadatak i kad mi je dosadan.',
+        'Mogu zamisliti kako se osjeća neko drugi.',
+        'Pažljivo saslušam druge kad pričaju.',
+        'Mogu reći „ne“ kad me drugi nagovaraju na nešto loše.',
+        'Primijetim kad mi tijelo pokazuje da sam pod stresom.',
+        'Kad mi nešto ne uspije, pokušam ponovo.',
+        'Poštujem ljude koji su drugačiji od mene.',
+        'Sukobe s drugima rješavam dogovorom.',
+        'Kad pogriješim, preuzmem odgovornost.',
+      ],
+    },
+    odgovori: [{ v: 1, t: 'Uopšte ne' }, { v: 2, t: 'Malo' }, { v: 3, t: 'Uglavnom' }, { v: 4, t: 'Potpuno' }],
+    skale: [
+      { id: 'ss', naziv: 'Samosvijest', stavke: [1, 6, 11] },
+      { id: 'sr', naziv: 'Samoregulacija', stavke: [2, 7, 12] },
+      { id: 'sv', naziv: 'Socijalna svjesnost', stavke: [3, 8, 13] },
+      { id: 'od', naziv: 'Vještine u odnosima', stavke: [4, 9, 14] },
+      { id: 'oo', naziv: 'Odgovorno odlučivanje', stavke: [5, 10, 15] },
+      { id: 'uk', naziv: 'Ukupno (15–60)', stavke: raspon(1, 15) },
+    ],
+    profil: {
+      ss: { boja: '#7a5cc2', opis: 'Poznaješ svoja osjećanja i snage.', savjet: 'Nekoliko puta dnevno se zapitaj: „Šta sada osjećam i gdje to osjećam u tijelu?“' },
+      sr: { boja: '#3a7bd5', opis: 'Upravljaš osjećanjima i ponašanjem.', savjet: 'Kad osjetiš ljutnju: STOP – tri duboka udaha – pa tek onda reaguj.' },
+      sv: { boja: '#d6577a', opis: 'Razumiješ druge i njihova osjećanja.', savjet: 'Kad se neko čudno ponaša, zapitaj se: „Šta bi on/ona mogao/la osjećati?“' },
+      od: { boja: '#e8833a', opis: 'Gradiš dobre odnose i rješavaš sukobe.', savjet: 'Vježbaj „ja-poruke“: „Smeta mi kad…, jer…, volio/la bih da…“' },
+      oo: { boja: '#2f7d6b', opis: 'Donosiš promišljene i odgovorne odluke.', savjet: 'Prije odluke: „Šta može biti posljedica – za mene i za druge?“' },
+      uk: { boja: '#5a6a70', opis: 'Ukupna procjena socio-emocionalnih vještina.' },
+    },
+    licenca: 'Upitnik izrađen za ovu aplikaciju prema CASEL okviru socio-emocionalnog učenja. Nije standardizovan test – služi za praćenje programa radionica.',
+    izvor: 'CASEL (2020). CASEL’s SEL framework: What are the core competence areas and where are they promoted? Chicago: CASEL.',
+    linkovi: [{ naziv: 'CASEL – okvir socio-emocionalnog učenja', url: 'https://casel.org/fundamentals-of-sel/' }],
+  },
+
   // ---------------- Odnosi u razredu ----------------
   {
     id: 'sociometrija',
@@ -885,6 +1330,9 @@ export function bodovanje(ins: Instrument, inf: Informant, odg: Odgovori): Rezul
  */
 export function brziUnos(ins: Instrument, tekst: string): { odgovori: Odgovori; greske: number[] } {
   const dozvoljeno = new Set((ins.odgovori ?? []).map((o) => o.v));
+  // iz e-maila sa samostalnog popunjavanja: uzmi samo red „ODGOVORI: …“
+  const izMaila = /ODGOVORI:\s*([0-9 ]+)/i.exec(tekst);
+  if (izMaila) tekst = izMaila[1];
   const cifre = tekst.replace(/[^0-9]/g, '').split('').map(Number);
   const odgovori: Odgovori = {};
   const greske: number[] = [];
@@ -894,6 +1342,31 @@ export function brziUnos(ins: Instrument, tekst: string): { odgovori: Odgovori; 
     else greske.push(i + 1);
   });
   return { odgovori, greske };
+}
+
+/** Najmanja i najveća moguća vrijednost skale (za trake u profilu). */
+export function rasponSkale(ins: Instrument, sk: Skala): { min: number; max: number } {
+  const v = (ins.odgovori ?? []).map((o) => o.v);
+  const lo = v.length ? Math.min(...v) : 0;
+  const hi = v.length ? Math.max(...v) : 1;
+  if (sk.stavke) return sk.nacin === 'prosjek' ? { min: lo, max: hi } : { min: lo * sk.stavke.length, max: hi * sk.stavke.length };
+  if (sk.izSkala) {
+    const dijelovi = sk.izSkala.map((id) => ins.skale.find((s) => s.id === id)).filter((s): s is Skala => !!s).map((s) => rasponSkale(ins, s));
+    return { min: dijelovi.reduce((a, d) => a + d.min, 0), max: dijelovi.reduce((a, d) => a + d.max, 0) };
+  }
+  return { min: 0, max: sk.max ?? 10 };
+}
+
+/** Hollandov kod: tri najizraženija tipa (RIASEC), npr. „SAE“. */
+export function hollandKod(rez: Pick<Rezultat, 'skale'>): string {
+  return rez.skale.filter((s) => s.vrijednost !== null && /^[RIASEC]$/.test(s.id))
+    .sort((a, b) => (b.vrijednost ?? 0) - (a.vrijednost ?? 0) || 'RIASEC'.indexOf(a.id) - 'RIASEC'.indexOf(b.id))
+    .slice(0, 3).map((s) => s.id).join('');
+}
+
+/** Odgovori kao niz cifara (za e-mail i brzi unos). */
+export function nizOdgovora(ins: Instrument, odg: Odgovori): string {
+  return Array.from({ length: brojStavki(ins) }, (_, i) => (odg[String(i + 1)] ?? '_')).join('').replace(/(.{10})/g, '$1 ').trim();
 }
 
 export function formatVrijednosti(v: number | null): string {

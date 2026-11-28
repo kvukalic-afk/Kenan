@@ -33,6 +33,8 @@ const ALATI: (Alat | string)[] = [
   'Rad s učenicima',
   { ikona: '🧩', naslov: 'Učenik s teškoćama', opis: 'U kartonu: procjena teškoća i priprema za razgovor', href: '#/ucenici', boja: 'ljubicasta' },
   { ikona: '🧠', naslov: 'Analiza bilješki', opis: 'Obrasci i zaključci iz bilješki kroz vrijeme', href: '#/biljeske', boja: 'zelena' },
+  { ikona: '🎓', naslov: 'Akademija vještina – 15 radionica', opis: 'Gotov program: emocije, odnosi, pažnja, pamćenje, učenje, odluke – pripreme i radni listovi', href: '#/program', boja: 'zelena' },
+  { ikona: '🧪', naslov: 'Psihološki instrumenti', opis: 'Upitnici, profil ličnosti i interesa, QR za mobitel, sociometrija', href: '#/instrumenti', boja: 'plava' },
   { ikona: '🎲', naslov: 'Priprema za radionicu', opis: 'Pisana priprema: zadaci, ishodi, metode, tok po etapama, evaluacija', akcija: 'radionica', boja: 'narandzasta' },
   { ikona: '📄', naslov: 'Letak za roditelje ili nastavnike', opis: 'Kratki praktični savjeti za print na jednoj strani', akcija: 'letak', boja: 'plava' },
   'Savjetnik',

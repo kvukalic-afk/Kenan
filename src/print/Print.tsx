@@ -933,7 +933,7 @@ export function PrintSpiskovi({ razred }: { razred?: string }) {
 
 const PODRUCJE_GRUPE: Record<string, number> = { 'Učenici': 5, 'Roditelji': 8, 'Nastavnici': 4 };
 
-function PrintPriprema({ p, postavke, datum }: { p: PripremaRadionice; postavke: Postavke; datum: string }) {
+export function PrintPriprema({ p, postavke, datum }: { p: PripremaRadionice; postavke: Postavke; datum: string }) {
   const pod = PODRUCJA.find((x) => x.kod === (PODRUCJE_GRUPE[p.grupa ?? 'Učenici'] ?? 5));
   const ukupno = p.tok.reduce((s, e) => s + (e.minuta || 0), 0);
   const crta = '______________________';

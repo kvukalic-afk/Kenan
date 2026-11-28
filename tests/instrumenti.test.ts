@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bodovanje, brziUnos, brojStavki, instrument, INSTRUMENTI, najvisiNivo, obradiSociometriju, OBLASTI } from '../src/lib/instrumenti';
+import { bodovanje, brziUnos, brojStavki, hollandKod, instrument, INSTRUMENTI, najvisiNivo, nizOdgovora, obradiSociometriju, OBLASTI, rasponSkale } from '../src/lib/instrumenti';
 
 const sve = (n: number, v: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i + 1), v]));
 
 describe('definicije instrumenata', () => {
-  it('ima 15 instrumenata s jedinstvenim ID-om i poznatom oblašću', () => {
-    expect(INSTRUMENTI).toHaveLength(15);
-    expect(new Set(INSTRUMENTI.map((i) => i.id)).size).toBe(15);
+  it('ima 20 instrumenata s jedinstvenim ID-om i poznatom oblašću', () => {
+    expect(INSTRUMENTI).toHaveLength(20);
+    expect(new Set(INSTRUMENTI.map((i) => i.id)).size).toBe(20);
     for (const i of INSTRUMENTI) expect(OBLASTI).toContain(i.oblast);
   });
 
@@ -126,5 +126,52 @@ describe('sociometrija', () => {
     expect(r.parovi).toHaveLength(3);
     expect(r.bezIzbora).toEqual(['D', 'E']);
     expect(r.ukupnoIzbora).toBe(7);
+  });
+});
+
+describe('instrumenti za ličnost, karijeru i učenje', () => {
+  it('samostalni instrumenti imaju opis profila za svaku skalu', () => {
+    const sam = INSTRUMENTI.filter((i) => i.samostalno);
+    expect(sam.map((i) => i.id).sort()).toEqual(['ipip50', 'navike', 'riasec', 'sel', 'vrijednosti']);
+    for (const i of sam) for (const s of i.skale) expect(i.profil?.[s.id], `${i.id}/${s.id}`).toBeTruthy();
+  });
+
+  it('IPIP-50: pet skala po 10 pitanja, obrnuto bodovanje daje prosjek 1–5', () => {
+    const p = instrument('ipip50')!;
+    const sveSt = p.skale.flatMap((s) => s.stavke!);
+    expect(new Set(sveSt).size).toBe(50);
+    const r = bodovanje(p, 'dijete', sve(50, 5));
+    // pola pozitivnih (5) i pola obrnutih (1) kod društvenosti → 3
+    expect(r.skale.find((s) => s.id === 'E')!.vrijednost).toBe(3);
+    const idealno: Record<string, number> = {};
+    for (let i = 1; i <= 50; i++) idealno[String(i)] = p.obrnute!.includes(i) ? 1 : 5;
+    for (const s of bodovanje(p, 'dijete', idealno).skale) expect(s).toMatchObject({ vrijednost: 5, opis: 'Izraženo' });
+  });
+
+  it('RIASEC: Hollandov kod od tri najizraženija tipa', () => {
+    const r = instrument('riasec')!;
+    const odg = sve(48, 0);
+    for (const b of [4, 10, 16, 22, 28, 34, 40, 46]) odg[String(b)] = 2; // S = 16
+    for (const b of [3, 9, 15, 21]) odg[String(b)] = 2; // A = 8
+    for (const b of [5, 11]) odg[String(b)] = 2; // E = 4
+    const rez = bodovanje(r, 'dijete', odg);
+    expect(hollandKod(rez)).toBe('SAE');
+    expect(rasponSkale(r, r.skale[0])).toEqual({ min: 0, max: 16 });
+  });
+
+  it('navike učenja: obrnuta pitanja i savjet za slabije područje', () => {
+    const n = instrument('navike')!;
+    const r = bodovanje(n, 'dijete', sve(20, 0));
+    // planiranje: 1, 11, 16 = 0, 6 obrnuto = 3 → 3 → „vrijedi raditi“
+    expect(r.skale.find((s) => s.id === 'plan')).toMatchObject({ vrijednost: 3, nivo: 'granicno' });
+  });
+
+  it('brzi unos prepoznaje red „ODGOVORI:“ iz e-maila', () => {
+    const s = instrument('sel')!;
+    const mail = 'Učenik: Test, razred 9-1\nDatum: 28.11.2026\nODGOVORI: 12341 23412 34123\nKraj';
+    const { odgovori } = brziUnos(s, mail);
+    expect(Object.keys(odgovori)).toHaveLength(15);
+    expect(odgovori['1']).toBe(1);
+    expect(nizOdgovora(s, odgovori)).toBe('1234123412 34123');
   });
 });

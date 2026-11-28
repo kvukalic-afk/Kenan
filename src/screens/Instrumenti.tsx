@@ -5,6 +5,9 @@ import { obrisi, sacuvajAktivnost, uuid } from '../db/repo';
 import { Ikona } from '../components/Ikona';
 import { DatumPolje, Modal, Polje, Potvrda, Prazno, Prekidac, SifraPolje } from '../components/Polja';
 import { Zaglavlje } from '../components/Okvir';
+import { linkZaPopunjavanje, ProfilPrikaz, QRKod } from '../components/Profil';
+import { sacuvajPostavke } from '../db/repo';
+import { usePostavke } from '../lib/podaci';
 import { useToast } from '../components/Toast';
 import { danasIso, prikaz } from '../lib/datum';
 import { idi } from '../lib/router';
@@ -203,6 +206,8 @@ export function InstrumentDetalj({ id, sifra }: { id: string; sifra?: string }) 
           </div>
         </section>
 
+        {ins.samostalno && <PopunjavanjeNaMobitelu ins={ins} />}
+
         {ins.linkovi.length > 0 && (
           <section className="kartica">
             <h2>{ins.nacin === 'u-appu' ? 'Izvor' : 'Službeni obrazac'}</h2>
@@ -235,6 +240,38 @@ export function InstrumentDetalj({ id, sifra }: { id: string; sifra?: string }) 
         )}
       </main>
     </>
+  );
+}
+
+function PopunjavanjeNaMobitelu({ ins }: { ins: Instrument }) {
+  const toast = useToast();
+  const postavke = usePostavke();
+  const [email, setEmail] = useState(postavke.emailPsihologa ?? '');
+  useEffect(() => { setEmail(postavke.emailPsihologa ?? ''); }, [postavke.emailPsihologa]);
+  const link = linkZaPopunjavanje(ins.id, postavke.emailPsihologa, postavke.nazivSkole);
+  const kopiraj = async () => {
+    try { await navigator.clipboard.writeText(link); toast('Link kopiran ✓'); } catch { toast('Kopiranje nije uspjelo – označi link i kopiraj ručno'); }
+  };
+  return (
+    <section className="kartica qr-kartica">
+      <h2>📱 Popunjavanje na mobitelu</h2>
+      <p className="malo">Učenik skenira QR kod, popuni upitnik na svom mobitelu i odmah vidi svoj profil. Dugmetom „Pošalji rezultat psihologu“ rezultat ti stiže e-mailom; red <strong>ODGOVORI</strong> iz e-maila zalijepi u „Brzi unos“ da ga spremiš u karton. Ništa se ne sprema na internet.</p>
+      <div className="qr-red">
+        <QRKod tekst={link} velicina={168} />
+        <div className="qr-desno">
+          <Polje labela="Tvoj e-mail za rezultate" id="qr-mail">
+            <input id="qr-mail" type="email" inputMode="email" value={email} placeholder="npr. psiholog@skola.ba" onChange={(e) => setEmail(e.target.value)}
+              onBlur={() => email.trim() !== (postavke.emailPsihologa ?? '') && sacuvajPostavke({ emailPsihologa: email.trim() }).then(() => toast('E-mail sačuvan ✓'))} />
+          </Polje>
+          {!postavke.emailPsihologa && <p className="malo upozorenje-tekst" style={{ marginTop: -4 }}>Bez e-maila učenik može samo sačuvati ili pokazati rezultat.</p>}
+          <div className="red-dugmadi">
+            <button type="button" className="dugme" onClick={() => void kopiraj()}>Kopiraj link</button>
+            <a className="dugme" href={`#/print/qr/${ins.id}`}><Ikona ime="print" /> Plakat i QR listići</a>
+          </div>
+        </div>
+      </div>
+      <p className="malo blijedo qr-link">{link}</p>
+    </section>
   );
 }
 
@@ -469,6 +506,9 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
         )}
 
         <PanelRezultata rez={rez} ins={ins} />
+        {ins.profil && rez.odgovoreno === rez.ukupnoPitanja && (
+          <section className="kartica"><h2>Profil za učenika</h2><ProfilPrikaz ins={ins} rez={rez} /></section>
+        )}
 
         <section className="kartica">
           <Polje labela="Zapažanja tokom primjene" id="instr-nap">
@@ -478,6 +518,7 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
           <div className="red-dugmadi" style={{ marginTop: 12 }}>
             {stari && <button type="button" className="dugme opasno" onClick={() => setBrisanje(true)}><Ikona ime="obrisi" /> Obriši</button>}
             {stari && <a className="dugme" href={`#/print/testiranje/${stari.id}`}><Ikona ime="print" /> Print rezultata</a>}
+            {stari && ins.profil && <a className="dugme" href={`#/print/testiranje/${stari.id}?ucenik=1`}><Ikona ime="print" /> Profil za učenika</a>}
             <button type="button" className="dugme primarno" disabled={cuva} onClick={() => void sacuvaj()}>{stari ? 'Sačuvaj izmjene' : 'Sačuvaj u karton'}</button>
           </div>
         </section>

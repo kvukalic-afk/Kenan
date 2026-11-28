@@ -934,3 +934,56 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .socio-izbor .chip:disabled { opacity: 0.45; }
 .socio-redni { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); font-size: 0.72rem; font-weight: 800; }
 .socio-tabela tbody th { font-weight: 600; }
+
+/* ---------- Profil za učenika (ekran, mobitel učenika i print) ---------- */
+.profil { display: grid; gap: 12px; }
+.profil-holland { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding-bottom: 6px; }
+.sestougao { color: var(--tekst, #222); flex: none; max-width: 100%; height: auto; }
+.profil-kod-oznaka { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--tekst-blijed, #555); font-weight: 700; }
+.profil-kod { display: flex; gap: 6px; margin: 4px 0 6px; }
+.profil-kod span { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 1.35rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.profil-mali { margin: 0; font-size: 0.82rem; color: var(--tekst-blijed, #555); max-width: 34ch; }
+.profil-red { padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--boja) 25%, transparent); background: color-mix(in srgb, var(--boja) 5%, transparent); break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.profil-red.istaknut { border-width: 2px; border-color: color-mix(in srgb, var(--boja) 60%, transparent); background: color-mix(in srgb, var(--boja) 10%, transparent); }
+.profil-naslov { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.profil-naslov strong { color: var(--boja); }
+.profil-vrijednost { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.profil-vrijednost em { font-style: normal; font-weight: 600; color: var(--tekst-blijed, #555); }
+.profil-traka { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--boja) 14%, transparent); margin: 6px 0 8px; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.profil-traka span { display: block; height: 100%; border-radius: inherit; background: var(--boja); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.profil-opis { margin: 0; font-size: 0.9rem; line-height: 1.45; }
+.profil-zanimanja { margin: 8px 0 0; font-size: 0.85rem; line-height: 1.45; }
+.profil-savjet { margin: 8px 0 0; font-size: 0.86rem; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, #f2b705 14%, transparent); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* QR i samostalno popunjavanje */
+.qr { background: #fff; border-radius: 12px; padding: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); flex: none; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.qr-red { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.qr-desno { flex: 1 1 220px; min-width: 0; }
+.qr-link { overflow-wrap: anywhere; margin: 10px 0 0; font-family: Consolas, 'Courier New', monospace; font-size: 0.72rem; }
+.popuni { padding-bottom: 40px; }
+.popuni-hero { margin-top: 8px; }
+.popuni-skola { font-size: 0.76rem; opacity: 0.9; letter-spacing: 0.02em; }
+.popuni-napredak { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin: 0 0 10px; border-radius: 14px; background: color-mix(in srgb, var(--povrsina) 92%, transparent); backdrop-filter: blur(6px); box-shadow: var(--sjena); font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.popuni-traka { flex: 1; height: 8px; border-radius: 999px; background: var(--siva-meka); overflow: hidden; }
+.popuni-traka span { display: block; height: 100%; background: var(--gradijent); transition: width 0.25s var(--ease); }
+.instr-pitanje.fali { background: var(--narandzasta-meka); border-radius: 12px; padding-left: 8px; padding-right: 8px; }
+.popuni-dugme { width: 100%; min-height: 54px; font-size: 1.05rem; }
+.popuni-izvor { margin-top: 18px; text-align: center; }
+@media print {
+  .popuni .bez-printa, .popuni .popuni-izvor { display: none !important; }
+  .popuni .kartica { box-shadow: none; border: none; }
+  body { background: #fff !important; }
+}
+
+/* ---------- Akademija vještina ---------- */
+.program-hero { background: linear-gradient(135deg, #5b3fa6 0%, #b04a7a 50%, #2f7d6b 100%); }
+.program-logika summary { cursor: pointer; }
+.program-logika h3 { font-size: 0.92rem; margin: 14px 0 6px; color: var(--primarna); }
+.modul-oznaka { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; color: #fff; font-weight: 800; font-size: 0.8rem; vertical-align: 1px; margin-right: 4px; }
+.alat.program-radionica .alat-ikona { background: color-mix(in srgb, var(--boja) 15%, transparent); }
+.alat.program-ulaz { margin-bottom: 12px; border-color: color-mix(in srgb, #7a5cc2 35%, transparent); }
+.alat.program-ulaz .alat-ikona { background: color-mix(in srgb, #7a5cc2 15%, transparent); }
+.program-tok { margin: 0; padding-left: 20px; display: grid; gap: 12px; }
+.program-tok p { margin: 4px 0 0; line-height: 1.45; }
+.program-tok-glava { display: flex; justify-content: space-between; gap: 8px; align-items: center; }

@@ -174,6 +174,8 @@ export interface Postavke {
   pocetakRada?: string;
   /** prvo zaposlenje u školi (pripravnički staž) */
   pripravnik?: boolean;
+  /** e-mail na koji učenici šalju rezultate samostalnog popunjavanja (QR) */
+  emailPsihologa?: string;
   imenaUDokumentima?: boolean; // imena učenika u printu i Excelu (zadano: da)
   zadnjaKopija: string; // ISO ili ''
   updatedAt: string;

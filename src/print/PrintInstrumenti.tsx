@@ -8,6 +8,8 @@ import {
   brojStavki, formatVrijednosti, instrument, NAZIV_INFORMANTA, obradiSociometriju, pragoviZa, type Informant, type Instrument, type Nivo,
 } from '../lib/instrumenti';
 import { sortirajRazred } from '../screens/Instrumenti';
+import { linkZaPopunjavanje, ProfilPrikaz, QRKod } from '../components/Profil';
+import { bodovanje } from '../lib/instrumenti';
 import { punoIme, type Testiranje } from '../types';
 import './print.css';
 
@@ -75,6 +77,11 @@ function Upitnik({ ins, inf, o, sifra }: { ins: Instrument; inf: Informant; o: O
   return (
     <Dokument naslov={ins.naziv.toUpperCase()} podnaslov={`${ins.kratko}${ins.informanti.length > 1 ? ` · ${NAZIV_INFORMANTA[inf]}` : ''}`} javno bezPotpisa oznaka="Upitnik"
       nazivFajla={fajl(ins.kratko, inf, o.ime || sifra)} postavke={o.postavke}>
+      <div className="upitnik-traka">
+        <span className="upitnik-ikona" aria-hidden>{ins.ikona}</span>
+        <span><strong>{ins.kratko}</strong> · {ins.brojPitanja} pitanja · oko {ins.trajanje}</span>
+        <span className="upitnik-traka-desno">{inf === 'dijete' ? 'Nema tačnih ni netačnih odgovora 🙂' : 'Hvala što odvajate vrijeme'}</span>
+      </div>
       <GlavaUpitnika o={o} inf={inf} sifra={sifra} />
       {ins.uputa?.[inf] && <p className="upitnik-uputa">{ins.uputa[inf]}</p>}
       <table className={`upitnik op-${opcije.length}`}>
@@ -267,11 +274,12 @@ export function PrintSociometrijaUpitnik({ razred }: { razred: string }) {
 
 // ---------- Rezultat primjene ----------
 
-export function PrintTestiranje({ id }: { id: string }) {
+export function PrintTestiranje({ id, ucenik = false }: { id: string; ucenik?: boolean }) {
   const t = useLiveQuery(() => db.testiranja.get(id), [id], null as Testiranje | null | undefined);
   if (t === null) return <Poruka>Učitavam…</Poruka>;
   if (!t) return <Poruka>Rezultat ne postoji.</Poruka>;
   if (t.instrument === 'sociometrija') return <RezultatSociometrije t={t} />;
+  if (ucenik && instrument(t.instrument)?.profil) return <ProfilZaUcenika t={t} />;
   return <RezultatInstrumenta t={t} />;
 }
 
@@ -394,6 +402,62 @@ function RezultatSociometrije({ t }: { t: Testiranje }) {
       <p className="malo-print">Osjenčena polja su uzajamni izbori.</p>
       {t.napomena && <div className="blok"><h2>Zapažanja i plan</h2><div className="sadrzaj-bloka" style={{ minHeight: 0 }}>{t.napomena}</div></div>}
       <p className="malo-print">Rezultati sociometrije su povjerljivi i ne saopštavaju se učenicima. Koriste se za plan rada razrednika i psihologa (uključivanje, rad u grupama, praćenje).</p>
+    </Dokument>
+  );
+}
+
+// ---------- Profil za učenika (ličnost, interesi, vrijednosti, navike, SEL) ----------
+
+function ProfilZaUcenika({ t }: { t: Testiranje }) {
+  const o = useOsoba(t.sifra);
+  const ins = instrument(t.instrument)!;
+  const rez = bodovanje(ins, 'dijete', t.odgovori);
+  return (
+    <Dokument naslov={ins.naziv.toUpperCase()} podnaslov={`Moj profil${o.ime ? ` – ${o.ime}` : ''}${t.razred ? `, ${t.razred}` : ''} · ${prikaz(t.datum)}`} javno bezPotpisa oznaka="Moj profil"
+      nazivFajla={fajl('Profil', ins.kratko, o.ime || t.sifra)} postavke={o.postavke}>
+      <div className="print-profil"><ProfilPrikaz ins={ins} rez={rez} /></div>
+      <div className="profil-razmisli">
+        <strong>Razmisli i zapiši:</strong>
+        <div>Šta te u profilu iznenadilo, a šta se slaže s onim što znaš o sebi?</div>
+        <div className="crte-print">{Array.from({ length: 3 }, (_, i) => <div key={i} />)}</div>
+      </div>
+      <p className="malo-print">Profil opisuje kako se danas vidiš – nije ocjena ni dijagnoza. {ins.izvorni}. {ins.licenca}</p>
+    </Dokument>
+  );
+}
+
+// ---------- Plakat i listići s QR kodom ----------
+
+export function PrintQR({ id }: { id: string }) {
+  const postavke = usePostavke();
+  const ins = instrument(id);
+  if (!ins || !ins.samostalno) return <Poruka>Ovaj instrument se ne popunjava samostalno.</Poruka>;
+  const link = linkZaPopunjavanje(ins.id, postavke.emailPsihologa, postavke.nazivSkole);
+  return (
+    <Dokument naslov={ins.naziv.toUpperCase()} podnaslov="Skeniraj, popuni i odmah vidi svoj profil" javno bezPotpisa oznaka="Školski psiholog"
+      nazivFajla={fajl('QR', ins.kratko)} postavke={postavke}>
+      <div className="qr-plakat">
+        <div className="qr-plakat-ikona">{ins.ikona}</div>
+        <QRKod tekst={link} velicina={300} className="qr-veliki" />
+        <ol className="qr-koraci">
+          <li><strong>Otvori kameru</strong> na mobitelu i usmjeri je na QR kod.</li>
+          <li><strong>Upiši ime i razred</strong> i odgovori na {ins.brojPitanja} pitanja (oko {ins.trajanje}).</li>
+          <li><strong>Pogledaj svoj profil</strong> i pritisni „Pošalji rezultat psihologu“.</li>
+        </ol>
+        <p className="malo-print qr-plakat-link">{link}</p>
+      </div>
+      <div className="qr-listici">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="qr-listic">
+            <QRKod tekst={link} velicina={110} />
+            <div>
+              <div className="qr-listic-naslov">{ins.ikona} {ins.naziv}</div>
+              <div className="qr-listic-tekst">Skeniraj kamerom mobitela, popuni upitnik i pošalji rezultat školskom psihologu.</div>
+              <div className="qr-listic-skola">{postavke.nazivSkole}</div>
+            </div>
+          </div>
+        ))}
+      </div>
     </Dokument>
   );
 }

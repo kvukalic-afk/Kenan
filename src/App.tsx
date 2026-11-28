@@ -29,7 +29,10 @@ import { Asistent } from './screens/Asistent';
 import { Uvid } from './screens/Uvid';
 import { PametniAlati } from './screens/PametniAlati';
 import { InstrumentDetalj, Instrumenti, Primjena, Sociometrija } from './screens/Instrumenti';
-import { PrintInstrument, PrintSociometrijaUpitnik, PrintTestiranje } from './print/PrintInstrumenti';
+import { Popuni } from './screens/Popuni';
+import { ProgramRadionica, RadionicaProgramaDetalj } from './screens/ProgramRadionica';
+import { PrintProgram, PrintProgramRadionica, PrintRadniList } from './print/PrintProgram';
+import { PrintInstrument, PrintQR, PrintSociometrijaUpitnik, PrintTestiranje } from './print/PrintInstrumenti';
 import { PrintAktivnost, PrintAnaliza, PrintDnevnik, PrintDokumentacija, PrintSpiskovi, PrintUvidUcenici, PrintObrazac, PrintUsavrsavanje, PrintIzvjestaj, PrintPeriod, PrintPlan, PrintKarton, PrintRadionica, PrintRazgovor, PrintSaradnja } from './print/Print';
 import type { Period } from './lib/statistika';
 
@@ -159,6 +162,8 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
   else if (d0 === 'dokumentacija') ekran = <Dokumentacija pocetniTab={ruta.upit.get('tab') ?? undefined} />;
   else if (d0 === 'uvid') ekran = <Uvid />;
   else if (d0 === 'ai') ekran = <PametniAlati />;
+  else if (d0 === 'popuni' && d1) { navigacija = false; ekran = <Popuni key={d1} id={d1} email={ruta.upit.get('m') ?? undefined} skola={ruta.upit.get('s') ?? undefined} />; }
+  else if (d0 === 'program') ekran = d1 ? <RadionicaProgramaDetalj key={d1} id={d1} /> : <ProgramRadionica />;
   else if (d0 === 'instrumenti') {
     const sifra = ruta.upit.get('sifra') ?? undefined;
     if (!d1) ekran = <Instrumenti key={sifra ?? ''} sifra={sifra} />;
@@ -198,7 +203,10 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
       : d1 === 'dokumentacija' ? <PrintDokumentacija godina={Number(d2)} />
       : d1 === 'spiskovi' ? <PrintSpiskovi razred={d2} />
       : d1 === 'instrument' ? <PrintInstrument id={d2} />
-      : d1 === 'testiranje' ? <PrintTestiranje id={d2} />
+      : d1 === 'testiranje' ? <PrintTestiranje id={d2} ucenik={ruta.upit.get('ucenik') === '1'} />
+      : d1 === 'qr' ? <PrintQR id={d2} />
+      : d1 === 'program' ? (d2 ? <PrintProgramRadionica id={d2} /> : <PrintProgram />)
+      : d1 === 'radni-list' ? <PrintRadniList id={d2} />
       : d1 === 'sociometrija' ? <PrintSociometrijaUpitnik razred={d2} />
       : d1 === 'plan' ? <PrintPlan godina={Number(d2)} mjesec={d3} />
       : d1 === 'dnevnik' ? <PrintDnevnik mjesec={d2} uvid={ruta.upit.get('uvid') === '1'} />

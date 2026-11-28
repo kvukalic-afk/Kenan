@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { Prazno } from '../components/Polja';
+import { Ikona } from '../components/Ikona';
 import { Zaglavlje } from '../components/Okvir';
 import { nazivMjeseca, prikaz } from '../lib/datum';
 import { idi } from '../lib/router';
@@ -46,6 +47,13 @@ export function Radionice({ pocetniPrikaz = 'radionice' }: { pocetniPrikaz?: Pri
           <button type="button" role="tab" className="chip" aria-pressed={jeRad} aria-selected={jeRad} onClick={() => promijeni('radionice')}>Radionice</button>
           <button type="button" role="tab" className="chip" aria-pressed={!jeRad} aria-selected={!jeRad} onClick={() => promijeni('aktivnosti')}>Ostale aktivnosti</button>
         </div>
+        {jeRad && (
+          <a className="alat program-ulaz" href="#/program">
+            <span className="alat-ikona" aria-hidden>🎓</span>
+            <span className="rastegni"><strong>Akademija vještina – 15 gotovih radionica</strong><span>Emocije, odnosi, pažnja, pamćenje, učenje i odluke: pripreme, radni listovi i plan grupa</span></span>
+            <Ikona ime="desno" />
+          </a>
+        )}
         <div className="mreza-2" style={{ marginBottom: 12 }}>
           <label>
             <span className="sr-only">{jeRad ? 'Oblast' : 'Vrsta'}</span>
