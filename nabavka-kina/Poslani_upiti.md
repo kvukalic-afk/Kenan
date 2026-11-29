@@ -82,3 +82,8 @@ Prilozi: RFQ_HELVERA_v4_BS.pdf i print fajlovi (kutija, kroj, naljepnice) iz `di
 - **Hrvatska (9):** Markom (markom@markom.hr), Jampak (info@jampak.hr), Kerschoffset (kerschoffset@kerschoffset.hr), MPprint (info@mpprint.hr), Slog (info@slog-tiskara.hr), MGM Studio (odgovor u niti); naljepnice: Redak (odgovor u niti), Emboss Ink (info@embossink.hr), Eurotisak (info@eurotisak.hr)
 - **Srbija (15):** Print Shop Kolibri (info@printshopkolibri.rs), Kengo (info@kengo.rs), Profi Print (info@profiprint.co.rs), Aja Grafika (office@ajagrafika.rs), Štampačija (stampacija@gmail.com), Bari Print, Grafolik, Grafo Marketing, SWA TIM, Deto, Elite Print, PROOF (office@stamparija.rs); naljepnice: LabelPrint.rs, Xtim, DM Trade
 - Nije poslano (ranije odbili ili ne odgovara): Pressia, Stojkov, Sitoprint, no KACHI, Omex, Demago, Mouse Studio. Grafičar Promet nema čitljiv email (tel. +387 61 357 505).
+
+## 29.11.2026: RFQ-HV-005 (premium v5) + RFQ-HV-006 (jednostavna v6), samo kutija, 100 kom, BiH
+Poslano (rok odgovora pon 30.11. do 12 h): Grafis Cazin, ES-Star Bihać, Feral, Planjax, Rigel, Optigraf, Belimprint, Ermex, GS Pixel (print@gspixel.ba), ePack (po mjeri + gotova 9×5×3 s logom), Tiskara Logotip, Pepi-Karttis (u niti).
+Nije poslano: Borton, Pentagram, Grafotisak (otpali); Lerim, Vizual, Compex, alfoldraca, Modul (korisnik nije potvrdio).
+Zakazana provjera i tabela: pon 30.11. u 13:30.
