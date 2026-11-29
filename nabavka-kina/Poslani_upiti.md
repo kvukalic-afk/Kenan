@@ -87,3 +87,6 @@ Prilozi: RFQ_HELVERA_v4_BS.pdf i print fajlovi (kutija, kroj, naljepnice) iz `di
 Poslano (rok odgovora pon 30.11. do 12 h): Grafis Cazin, ES-Star Bihać, Feral, Planjax, Rigel, Optigraf, Belimprint, Ermex, GS Pixel (print@gspixel.ba), ePack (po mjeri + gotova 9×5×3 s logom), Tiskara Logotip, Pepi-Karttis (u niti).
 Nije poslano: Borton, Pentagram, Grafotisak (otpali); Lerim, Vizual, Compex, alfoldraca, Modul (korisnik nije potvrdio).
 Zakazana provjera i tabela: pon 30.11. u 13:30.
+- 29.11. dopuna: Lerim (info@lerim.ba) – BiH, rok pon.
+- 29.11. Srbija (RFQ v5 + v6, 100 kom, izvoz u BiH, CEFTA, rok uto 1.12.): Bari Print, Grafolik, Grafo Marketing, SWA TIM, Deto, Elite Print, Print Shop Kolibri, Profi Print, Aja Grafika, Štampačija, Jovšić (info@jpc-jovsic.com, novo), Lastva Čačak (office@lastva.rs, novo; navode da rade B2B).
+  Nije poslano: PROOF i Stojkov (ne prodaju fizičkim licima), Pressia (prezauzeti), Kengo (proslijedio GS Pixel), Beoambalaža i Show Me Futog (nemaju email; tel. 011/7910000 i 063 505 123).
