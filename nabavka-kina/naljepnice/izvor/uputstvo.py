@@ -6,6 +6,7 @@ cwd=os.getcwd(); os.chdir(os.path.dirname(GEN))
 with contextlib.redirect_stdout(io.StringIO()): spec.loader.exec_module(g)
 os.chdir(cwd)
 NAVY=g.NAVY
+from plan import SHEETS, NEED, printed
 def lab_inner(p):
     s=g.label(*p,bleed=0); return s[s.index('>')+1:s.rindex('</svg>')]
 def lab_svg(p,w_mm,extra=""):
@@ -67,19 +68,30 @@ vial=f'''<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="74mm" vie
 
 # --- diagram 3: A4 layout
 LW,LH,CO,RO=45,20,4,13; X0=(210-CO*LW)/2; Y0=(297-RO*LH)/2
-cells="".join(f'<rect x="{X0+c*LW}" y="{Y0+r*LH}" width="{LW}" height="{LH}" fill="{"#dfe6f0" if (r+c)%2==0 else "#eef2f7"}" stroke="#8a96a8" stroke-width="0.4"/>' for r in range(RO) for c in range(CO))
-a4=f'''<svg xmlns="http://www.w3.org/2000/svg" width="62mm" height="87.7mm" viewBox="-12 -10 234 330" font-family="Inter">
-<rect x="0" y="0" width="210" height="297" fill="#fff" stroke="#333" stroke-width="1"/>{cells}
-<text x="105" y="-2" font-size="11" text-anchor="middle" fill="#333">210 mm</text>
-<text x="-3" y="150" font-size="11" text-anchor="middle" fill="#333" transform="rotate(-90 -3 150)">297 mm</text>
-<text x="{X0/2}" y="{Y0+LH/2+4}" font-size="9" text-anchor="middle" fill="#c8322f">15</text>
-<text x="105" y="{Y0/2+4}" font-size="9" text-anchor="middle" fill="#c8322f">18,5 mm</text>
-<text x="105" y="314" font-size="10" text-anchor="middle" fill="#333">4 kolone × 13 redova = 52 kom</text></svg>'''
+def sheet_svg(si,sheet):
+    out=[]
+    for c,pi in enumerate(sheet):
+        for r in range(RO):
+            fill="#ffffff" if pi is None else prods[pi][3]
+            op="1" if pi is None else ("0.85" if r%2==0 else "0.65")
+            out.append(f'<rect x="{X0+c*LW}" y="{Y0+r*LH}" width="{LW}" height="{LH}" fill="{fill}" fill-opacity="{op}" stroke="#fff" stroke-width="0.8"/>')
+        nm="prazno" if pi is None else ["BPC","GHK","Sema","HCG","Tirz","NAD+"][pi]
+        out.append(f'<text x="{X0+c*LW+LW/2}" y="{Y0-4}" font-size="{11 if pi is not None else 9}" font-weight="700" text-anchor="middle" fill="{"#999" if pi is None else prods[pi][3]}">{nm}</text>')
+        if pi is None: out.append(f'<rect x="{X0+c*LW}" y="{Y0}" width="{LW}" height="{RO*LH}" fill="none" stroke="#bbb" stroke-dasharray="4 3"/>')
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="54mm" height="80mm" viewBox="-6 -14 222 330" font-family="Inter">
+<rect x="0" y="0" width="210" height="297" fill="#fff" stroke="#333" stroke-width="1"/>{"".join(out)}
+<text x="105" y="312" font-size="13" font-weight="700" text-anchor="middle" fill="#15213b">ARAK {si+1}</text></svg>'''
+a4="".join(f'<div style="text-align:center">{sheet_svg(i,sh)}</div>' for i,sh in enumerate(SHEETS))
 
 # --- 6 designs table
 rows=""
-for i,p in enumerate(prods):
-    rows+=f'''<tr><td class="c">{i+1}</td><td>{lab_svg(p,45)}</td><td><b>{p[0]}</b><br>{p[1]} · {names_bs.get(p[2],p[2])}<br><span class="sw" style="background:{p[3]}"></span>{colname[i]} ({p[3]})</td><td class="c">str. {i+1}</td><td class="c">≈ 30</td><td class="c"><b>1 arak</b><br>= 52 kom</td></tr>'''
+def where(i):
+    w=[f"arak {si+1}" + ("" if sh.count(i)==4 else f", kol. {', '.join(str(c+1) for c,p in enumerate(sh) if p==i)}") for si,sh in enumerate(SHEETS) if i in sh]
+    return "<br>".join(w)
+order=[3,0,1,2,4,5]
+for i in order:
+    p=prods[i]
+    rows+=f'''<tr><td class="c">{order.index(i)+1}</td><td>{lab_svg(p,45)}</td><td><b>{p[0]}</b><br>{p[1]} · {names_bs.get(p[2],p[2])}<br><span class="sw" style="background:{p[3]}"></span>{colname[i]} ({p[3]})</td><td class="c">{where(i)}</td><td class="c"><b>{NEED[i]}</b></td><td class="c">{printed(i)}<br><span class="small">(+{printed(i)-NEED[i]} rezerva)</span></td></tr>'''
 
 CSS='''@page{size:A4;margin:14mm 15mm 14mm 15mm}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#1c2333;font-size:10pt;line-height:1.45;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 h1{font-family:'Space Grotesk',Inter;font-size:21pt;color:#15213b;margin:0 0 1mm}h2{font-family:'Space Grotesk',Inter;font-size:13pt;color:#15213b;margin:6mm 0 2mm;padding-bottom:1mm;border-bottom:0.4mm solid #15213b}
@@ -100,9 +112,9 @@ html=f'''<!doctype html><html><head><meta charset="utf-8">{FONTS}<style>{CSS}</s
 <table class="kv">
 <tr><td>Veličina naljepnice</td><td><b>45 × 20 mm</b> (širina × visina), pravougaona, uglovi ravni</td></tr>
 <tr><td>Broj dizajna</td><td><b>6</b>: jedan po proizvodu (BPC-157, GHK-Cu, Semaglutide, HCG, Tirzepatide, NAD+)</td></tr>
-<tr><td>Potrebno</td><td>100 kutija = 100 bočica. Plan je <b>≈ 30 po proizvodu</b> (ukupno ≈ 180, s rezervom)</td></tr>
-<tr><td>Štampa</td><td><b>1 A4 arak po proizvodu = 52 naljepnice</b>, ukupno 6 araka (+1 arak za probu)</td></tr>
-<tr><td>Fajl za štampu</td><td><b>HELVERA_naljepnice_A4_inkjet_6x52.pdf</b>: 6 stranica, svaka stranica je jedan proizvod</td></tr>
+<tr><td>Potrebno</td><td><b>100 naljepnica</b> = 100 bočica: <b>HCG 50</b>, BPC-157 10, GHK-Cu 10, Semaglutide 10, Tirzepatide 10, NAD+ 10</td></tr>
+<tr><td>Štampa</td><td><b>3 A4 arka</b> (+1 arak za probu). Na arku je 4 kolone × 13 naljepnica, a <b>svaka kolona je jedan proizvod</b>.</td></tr>
+<tr><td>Fajl za štampu</td><td><b>HELVERA_naljepnice_A4_inkjet_100kom.pdf</b>: 3 stranice = 3 arka, štampaju se sve</td></tr>
 <tr><td>Materijal</td><td>bijela mat <b>vodootporna inkjet folija</b> A4 + prozirna mat <b>zaštitna folija</b> preko</td></tr>
 <tr><td>Bočica</td><td>staklena 2 ml, <b>Ø 16 mm</b>, visina 35–38 mm s kapicom, čuva se u frižideru (2–8 °C)</td></tr>
 </table>
@@ -120,30 +132,31 @@ html=f'''<!doctype html><html><head><meta charset="utf-8">{FONTS}<style>{CSS}</s
 <div class="flex"><div>{anat}</div><div style="flex:1"><ul class="anat">{anat_list}</ul><p class="small" style="margin:1mm 0 0">Dizajn je isti na svih 6 naljepnica. Razlikuju se samo <b>naziv, doza i boja trake</b>. Dizajn se ne mijenja; štampa se gotov PDF.</p></div></div>
 
 <h2>4. Šest dizajna (stvarna veličina) i količine</h2>
-<table><tr><th class="c">#</th><th>Naljepnica 45 × 20 mm</th><th>Proizvod</th><th class="c">Stranica u PDF-u</th><th class="c">Treba</th><th class="c">Štampati</th></tr>{rows}</table>
-<p class="small">Ako je za neki proizvod potrebno više od 52 kom, ta stranica se štampa još jednom. Ako znamo tačnu raspodjelu 100 bočica po proizvodima, štampaju se samo potrebne stranice.</p>
+<table><tr><th class="c">#</th><th>Naljepnica 45 × 20 mm</th><th>Proizvod</th><th class="c">Gdje je</th><th class="c">Treba</th><th class="c">Odštampa se</th></tr>{rows}</table>
+<p class="small">Ukupno treba <b>100 naljepnica</b>: HCG 50, a svaki od ostalih 5 proizvoda po 10. Svaki proizvod ima i nekoliko rezervnih naljepnica za greške pri rezanju i lijepljenju. Višak sačuvaj za sljedeću seriju.</p>
 
 <div class="pb"></div>
-<h2>5. Raspored na A4 arku</h2>
-<div class="flex"><div>{a4}</div><div>
+<h2>5. Raspored na 3 A4 arka</h2>
+<div class="flex" style="justify-content:space-between">{a4}</div>
+<div>
 <ul>
-<li>Na svakoj stranici je <b>52 iste naljepnice</b>: 4 kolone × 13 redova.</li>
+<li><b>Arak 1:</b> 52 × HCG (sve 4 kolone). <b>Arak 2:</b> BPC-157, GHK-Cu, Semaglutide i Tirzepatide, po jedna kolona (13 kom). <b>Arak 3:</b> NAD+ i još jedna kolona HCG; desna polovina ostaje prazna.</li>
 <li>Naljepnice se <b>dodiruju bez razmaka</b>, pa se režu ravnim rezovima od ruba do ruba arka.</li>
-<li>Rubovi: lijevo i desno 15 mm, gore i dolje 18,5 mm. Kućni printer to može odštampati bez gubitka.</li>
+<li>Mjere: naljepnica 45 × 20 mm, rubovi lijevo i desno 15 mm, gore i dolje 18,5 mm. Kućni printer to može odštampati bez gubitka.</li>
 <li>Na rubovima su <b>oznake za rez</b> (kratke crne crtice).</li>
 <li>Na dnu je <b>kontrolna linija od 50 mm</b>. Poslije štampe se izmjeri lenjirom: mora biti tačno 50 mm. Ako nije, printer je smanjio ili povećao stranicu.</li>
-<li>Na vrhu stranice piše koji je proizvod.</li>
-</ul></div></div>
+<li>Iznad svake kolone piše koji je proizvod, a na dnu je broj arka.</li>
+</ul></div>
 
 <h2>6. Šta kupiti</h2>
 <table><tr><th>Materijal</th><th>Zašto</th><th class="c">Količina</th></tr>
-<tr><td><b>Bijela mat vodootporna inkjet folija A4</b> (engl. „printable vinyl“ ili „waterproof inkjet sticker paper“), cijeli arak bez izreza</td><td>papirna naljepnica se u frižideru razmoči, a folija ne</td><td class="c">10 araka</td></tr>
-<tr><td><b>Prozirna samoljepljiva mat folija A4</b> („cold laminating film“, mat)</td><td>štiti tintu od vode, vlage i grebanja; daje mat premium izgled</td><td class="c">10 araka</td></tr>
+<tr><td><b>Bijela mat vodootporna inkjet folija A4</b> (engl. „printable vinyl“ ili „waterproof inkjet sticker paper“), cijeli arak bez izreza</td><td>papirna naljepnica se u frižideru razmoči, a folija ne</td><td class="c">5 araka</td></tr>
+<tr><td><b>Prozirna samoljepljiva mat folija A4</b> („cold laminating film“, mat)</td><td>štiti tintu od vode, vlage i grebanja; daje mat premium izgled</td><td class="c">5 araka</td></tr>
 <tr><td><b>Rezač papira (giljotina)</b> ili metalni lenjir + skalpel + podloga za rezanje</td><td>za ravne, precizne rezove po oznakama</td><td class="c">1</td></tr>
 <tr><td>Alkohol (izopropil ili medicinski) + krpica bez dlačica</td><td>čišćenje bočica prije lijepljenja</td><td class="c">1</td></tr>
 <tr><td>Tanki vodootporni flomaster (npr. permanent 0,4 mm)</td><td>upis LOT i EXP</td><td class="c">1</td></tr>
 </table>
-<p class="small">Za svaki slučaj su 4 araka rezerve: proba, greška pri plastifikaciji, dodatni proizvod. Prije kupovine provjeriti u uputstvu printera da prima foliju te debljine (obično do ~250 g/m², kroz zadnji ulaz ako ga ima).</p>
+<p class="small">Treba 3 arka za štampu, 1 za probu i 1 rezervni. Ako se prodaje samo u pakovanju od 10 ili 20 araka, uzmi najmanje. Prije kupovine provjeriti u uputstvu printera da prima foliju te debljine (obično do ~250 g/m², kroz zadnji ulaz ako ga ima).</p>
 
 <div class="pb"></div>
 <h2>7. Postavke printera</h2>
@@ -153,16 +166,16 @@ html=f'''<!doctype html><html><head><meta charset="utf-8">{FONTS}<style>{CSS}</s
 <tr><td>Kvalitet</td><td>najviši („High“ / „Best“), bez štednje tinte</td></tr>
 <tr><td>Boja</td><td>u boji (ne crno-bijelo), bez dodatnih „poboljšanja“ fotografije</td></tr>
 <tr><td>Strana za štampu</td><td>na bijelu mat stranu folije (ne na zaštitni papir straga)</td></tr>
-<tr><td>Koje stranice</td><td>samo stranicu proizvoda koji treba (npr. „Pages: 3“ za Semaglutide)</td></tr>
+<tr><td>Koje stranice</td><td>sve 3 stranice (prvo samo stranicu 2 za probu)</td></tr>
 </table>
 
 <h2>8. Postupak, korak po korak</h2>
 <ol>
-<li><b>Proba:</b> odštampaj jednu stranicu. Izmjeri kontrolnu liniju (mora biti 50 mm) i jednu naljepnicu (45 × 20 mm). Provjeri da je najsitniji tekst čitljiv.</li>
-<li><b>Štampa:</b> odštampaj ostale potrebne stranice. Svaki arak odmah označi olovkom straga (koji je proizvod).</li>
+<li><b>Proba:</b> odštampaj stranicu 2 (ima 4 različita proizvoda). Izmjeri kontrolnu liniju (mora biti 50 mm) i jednu naljepnicu (45 × 20 mm). Provjeri da je najsitniji tekst čitljiv.</li>
+<li><b>Štampa:</b> odštampaj sva 3 arka. Na dnu svakog piše „ARAK 1/2/3“.</li>
 <li><b>Sušenje:</b> araci se suše <b>najmanje nekoliko sati, najbolje preko noći</b>, položeni ravno. Mokra tinta se razmaže pod folijom.</li>
 <li><b>Zaštitna folija:</b> prozirnu mat foliju zalijepi preko cijelog arka. Kreni polako od jednog ruba i istiskuj zrak lenjirom ili plastičnom karticom, bez mjehurića.</li>
-<li><b>Rezanje:</b> prvo uzdužno po oznakama gore i dolje (dobije se 4 trake), pa svaku traku poprečno po oznakama sa strane. Odbaci bijele rubove.</li>
+<li><b>Rezanje:</b> prvo uzdužno po oznakama gore i dolje, pa se dobiju trake. <b>Svaka traka je jedan proizvod</b> (13 kom), pa trake odmah razvrstaj. Zatim svaku traku reži poprečno po oznakama sa strane. Odbaci bijele rubove.</li>
 <li><b>Priprema bočice:</b> bočica mora biti <b>na sobnoj temperaturi, čista i potpuno suha</b>. Prebriši alkoholom i pusti da ishlapi. Ne lijepiti na hladnu ili orošenu bočicu.</li>
 <li><b>Lijepljenje:</b> skini zaštitni papir. Postavi naljepnicu ravno, 2–3 mm iznad dna, obojenom trakom lijevo, pa je zarolaj oko bočice i čvrsto pritisni prstom cijelom dužinom. Razmak od ≈ 5 mm ostaje straga.</li>
 <li><b>LOT i EXP:</b> upiši vodootpornim flomasterom i pusti da se osuši.</li>
@@ -179,12 +192,12 @@ Ako se ništa ne razmaže, ne izblijedi i ne odlijepi na rubovima, kvalitet je d
 <ul class="check">
 <li>Kupljena vodootporna inkjet folija i prozirna mat folija</li>
 <li>Proba: kontrolna linija tačno 50 mm, naljepnica 45 × 20 mm</li>
-<li>Odštampano 6 araka (po jedan za svaki proizvod), označeni straga</li>
+<li>Odštampana sva 3 arka</li>
 <li>Osušeno preko noći, pa plastificirano</li>
-<li>Izrezano po oznakama (52 kom po arku)</li>
+<li>Izrezano i razvrstano: HCG 50, ostalih 5 proizvoda po 10 (+ rezerva)</li>
 <li>Bočice čiste i suhe, naljepnice zalijepljene 2–3 mm od dna, LOT/EXP upisani</li>
 <li>24 h na sobnoj temperaturi, pa test u frižideru prošao</li>
 </ul>
-<p class="small">Fajlovi: HELVERA_naljepnice_A4_inkjet_6x52.pdf (za inkjet) · HELVERA_naljepnice_45x20_6dizajna_STAMPA.pdf (pojedinačne naljepnice s 1 mm dodatka za štampariju, ako se ikad bude štampalo vani).</p>
+<p class="small">Fajlovi: HELVERA_naljepnice_A4_inkjet_100kom.pdf (za inkjet, 3 arka) · HELVERA_naljepnice_45x20_6dizajna_STAMPA.pdf (pojedinačne naljepnice s 1 mm dodatka za štampariju, ako se ikad bude štampalo vani).</p>
 </body></html>'''
 open(os.path.join(HERE,"uputstvo.html"),"w").write(html); print("ok")
