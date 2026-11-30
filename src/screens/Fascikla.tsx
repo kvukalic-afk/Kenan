@@ -80,6 +80,7 @@ export function Fascikla() {
       opis: 'Područja 3, 4, 5, 7 i 8 Pedagoških standarda; dobra praksa školskih psihologa u regionu.',
       redovi: [
         { naziv: 'Zbirna evidencija rada s učenicima', opis: 'Šifra, razred, broj kontakata, razlog, status – bez sadržaja razgovora (za uvid pedagogu).', stanje: `${new Set(p.razgovori.filter((r) => odGod(r.datum)).map((r) => r.sifra)).size} učenika`, ok: true, print: `#/print/uvid-ucenici/${pocetak}/${danas}` },
+        { naziv: 'Spisak učenika s teškoćama', opis: 'Zakon USK čl. 23: nalazi (CRIP, Stručno tijelo, komisija) i otvoreni zadaci.', stanje: `${p.ucenici.filter((x) => x.sTeskocama).length}`, ok: p.ucenici.some((x) => x.sTeskocama), print: '#/print/teskoce', dodatno: { naziv: 'uredi', href: '#/teskoce' } },
         evid('pracenje', p.ucenici.filter((x) => x.uPracenju).length),
         evid('roditelji', p.saradnja.filter((s) => odGod(s.datum) && RODITELJ.test(s.ustanovaOsoba)).length + p.razgovori.filter((r) => odGod(r.datum) && /roditelj/i.test(r.vrstaKontakta)).length),
         evid('skola', p.saradnja.filter((s) => odGod(s.datum) && !RODITELJ.test(s.ustanovaOsoba) && SKOLA.test(s.ustanovaOsoba)).length + p.razgovori.filter((r) => odGod(r.datum) && /razrednik|nastavnik/i.test(r.vrstaKontakta)).length),

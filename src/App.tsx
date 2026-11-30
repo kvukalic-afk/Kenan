@@ -31,10 +31,11 @@ import { PametniAlati } from './screens/PametniAlati';
 import { InstrumentDetalj, Instrumenti, Primjena, Sociometrija } from './screens/Instrumenti';
 import { Popuni } from './screens/Popuni';
 import { Pretraga } from './screens/Pretraga';
+import { Teskoce } from './screens/Teskoce';
 import { ProgramRadionica, RadionicaProgramaDetalj } from './screens/ProgramRadionica';
 import { PrintProgram, PrintProgramRadionica, PrintRadniList } from './print/PrintProgram';
 import { PrintDetaljno } from './print/PrintDetaljno';
-import { PrintEvidencija, type VrstaEvidencije } from './print/PrintEvidencije';
+import { PrintEvidencija, PrintTeskoce, type VrstaEvidencije } from './print/PrintEvidencije';
 import { PrintInstrument, PrintQR, PrintSociometrijaUpitnik, PrintTestiranje } from './print/PrintInstrumenti';
 import { PrintAktivnost, PrintAnaliza, PrintDnevnik, PrintDokumentacija, PrintSpiskovi, PrintUvidUcenici, PrintObrazac, PrintUsavrsavanje, PrintIzvjestaj, PrintPeriod, PrintPlan, PrintKarton, PrintRadionica, PrintRazgovor, PrintSaradnja } from './print/Print';
 import type { Period } from './lib/statistika';
@@ -166,6 +167,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
   else if (d0 === 'uvid') ekran = <Uvid />;
   else if (d0 === 'ai') ekran = <PametniAlati />;
   else if (d0 === 'popuni' && d1) { navigacija = false; ekran = <Popuni key={d1} id={d1} email={ruta.upit.get('m') ?? undefined} skola={ruta.upit.get('s') ?? undefined} />; }
+  else if (d0 === 'teskoce') ekran = <Teskoce urediSifru={ruta.upit.get('sifra') ?? undefined} />;
   else if (d0 === 'pretraga') ekran = <Pretraga pocetno={ruta.upit.get('q') ?? ''} />;
   else if (d0 === 'program') ekran = d1 ? <RadionicaProgramaDetalj key={d1} id={d1} /> : <ProgramRadionica />;
   else if (d0 === 'instrumenti') {
@@ -216,6 +218,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
       : d1 === 'dnevnik' ? <PrintDnevnik mjesec={d2} uvid={ruta.upit.get('uvid') === '1'} />
       : d1 === 'uvid-ucenici' ? <PrintUvidUcenici od={d2} do={d3} />
       : d1 === 'period' ? <PrintPeriod od={d2} do={d3} biljeske={ruta.upit.get('biljeske') === '1'} />
+      : d1 === 'teskoce' ? <PrintTeskoce />
       : d1 === 'evidencija' ? <PrintEvidencija vrsta={d2 as VrstaEvidencije} />
       : d1 === 'detaljno' ? <PrintDetaljno od={d2} do={d3} biljeske={ruta.upit.get('biljeske') === '1'} />
       : <PrintIzvjestaj godina={Number(d2)} period={(['I', 'II'].includes(d3) ? d3 : 'godina') as Period} />;
@@ -223,7 +226,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
     ekran = <Pocetna />;
   }
 
-  const aktivniTab = ['ucenici', 'radionice'].includes(d0) ? d0 : ['dokumentacija', 'uvid', 'statistika', 'izvjestaj', 'plan', 'instrumenti'].includes(d0) ? 'dokumentacija' : ['program'].includes(d0) ? 'radionice' : d0 ? '-' : '';
+  const aktivniTab = ['ucenici', 'radionice'].includes(d0) ? d0 : d0 === 'teskoce' ? 'ucenici' : ['dokumentacija', 'uvid', 'statistika', 'izvjestaj', 'plan', 'instrumenti'].includes(d0) ? 'dokumentacija' : ['program'].includes(d0) ? 'radionice' : d0 ? '-' : '';
 
   return (
     <div className="app">

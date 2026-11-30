@@ -137,3 +137,22 @@ export function PrintEvidencija({ vrsta }: { vrsta: VrstaEvidencije }) {
     </Dokument>
   );
 }
+
+export function PrintTeskoce() {
+  const postavke = usePostavke();
+  const { razrednik } = useImenik();
+  const ucenici = useLiveQuery(() => db.ucenici.toArray(), []);
+  if (!ucenici) return <p style={{ padding: 24 }}>Učitavam…</p>;
+  const imena = postavke.imenaUDokumentima !== false;
+  const lista = ucenici.filter((u) => u.sTeskocama).sort((a, b) => a.razred.localeCompare(b.razred, 'bs', { numeric: true }) || (a.prezime || '').localeCompare(b.prezime || '', 'bs'));
+  return (
+    <Dokument naslov="SPISAK UČENIKA S TEŠKOĆAMA" podnaslov={`${nazivSkolskeGodine(postavke.skolskaGodinaPocetak)} · stanje na dan ${prikaz(danasIso())}`} nazivFajla="Spisak_ucenika_s_teskocama" postavke={postavke}>
+      <p className="malo-print">Zakon o osnovnom odgoju i obrazovanju USK, čl. 23 – individualni program za svakog učenika s teškoćama. Ukupno: <strong>{lista.length}</strong>.</p>
+      <table className="lista-tab">
+        <thead><tr><th className="n" style={{ width: '5%' }}>Rb</th><th style={{ width: '24%' }}>Učenik</th><th style={{ width: '8%' }}>Razred</th><th style={{ width: '16%' }}>Razrednik</th><th>Nalazi / podrška</th><th style={{ width: '18%' }}>Otvoreno</th></tr></thead>
+        <tbody>{lista.map((u, i) => <tr key={u.id}><td className="n">{i + 1}</td><td>{imena && punoIme(u) ? `${punoIme(u)} (${u.sifra})` : u.sifra}</td><td>{u.razred}</td><td>{razrednik.get(u.razred) ?? ''}</td><td className="tekst-celija">{u.teskoce}</td><td>{u.teskoceZadatak}</td></tr>)}</tbody>
+      </table>
+      {postavke.teskoceKontakti && <p className="malo-print" style={{ whiteSpace: 'pre-wrap' }}>Kontakti: {postavke.teskoceKontakti}</p>}
+    </Dokument>
+  );
+}

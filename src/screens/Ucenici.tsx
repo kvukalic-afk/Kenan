@@ -56,6 +56,7 @@ export function Ucenici({ pocetniFilter }: { pocetniFilter?: string }) {
     <>
       <Zaglavlje naslov="Učenici" />
       <main className="sadrzaj sirok">
+        <a className="alat" href="#/teskoce" style={{ marginBottom: 10 }}><span className="alat-ikona" aria-hidden>🧩</span><span className="rastegni"><strong>Učenici s teškoćama</strong><span>nalazi, otvoreni zadaci, print spiska</span></span><Ikona ime="desno" /></a>
         <div className="pretraga razdvoji">
           <label htmlFor="trazi" className="sr-only">Pretraga po imenu, šifri ili razredu</label>
           <input id="trazi" type="search" className="rastegni" placeholder="Traži ime, šifru ili razred…" value={upit} onChange={(e) => setUpit(e.target.value)} autoComplete="off" />

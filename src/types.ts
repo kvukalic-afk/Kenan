@@ -15,6 +15,12 @@ export interface Ucenik extends Zapis {
   status: StatusUcenika;
   uPracenju: boolean;
   napomena: string;
+  /** učenik s teškoćama u razvoju / učenju (Zakon USK čl. 23) */
+  sTeskocama?: boolean;
+  /** nalazi i podrška: CRIP, komisija, nalaz psihologa, Stručno tijelo… */
+  teskoce?: string;
+  /** otvoren zadatak (npr. ispuniti obrazac); prazno = nema */
+  teskoceZadatak?: string;
 }
 
 /** Razred (odjeljenje) i njegov razrednik – razrednik se upisuje jednom po razredu. */
@@ -176,6 +182,8 @@ export interface Postavke {
   pripravnik?: boolean;
   /** e-mail na koji učenici šalju rezultate samostalnog popunjavanja (QR) */
   emailPsihologa?: string;
+  /** kontakti za učenike s teškoćama (Stručno tijelo, CRIP…) */
+  teskoceKontakti?: string;
   imenaUDokumentima?: boolean; // imena učenika u printu i Excelu (zadano: da)
   zadnjaKopija: string; // ISO ili ''
   updatedAt: string;

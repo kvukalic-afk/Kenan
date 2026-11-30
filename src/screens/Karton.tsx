@@ -101,6 +101,13 @@ export function Karton({ sifra }: { sifra: string }) {
             <a className="chip" href={`#/obrazac/plan-podrske?sifra=${encodeURIComponent(sifra)}`}>Plan podrške</a>
             <a className="chip" href={`#/obrazac/sluzbena-biljeska?sifra=${encodeURIComponent(sifra)}`}>Službena bilješka</a>
           </div>
+          {ucenik.sTeskocama ? (
+            <a className="karton-instr" href={`#/teskoce?sifra=${encodeURIComponent(sifra)}`} style={{ borderColor: 'var(--narandzasta)' }}>
+              <span aria-hidden>🧩</span>
+              <span className="rastegni"><strong>Učenik s teškoćama</strong><span>{ucenik.teskoce || 'nalaz nije upisan'}{ucenik.teskoceZadatak ? ` · ⏳ ${ucenik.teskoceZadatak}` : ''}</span></span>
+              <Ikona ime="uredi" />
+            </a>
+          ) : <a className="chip mali" href={`#/teskoce?sifra=${encodeURIComponent(sifra)}`} style={{ marginTop: 10, display: 'inline-flex' }}>+ Učenik s teškoćama</a>}
           <a className="karton-instr" href={`#/instrumenti?sifra=${encodeURIComponent(sifra)}`}>
             <span aria-hidden>🧪</span>
             <span className="rastegni"><strong>Primijeni instrument</strong><span>upitnik, skala, bodovanje – rezultat ide u karton</span></span>
