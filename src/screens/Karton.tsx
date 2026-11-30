@@ -93,6 +93,7 @@ export function Karton({ sifra }: { sifra: string }) {
             <button type="button" onClick={() => setAiPregled('teskoce')}><span className="em">🧩</span>Procjena teškoća</button>
             <button type="button" disabled={!podaci.razgovori.length && !podaci.biljeske.length && !podaci.saradnja.length} onClick={() => setAiPregled('pregled')}><span className="em">🧠</span>Pregled zapisa</button>
           </div>
+          {ucenik.razred && <a className="chip mali" href={`#/raspored?odjeljenje=${encodeURIComponent(ucenik.razred)}`} style={{ marginTop: 10, display: 'inline-flex', marginRight: 6 }}>🗓 Raspored {ucenik.razred}</a>}
           <div className="karton-obrasci">
             <span className="malo blijedo">Obrasci:</span>
             <a className="chip" href={`#/obrazac/misljenje?sifra=${encodeURIComponent(sifra)}`}>Mišljenje</a>

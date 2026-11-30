@@ -32,6 +32,7 @@ import { InstrumentDetalj, Instrumenti, Primjena, Sociometrija } from './screens
 import { Popuni } from './screens/Popuni';
 import { Pretraga } from './screens/Pretraga';
 import { Teskoce } from './screens/Teskoce';
+import { RasporedCasova } from './screens/RasporedCasova';
 import { ProgramRadionica, RadionicaProgramaDetalj } from './screens/ProgramRadionica';
 import { PrintProgram, PrintProgramRadionica, PrintRadniList } from './print/PrintProgram';
 import { PrintDetaljno } from './print/PrintDetaljno';
@@ -167,6 +168,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
   else if (d0 === 'uvid') ekran = <Uvid />;
   else if (d0 === 'ai') ekran = <PametniAlati />;
   else if (d0 === 'popuni' && d1) { navigacija = false; ekran = <Popuni key={d1} id={d1} email={ruta.upit.get('m') ?? undefined} skola={ruta.upit.get('s') ?? undefined} />; }
+  else if (d0 === 'raspored') ekran = <RasporedCasova key={ruta.upit.get('odjeljenje') ?? ''} odjeljenje={ruta.upit.get('odjeljenje') ?? undefined} />;
   else if (d0 === 'teskoce') ekran = <Teskoce urediSifru={ruta.upit.get('sifra') ?? undefined} />;
   else if (d0 === 'pretraga') ekran = <Pretraga pocetno={ruta.upit.get('q') ?? ''} />;
   else if (d0 === 'program') ekran = d1 ? <RadionicaProgramaDetalj key={d1} id={d1} /> : <ProgramRadionica />;
