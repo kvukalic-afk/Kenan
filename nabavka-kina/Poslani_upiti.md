@@ -92,3 +92,4 @@ Zakazana provjera i tabela: pon 30.11. u 13:30.
   Nije poslano: PROOF i Stojkov (ne prodaju fizičkim licima), Pressia (prezauzeti), Kengo (proslijedio GS Pixel), Beoambalaža i Show Me Futog (nemaju email; tel. 011/7910000 i 063 505 123).
 - 30.11. podsjetnik (u istoj niti, rok uto 1.12.): Grafis, Feral, Planjax, Rigel, Optigraf, ePack, Tiskara Logotip, Lerim.
 - 30.11. pitanja: GS Pixel (potvrda cijene po kom + šta je uključeno), ES-Star (cijena za 90×60×25 s njihovim alatom), Aja Grafika (molba za kompletnu ponudu).
+- 1.12. GS Pixel: nakon što su odustali (dodatna pitanja), poslano izvinjenje + prihvatanje Var1 (1,10 KM + PDV/kom, karton. umetak, pouzeće, dostava 10 KM + PDV) + upit za naljepnice 45×20 (HCG 50, ostali po 10). Odobrio korisnik.
