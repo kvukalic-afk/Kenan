@@ -137,3 +137,9 @@ Pogađali ste – evo cijena 😄 Od 4 KM dnevno do ličnog trenera. Koji je tvo
 - [x] Jedan CTA: PAKET.
 - [x] Pregled na slajdu 8 je čitljiv za spremanje i screenshot.
 - [x] Formati 4:5 i 9:16, tekst u sigurnoj zoni.
+
+---
+
+## NAPOMENA: TikTok sigurne zone (ispravljeno)
+
+Na objavi "Pogodi cijenu" gornji red slajda ("FITNESS CLUB ADIN · 02/07") završio je ispod TikTokovog menija (LIVE · Community · Gefolgt · Für dich), pa je izgledalo kao da je sadržaj "utisnut" gore. U TikTok verziji (`tiktok-9x16/`) tog reda više nema, jer TikTok sam prikazuje brojač slajdova i ime profila. Sav tekst je izvan zona koje TikTok prekriva: gornjih ~250 px, desne kolone s dugmadima i donjeg opisa.
