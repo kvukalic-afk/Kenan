@@ -6,7 +6,8 @@ Boje: crna pozadina, zlatna #C9A35A (za CMYK približno C20 M35 Y75 K5) — moli
 1_Cjenovnik_pica_i_usluga_A3.pdf    A3 (297 x 420 mm)  — foto papir mat, ili forex 3 mm za zid
 2_Paketi_treninga_A3.pdf            A3 (297 x 420 mm)  — forex 3 mm, ili poster u ramu
 3_Kodeks_ponasanja_A3.pdf           A3 (297 x 420 mm)  — forex 3 mm
-4_Vrata_WC_Svlacionica_210x99.pdf   210 x 99 mm        — forex/PVC 3 mm, dvostrana traka za vrata
+4a_Vrata_WC_210x99.pdf              210 x 99 mm        — forex/PVC 3 mm, dvostrana traka za vrata
+4b_Vrata_Svlacionica_210x99.pdf     210 x 99 mm        — forex/PVC 3 mm, dvostrana traka za vrata
 5_Zabrana_iza_sanka_A4.pdf          A4 položeno (297 x 210 mm) — forex 3 mm
 
 Preporuka: mat plastifikacija (ne sjajna) — bolje se čita i lakše se briše.
