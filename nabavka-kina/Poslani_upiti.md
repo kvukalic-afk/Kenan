@@ -93,3 +93,4 @@ Zakazana provjera i tabela: pon 30.11. u 13:30.
 - 30.11. podsjetnik (u istoj niti, rok uto 1.12.): Grafis, Feral, Planjax, Rigel, Optigraf, ePack, Tiskara Logotip, Lerim.
 - 30.11. pitanja: GS Pixel (potvrda cijene po kom + šta je uključeno), ES-Star (cijena za 90×60×25 s njihovim alatom), Aja Grafika (molba za kompletnu ponudu).
 - 1.12. GS Pixel: nakon što su odustali (dodatna pitanja), poslano izvinjenje + prihvatanje Var1 (1,10 KM + PDV/kom, karton. umetak, pouzeće, dostava 10 KM + PDV) + upit za naljepnice 45×20 (HCG 50, ostali po 10). Odobrio korisnik.
+- 2.12. GS Pixel: NARUDŽBA POTVRĐENA (korisnik odobrio): Var1, 100 kom, 1,10 KM + PDV/kom, folija ±1 mm prihvaćena, dostava 10 KM + PDV, pouzeće. Naljepnice ne rade (min. 5 tabaka/dizajn) – štampa drug.
