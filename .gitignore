@@ -42,3 +42,5 @@ video/b11/out/*.mp4
 video/b11/out/*.png
 video/b12/build/
 video/b12/out/*.mp4
+video/b13/build/
+video/b13/out/*.mp4
