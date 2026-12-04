@@ -71,6 +71,8 @@
   .mrow.hl .what{color:var(--ivory)} .mrow.hl .when{color:var(--gold)}
   .kw{display:inline-block;background:var(--ink);color:var(--gold);padding:0 22px 6px;border-radius:8px}
   .ghost{position:absolute;right:-40px;bottom:-60px;font-family:Lora,serif;font-style:italic;font-weight:600;font-size:420px;line-height:1;color:var(--gold-ink);opacity:.08;z-index:0;pointer-events:none}
+  /* TikTok: gornjih ~15% ekrana pokriva TikTokov meni */
+  .tall .top{display:none}
 </style>
 </head>
 <body>
@@ -115,7 +117,7 @@ const S=[
   html:`<div class="label">Hoćeš cijelu sedmicu?</div>
    <h1>Napiši <span class="kw">ISHRANA</span> u poruku.</h1>
    <p class="sub">Šaljemo ti naš 7-dnevni plan. Domaće namirnice, <em>ništa skupo.</em></p>
-   <p class="sign">Treba ti plan baš za tebe? Edin i Kenan prave planove ishrane po mjeri.</p>`, foot:'end'},
+   <p class="sign">Treba ti plan baš za tebe? Paket <b>PLAN</b>: plan treninga i ishrane po mjeri, uz konsultacije s Edinom i Kenanom.</p>`, foot:'end'},
 ];
 if(new URLSearchParams(location.search).get('f')==='tall') document.body.classList.add('tall');
 const root=document.getElementById('root'), N=S.length;
