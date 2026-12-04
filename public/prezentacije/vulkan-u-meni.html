@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vulkan u meni</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--noc:#1b1537;--noc2:#2c1f55;--lava:#ff5a1f;--lava2:#ffb703;--zel:#2bb673;--zut:#ffd23f;--nar:#ff9f1c;--crv:#e63946;--krem:#fff8ec;--tekst:#2b2140}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#000;font-family:Nunito,"Segoe UI",Arial,sans-serif;color:var(--tekst)}
+h1,h2,h3,.baloo{font-family:"Baloo 2",Nunito,Arial,sans-serif;line-height:1.05}
+.deck{position:fixed;inset:0}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5vh 6vw;opacity:0;visibility:hidden;transition:opacity .7s ease,transform .7s ease,visibility 0s .7s;transform:scale(1.03);overflow:hidden}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .7s ease,transform .7s ease}
+.tamna{background:radial-gradient(ellipse at 50% 110%,#5a2a5e 0%,var(--noc2) 40%,var(--noc) 80%);color:#fff}
+.svijetla{background:radial-gradient(circle at 20% 10%,#fff 0%,var(--krem) 55%,#ffe8cc 100%)}
+.zelena{background:radial-gradient(circle at 50% 30%,#e9fbf1 0%,#c9f0dc 60%,#a5e3c4 100%)}
+h1{font-size:clamp(48px,9vw,140px);font-weight:800}
+h2{font-size:clamp(34px,5.2vw,78px);font-weight:800;text-align:center;margin-bottom:3vh}
+p.vel{font-size:clamp(20px,2.6vw,38px);text-align:center;max-width:1100px}
+.sub{font-size:clamp(18px,2.2vw,32px);opacity:.85;margin-top:2vh;text-align:center}
+.lavatekst{background:linear-gradient(180deg,#ffe066,#ff7b00 55%,#e63946);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(255,90,31,.55))}
+/* pojavljivanje */
+.a{opacity:0;transform:translateY(30px)}
+.on .a{animation:gore .8s cubic-bezier(.2,.8,.2,1) forwards}
+.on .a1{animation-delay:.2s}.on .a2{animation-delay:.5s}.on .a3{animation-delay:.8s}.on .a4{animation-delay:1.1s}.on .a5{animation-delay:1.4s}.on .a6{animation-delay:1.7s}
+@keyframes gore{to{opacity:1;transform:none}}
+.korak{opacity:0;transform:translateY(25px) scale(.96);transition:all .6s cubic-bezier(.2,.8,.2,1)}
+.korak.vid{opacity:1;transform:none}
+/* zvijezde */
+.zvijezde{position:absolute;inset:0;pointer-events:none}
+.zvijezde i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:treperi 3s infinite ease-in-out}
+@keyframes treperi{50%{opacity:.15}}
+/* vulkan */
+.vulkan{width:min(62vw,720px);height:auto;overflow:visible}
+.dim{animation:dim 6s infinite ease-out;opacity:0;transform-origin:center;transform-box:fill-box}
+@keyframes dim{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:.7}100%{opacity:0;transform:translate(30px,-160px) scale(2.2)}}
+.dim.d2{animation-delay:2s}.dim.d3{animation-delay:4s}
+.trese{animation:trese .12s infinite}
+@keyframes trese{25%{transform:translate(-4px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-3px)}}
+.iskra{animation:iskra 1.4s infinite ease-out;opacity:0;transform-box:fill-box}
+@keyframes iskra{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+/* kartice */
+.mreza{display:grid;gap:2.4vw;width:100%;max-width:1400px}
+.k{background:#fff;border-radius:28px;padding:3vh 2vw;box-shadow:0 14px 40px rgba(60,30,90,.15);text-align:center}
+.k .em{font-size:clamp(44px,6vw,96px);display:block;margin-bottom:1vh}
+.k b{font-family:"Baloo 2";font-size:clamp(22px,2.4vw,38px);display:block}
+.k span{font-size:clamp(15px,1.5vw,24px);opacity:.8}
+/* oblacici */
+.oblak{position:absolute;background:#fff;color:var(--tekst);border-radius:40px;padding:2vh 2.2vw;font-size:clamp(18px,2vw,30px);font-weight:800;box-shadow:0 14px 40px rgba(0,0,0,.3);animation:lebdi 5s infinite ease-in-out}
+@keyframes lebdi{50%{transform:translateY(-14px)}}
+/* nivoi */
+.nivoi{display:flex;gap:1vw;margin-top:2vh}
+.nivoi button{font:800 clamp(16px,1.6vw,26px) "Baloo 2";border:0;border-radius:40px;padding:1.2vh 1.6vw;cursor:pointer;opacity:.45;transition:.3s;color:#2b2140}
+.nivoi button.akt{opacity:1;transform:scale(1.12);box-shadow:0 0 30px rgba(255,255,255,.5)}
+.opisNivoa{font-size:clamp(22px,2.6vw,40px);font-weight:800;min-height:1.4em;margin-top:2vh;text-align:center}
+/* termometar */
+.termo{display:flex;align-items:center;gap:5vw}
+.cijev{width:90px;height:62vh;border-radius:45px;background:#fff;border:8px solid #fff;box-shadow:0 10px 40px rgba(0,0,0,.15),inset 0 0 0 3px #eee;position:relative;overflow:hidden}
+.zivа,.ziva{position:absolute;bottom:0;left:0;right:0;height:0;border-radius:40px;background:linear-gradient(0deg,var(--zel) 0%,var(--zut) 35%,var(--nar) 65%,var(--crv) 100%);background-size:100% 62vh;background-position:bottom;transition:height 1.2s cubic-bezier(.3,.8,.3,1)}
+.skala{display:flex;flex-direction:column-reverse;gap:2.2vh}
+.skala div{display:flex;align-items:center;gap:1.2vw;font-size:clamp(18px,2vw,32px)}
+.skala .t{width:26px;height:26px;border-radius:50%}
+.skala b{font-family:"Baloo 2";font-size:clamp(22px,2.4vw,40px);min-width:6ch}
+/* disanje */
+.krug{width:22vh;height:22vh;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#7fe3b0 45%,#2bb673);box-shadow:0 0 0 0 rgba(43,182,115,.4),0 20px 60px rgba(43,182,115,.45);display:flex;align-items:center;justify-content:center;transition:transform 4s ease-in-out}
+.krug.udah{transform:scale(2.1)}
+.dahTekst{font-family:"Baloo 2";font-size:clamp(30px,4vw,64px);font-weight:800;margin-top:12vh;min-height:1.2em;color:#16734a}
+.dugme{font:800 clamp(18px,1.8vw,28px) "Baloo 2";background:var(--zel);color:#fff;border:0;border-radius:40px;padding:1.4vh 2.6vw;cursor:pointer;box-shadow:0 10px 30px rgba(43,182,115,.4);margin-top:3vh}
+/* kviz */
+.opcije{display:grid;grid-template-columns:repeat(3,1fr);gap:2vw;width:100%;max-width:1400px;margin-top:3vh}
+.op{background:#fff;border-radius:26px;padding:3vh 1.6vw;font-size:clamp(17px,1.8vw,28px);font-weight:700;text-align:center;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.12);transition:.5s;border:5px solid transparent}
+.op .em{font-size:clamp(40px,5vw,80px);display:block;margin-bottom:1vh}
+.otkriveno .op{opacity:.35;transform:scale(.95)}
+.otkriveno .op.tacno{opacity:1;transform:scale(1.07);border-color:var(--zel);box-shadow:0 0 0 8px rgba(43,182,115,.2),0 20px 50px rgba(43,182,115,.35)}
+.situacija{background:#2b2140;color:#fff;border-radius:30px;padding:3vh 3vw;font-size:clamp(22px,2.6vw,40px);font-weight:700;max-width:1200px;text-align:center;box-shadow:0 20px 50px rgba(43,33,64,.35)}
+.oznaka{font:800 clamp(14px,1.4vw,22px) "Baloo 2";letter-spacing:.15em;text-transform:uppercase;color:var(--lava);margin-bottom:1.5vh}
+/* kornjaca */
+.koraci{display:flex;gap:1.6vw;align-items:stretch;max-width:1500px;width:100%}
+.koraci .k{flex:1;position:relative}
+.koraci .br{position:absolute;top:-18px;left:50%;transform:translateX(-50%);background:var(--zel);color:#fff;width:44px;height:44px;border-radius:50%;font:800 24px/44px "Baloo 2"}
+/* ja poruka */
+.japoruka{background:#fff;border-radius:34px;padding:5vh 4vw;font-size:clamp(26px,3.4vw,54px);font-family:"Baloo 2";font-weight:700;box-shadow:0 20px 60px rgba(0,0,0,.12);line-height:1.5;text-align:center}
+.japoruka u{text-decoration:none;border-bottom:5px dashed var(--lava);color:var(--lava);padding:0 .3em}
+/* plan kartica */
+.plan{width:min(78vw,900px);background:#fff;border-radius:30px;padding:4vh 3vw;box-shadow:0 30px 70px rgba(0,0,0,.18);border:6px dashed #ffb27a}
+.plan h3{font-size:clamp(28px,3.4vw,52px);text-align:center;color:var(--lava)}
+.plan li{list-style:none;font-size:clamp(18px,2vw,32px);margin:1.4vh 0;display:flex;gap:1vw;align-items:center}
+.plan li i{font-style:normal;font-size:1.4em}
+.plan .ln{flex:1;border-bottom:3px dotted #bbb;height:1.2em}
+/* konfete */
+.konfet{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;animation:pada linear infinite}
+@keyframes pada{to{transform:translateY(110vh) rotate(720deg)}}
+/* UI */
+.traka{position:fixed;left:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--lava2),var(--lava));transition:width .6s;z-index:10}
+.brojac{position:fixed;right:18px;bottom:14px;font:700 14px Nunito;color:rgba(255,255,255,.7);background:rgba(0,0,0,.25);padding:4px 10px;border-radius:20px;z-index:10}
+.biljeske{position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;background:rgba(20,15,40,.95);color:#fff;font-size:18px;line-height:1.5;padding:20px 30px 30px;transform:translateY(100%);transition:.4s;z-index:20;border-top:4px solid var(--lava)}
+.biljeske.vid{transform:none}
+.biljeske b{color:var(--lava2)}
+.pomoc{position:fixed;top:14px;right:18px;font:700 13px Nunito;color:rgba(255,255,255,.55);z-index:10;text-align:right;transition:opacity 1s}
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:26px;cursor:pointer;z-index:10;opacity:0;transition:.3s}
+body:hover .navbtn{opacity:1}.navbtn:hover{background:rgba(255,255,255,.3)}
+#prev{left:14px}#next{right:14px}
+@media print{.deck,.traka,.brojac,.biljeske,.pomoc,.navbtn{display:none!important}#print{display:grid!important}}
+#print{display:none;grid-template-columns:1fr 1fr;gap:8mm;padding:8mm;background:#fff}
+#print .plan{width:auto;box-shadow:none;padding:6mm;border-width:2px;border-radius:12px;break-inside:avoid}
+#print .plan h3{font-size:20pt}#print .plan li{font-size:12pt;margin:3mm 0}
+@page{size:A4;margin:0}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 NASLOVNA -->
+<section class="slide tamna" data-notes="<b>Dobrodošlica (1 min).</b> Ugasi svjetla ako možeš. Pusti da djeca gledaju vulkan nekoliko sekundi. Pitaj: <i>„Ko zna šta je ovo? Šta se dešava kad vulkan proradi?“</i> Pa reci: <i>„Danas ćemo otkriti da svako od nas ima mali vulkan u sebi.“</i>">
+  <div class="zvijezde"></div>
+  <svg class="vulkan a a1" viewBox="0 0 600 380" id="v0"></svg>
+  <h1 class="lavatekst a a2" style="margin-top:-2vh">Vulkan u meni</h1>
+  <div class="sub a a3">Kako prepoznati ljutnju i smiriti je 🌋➜🌿</div>
+</section>
+
+<!-- 2 PLAN -->
+<section class="slide svijetla" data-notes="<b>Šta danas radimo (1 min).</b> Pročitaj tri kartice. Naglasi da danas <b>nema tačnih i pogrešnih odgovora</b> o osjećanjima.">
+  <h2 class="a a1">Danas ćemo…</h2>
+  <div class="mreza" style="grid-template-columns:repeat(3,1fr)">
+    <div class="k a a2"><span class="em">🔍</span><b>Upoznati</b><span>svoj vulkan ljutnje</span></div>
+    <div class="k a a3"><span class="em">🌡️</span><b>Prepoznati</b><span>kad vulkan počne ključati</span></div>
+    <div class="k a a4"><span class="em">🦸</span><b>Naučiti supermoći</b><span>da ga smirimo</span></div>
+  </div>
+</section>
+
+<!-- 3 STA TE NALJUTI -->
+<section class="slide tamna" data-notes="<b>Razgovor (4 min).</b> Pitaj: <i>„Šta tebe naljuti?“</i> Pusti 4–5 djece da kažu. Oblačići se pojavljuju sami – pokaži da su i drugoj djeci iste stvari teške. Potvrdi svaki odgovor: <i>„Da, to zaista može naljutiti.“</i>">
+  <div class="zvijezde"></div>
+  <h2 class="a a1">Šta tebe naljuti? 🤔</h2>
+  <div class="oblak a a2" style="left:7%;top:30%">Neko mi uzme stvar bez pitanja</div>
+  <div class="oblak a a3" style="right:8%;top:27%;animation-delay:1s">Izgubim u igri 🎮</div>
+  <div class="oblak a a4" style="left:12%;top:55%;animation-delay:2s">Neko mi se ruga 😒</div>
+  <div class="oblak a a5" style="right:10%;top:52%;animation-delay:.5s">Moram ugasiti igricu</div>
+  <div class="oblak a a6" style="left:34%;top:76%;animation-delay:1.5s">Brat ili sestra me ne puštaju na miru</div>
+</section>
+
+<!-- 4 NORMALNO -->
+<section class="slide svijetla" data-notes="<b>Ključna poruka (2 min).</b> Ljutnja <b>nije loša</b> – ona nam govori da nešto nije u redu. Problem je samo kad ljutnja upravlja nama. Pitaj: <i>„Da li se i odrasli ljute?“</i> (Da – i učiteljica, i mama, i psiholog!)">
+  <div class="a a1" style="font-size:clamp(70px,10vw,160px)">😊 😢 😨 😡 😲</div>
+  <h2 class="a a2" style="margin-top:2vh">Sva osjećanja su u redu.</h2>
+  <p class="vel a a3">I <b style="color:var(--crv)">ljutnja</b> je normalna – svi se nekad naljutimo.</p>
+  <p class="vel a a4" style="margin-top:3vh;background:#fff;padding:2vh 3vw;border-radius:30px;box-shadow:0 10px 30px rgba(0,0,0,.1)">Važno je <b>šta uradimo</b> kad smo ljuti. 💡</p>
+</section>
+
+<!-- 5 MOJ VULKAN interaktivno -->
+<section class="slide tamna" id="sVulkan" data-notes="<b>Moj vulkan (4 min) – interaktivno.</b> Kliknite redom nivoe 1→4 (ili tipke <b>1, 2, 3, 4</b>). Na svakom nivou pitaj djecu: <i>„Kako se osjećaš kad je tvoj vulkan ovdje?“</i> Na nivou 4 vulkan eksplodira – pitaj: <i>„Šta se desi kad mi eksplodiramo?“</i>">
+  <div class="zvijezde"></div>
+  <h2 style="margin-bottom:1vh">Moj vulkan 🌋</h2>
+  <svg class="vulkan" viewBox="0 0 600 380" id="v1" style="width:min(50vw,600px)"></svg>
+  <div class="nivoi">
+    <button data-n="1" style="background:#7be0a8">1 · Miran</button>
+    <button data-n="2" style="background:#ffe066">2 · Tutnji</button>
+    <button data-n="3" style="background:#ffb347">3 · Ključa</button>
+    <button data-n="4" style="background:#ff6b6b">4 · Erupcija!</button>
+  </div>
+  <div class="opisNivoa" id="opisNivoa">Klikni na nivo 👆</div>
+</section>
+
+<!-- 6 TIJELO -->
+<section class="slide svijetla" data-korak data-notes="<b>Tijelo nam šalje znakove (4 min).</b> Klikom (ili strelicom) otkrivaš jedan po jedan znak. Za svaki pitaj: <i>„Ko je ovo osjetio?“</i> Neka djeca pokažu na sebi – stisnu šake, naprave ljutito lice. Poruka: <b>ako uhvatimo znak rano, lakše smirimo vulkan.</b>">
+  <h2>Kako tijelo kaže: „Vulkan raste!“</h2>
+  <div class="mreza" style="grid-template-columns:repeat(5,1fr)">
+    <div class="k korak"><span class="em">🥵</span><b>Vruće lice</b><span>obrazi se zacrvene</span></div>
+    <div class="k korak"><span class="em">✊</span><b>Stisnute šake</b><span>ruke se zatežu</span></div>
+    <div class="k korak"><span class="em">💓</span><b>Srce lupa</b><span>brzo i jako</span></div>
+    <div class="k korak"><span class="em">😬</span><b>Stisnuti zubi</b><span>vilica se steže</span></div>
+    <div class="k korak"><span class="em">📢</span><b>Glasan glas</b><span>hoću da vičem</span></div>
+  </div>
+</section>
+
+<!-- 7 TERMOMETAR -->
+<section class="slide svijetla" id="sTermo" data-korak data-notes="<b>Termometar ljutnje (3 min).</b> Svaki klik podiže termometar za jedan nivo. Pitaj: <i>„Šta tebe dovede do žutog? A do crvenog?“</i> Poruka: <b>na zelenom i žutom je najlakše smiriti se</b> – zato koristimo supermoći rano.">
+  <h2>Termometar ljutnje 🌡️</h2>
+  <div class="termo">
+    <div class="cijev"><div class="ziva" id="ziva"></div></div>
+    <div class="skala">
+      <div class="korak"><span class="t" style="background:var(--zel)"></span><b>Zeleno</b> Miran sam, sve je OK 🙂</div>
+      <div class="korak"><span class="t" style="background:var(--zut)"></span><b>Žuto</b> Nešto mi smeta, nervozan sam 😐</div>
+      <div class="korak"><span class="t" style="background:var(--nar)"></span><b>Narandžasto</b> Ljut sam, tijelo mi se zagrijava 😠</div>
+      <div class="korak"><span class="t" style="background:var(--crv)"></span><b>Crveno</b> Ne mogu se kontrolisati! 🤬</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 EKSPLOZIJA -->
+<section class="slide tamna" data-notes="<b>Šta se desi kad eksplodiramo (3 min).</b> Ovo je emotivni trenutak – <b>govori tiše i sporije</b>. Pitaj: <i>„Kako se osjećaš poslije, kad se smiriš?“</i> Djeca često kažu: tužno, žao mi je, sramota me. Poruka: <i>„Nismo loši kad se naljutimo. Ali možemo naučiti da vulkan ne povrijedi nikoga – ni nas.“</i>">
+  <div class="zvijezde"></div>
+  <h2 class="a a1">Kad vulkan eksplodira… 💥</h2>
+  <div class="mreza" style="grid-template-columns:repeat(3,1fr)">
+    <div class="k a a2"><span class="em">🤕</span><b>Povrijedimo nekog</b><span>riječima ili rukama</span></div>
+    <div class="k a a3"><span class="em">💔</span><b>Pokvarimo nešto</b><span>stvar ili prijateljstvo</span></div>
+    <div class="k a a4"><span class="em">😔</span><b>Poslije nam je žao</b><span>a ne možemo vratiti</span></div>
+  </div>
+  <p class="vel a a5" style="margin-top:5vh;color:#ffd6a5">Ali postoji tajna… 🤫</p>
+</section>
+
+<!-- 9 SUPERMOCI -->
+<section class="slide svijetla" data-korak data-notes="<b>Supermoći smirivanja (4 min).</b> Otkrivaj jednu po jednu. Za svaku <b>odmah isprobajte zajedno</b>: (1) svi kažu STOP i broje do 5 na prste; (2) disanje – sljedeći slajd; (3) „ako mogu, odmaknem se“ – npr. odem do klupe, popijem vode; (4) jedno dijete kaže rečenicu „Ljut sam jer…“.">
+  <h2>🦸 Supermoći za smirivanje vulkana</h2>
+  <div class="mreza" style="grid-template-columns:repeat(4,1fr)">
+    <div class="k korak"><span class="em">✋</span><b>STOP!</b><span>Stanem i brojim do 5</span></div>
+    <div class="k korak"><span class="em">🌬️</span><b>Duboko dišem</b><span>pomirišem cvijet, ugasim svijeću</span></div>
+    <div class="k korak"><span class="em">🚶</span><b>Odmaknem se</b><span>popijem vode, prošetam</span></div>
+    <div class="k korak"><span class="em">💬</span><b>Kažem riječima</b><span>„Ljut sam jer…“</span></div>
+  </div>
+</section>
+
+<!-- 10 DISANJE -->
+<section class="slide zelena" id="sDah" data-notes="<b>Vježba disanja (3 min).</b> Klikni <b>Počni</b>. Krug se širi 4 sekunde (udah na nos – „miriši cvijet 🌸“) i skuplja 4 sekunde (izdah na usta – „ugasi svijeću 🕯️“). 5 krugova. Radi vježbu zajedno s djecom, stojeći. Poslije pitaj: <i>„Kako se tijelo sada osjeća?“</i>">
+  <h2 style="color:#16734a">Disanje cvijet i svijeća</h2>
+  <div class="krug" id="krug"><span style="font-size:7vh" id="dahEm">🌸</span></div>
+  <div class="dahTekst" id="dahTekst">Spremni?</div>
+  <button class="dugme" id="dahBtn">▶ Počni</button>
+</section>
+
+<!-- 11 KORNJACA -->
+<section class="slide svijetla" data-korak data-notes="<b>Tehnika kornjače (3 min).</b> Ispričaj: <i>„Kad je kornjača uplašena ili ljuta, ona se uvuče u svoj oklop i odmori.“</i> Svi zajedno odglumite 4 koraka: stani – uvuci se (ruke prekriže na prsima, glava dolje) – 3 duboka udaha – izađi i smisli rješenje. Odlično za učionicu – dijete može 'biti kornjača' u klupi.">
+  <h2>🐢 Budi kornjača!</h2>
+  <div class="koraci">
+    <div class="k korak"><span class="br">1</span><span class="em">✋</span><b>Stani</b><span>Prepoznam da sam ljut</span></div>
+    <div class="k korak"><span class="br">2</span><span class="em">🐢</span><b>Uvuci se</b><span>Ruke na prsa, glava dolje</span></div>
+    <div class="k korak"><span class="br">3</span><span class="em">🌬️</span><b>3 udaha</b><span>Polako, duboko</span></div>
+    <div class="k korak"><span class="br">4</span><span class="em">💡</span><b>Izađi i riješi</b><span>Šta mogu uraditi drugačije?</span></div>
+  </div>
+</section>
+
+<!-- 12-14 KVIZ -->
+<section class="slide svijetla kviz" data-notes="<b>Kviz 1 (2 min).</b> Pročitaj situaciju. Djeca glasaju dizanjem ruke za A, B ili C. Klikni (ili strelica) da otkriješ najbolji izbor. Pohvali svaku ideju, pa objasni zašto je zelena najbolja.">
+  <div class="oznaka">Šta bi ti uradio? · 1/3</div>
+  <div class="situacija">Na odmoru te drug slučajno gurne i padneš. Svi se smiju. 😳</div>
+  <div class="opcije">
+    <div class="op"><span class="em">👊</span>Gurnem ga nazad, jače</div>
+    <div class="op tacno"><span class="em">🌬️</span>Udahnem duboko i kažem: „Ne sviđa mi se to, pazi drugi put.“</div>
+    <div class="op"><span class="em">😤</span>Šutim, a cijeli dan sam ljut</div>
+  </div>
+</section>
+<section class="slide svijetla kviz" data-notes="<b>Kviz 2.</b> Ovdje je dobar trenutak reći: <b>tražiti pomoć odrasle osobe nije 'cinkarenje'</b> kad nam neko uzima stvari ili nas povređuje.">
+  <div class="oznaka">Šta bi ti uradio? · 2/3</div>
+  <div class="situacija">Neko ti bez pitanja uzme flomastere i ne želi da ih vrati. 🖍️</div>
+  <div class="opcije">
+    <div class="op tacno"><span class="em">💬</span>Kažem mirno: „To je moje, molim te vrati.“ Ako ne vrati – kažem učiteljici.</div>
+    <div class="op"><span class="em">😡</span>Otmem ih i vičem na njega</div>
+    <div class="op"><span class="em">🖍️</span>Uzmem njegove stvari da i on vidi kako je</div>
+  </div>
+</section>
+<section class="slide svijetla kviz" data-notes="<b>Kviz 3.</b> Poruka: ljutnja na sebe je također ljutnja. Greške su dio učenja – i najbolji igrači gube.">
+  <div class="oznaka">Šta bi ti uradio? · 3/3</div>
+  <div class="situacija">Izgubiš u igri i tvoj tim je zbog tebe izgubio. ⚽</div>
+  <div class="opcije">
+    <div class="op"><span class="em">🦶</span>Šutnem loptu i odem</div>
+    <div class="op"><span class="em">🗯️</span>Kažem da su drugi varali</div>
+    <div class="op tacno"><span class="em">🤝</span>Kažem „bravo“ pobjednicima i vježbam za sljedeći put</div>
+  </div>
+</section>
+
+<!-- 15 JA PORUKA -->
+<section class="slide svijetla" data-notes="<b>Ljut sam jer… (3 min).</b> Pokaži formulu. Uzmite jednu situaciju iz kviza i zajedno složite rečenicu. Npr: <i>„Ljut sam jer si mi uzeo flomastere. Želim da mi ih vratiš.“</i> Neka 2–3 djece kažu svoju rečenicu naglas.">
+  <h2 class="a a1">Čarobna rečenica 💬</h2>
+  <div class="japoruka a a2">Ljut/a sam <u>jer</u> ……………………<br>Želim <u>da</u> ……………………</div>
+  <p class="vel a a3" style="margin-top:4vh">npr. <i>„Ljut sam jer si mi uzeo flomastere. Želim da mi ih vratiš.“</i></p>
+</section>
+
+<!-- 16 MOJ PLAN -->
+<section class="slide svijetla" data-notes="<b>Moj plan kad proključam (5 min).</b> Podijeli kartice (pritisni <b>P</b> za print – 4 kartice po A4). Svako dijete upiše svoje: šta ga naljuti, znak u tijelu, supermoć koju bira i kome se može obratiti. Kartica ide u pernicu ili na klupu.">
+  <div class="plan a a1">
+    <h3>🌋 Moj plan kad proključam</h3>
+    <ul>
+      <li><i>😠</i>Naljuti me kad <span class="ln"></span></li>
+      <li><i>🥵</i>Moje tijelo mi kaže <span class="ln"></span></li>
+      <li><i>🦸</i>Moja supermoć je <span class="ln"></span></li>
+      <li><i>🤗</i>Mogu se obratiti <span class="ln"></span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 17 KRAJ -->
+<section class="slide tamna" id="sKraj" data-notes="<b>Završetak (1 min).</b> Pitaj: <i>„Koju supermoć ćeš probati ove sedmice?“</i> Zahvali djeci. Reci da te mogu potražiti u školi kad im je teško. Konfete su za kraj – zaslužili su! 🎉">
+  <div class="zvijezde"></div>
+  <svg class="vulkan a a1" viewBox="0 0 600 380" id="v2" style="width:min(44vw,520px)"></svg>
+  <h1 class="a a2" style="font-size:clamp(40px,6.5vw,104px);text-align:center"><span class="lavatekst">Ti si jači</span> od vulkana 💪</h1>
+  <div class="sub a a3">Hvala vam! · Školski psiholog</div>
+</section>
+
+</div>
+
+<div id="print"></div>
+<button class="navbtn" id="prev">‹</button><button class="navbtn" id="next">›</button>
+<div class="traka" id="traka"></div>
+<div class="brojac" id="brojac"></div>
+<div class="pomoc" id="pomoc">← → listanje · F cijeli ekran · N bilješke · P print kartica</div>
+<div class="biljeske" id="biljeske"></div>
+
+<script>
+// ---------- vulkan SVG ----------
+function vulkan(el,opts={}){
+  const cvijece=opts.cvijece;
+  el.innerHTML=`
+  <defs>
+    <linearGradient id="pl${el.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5a3c"/><stop offset="1" stop-color="#4a2c2a"/></linearGradient>
+    <linearGradient id="lv${el.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".4" stop-color="#ff7b00"/><stop offset="1" stop-color="#c1121f"/></linearGradient>
+    <clipPath id="cp${el.id}"><path d="M60 370 L250 110 Q300 95 350 110 L540 370 Z"/></clipPath>
+    <radialGradient id="sj${el.id}"><stop offset="0" stop-color="#ff7b00" stop-opacity=".6"/><stop offset="1" stop-color="#ff7b00" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse class="sjaj" cx="300" cy="110" rx="200" ry="110" fill="url(#sj${el.id})" opacity="0"/>
+  <g class="tijelo">
+    <path d="M60 370 L250 110 Q300 95 350 110 L540 370 Z" fill="url(#pl${el.id})"/>
+    <g clip-path="url(#cp${el.id})"><rect class="lava" x="0" y="370" width="600" height="300" fill="url(#lv${el.id})" style="transition:y 1.2s cubic-bezier(.3,.8,.3,1)"/>
+      <path d="M0 0" class="val"/></g>
+    <path d="M250 110 Q300 125 350 110" stroke="#2e1a1a" stroke-width="6" fill="none"/>
+    <path d="M140 300 L175 250 M430 290 L400 240 M200 340 L220 310" stroke="#3a2222" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+    <g class="lice" transform="translate(300 260)">
+      <ellipse class="oko" cx="-38" cy="0" rx="11" ry="13" fill="#fff"/><ellipse class="oko" cx="38" cy="0" rx="11" ry="13" fill="#fff"/>
+      <circle cx="-36" cy="3" r="6" fill="#2b2140"/><circle cx="40" cy="3" r="6" fill="#2b2140"/>
+      <path class="obrve" d="M-55 -22 L-22 -18 M55 -22 L22 -18" stroke="#2b2140" stroke-width="5" stroke-linecap="round" style="transition:.6s"/>
+      <path class="usta" d="M-22 32 Q0 46 22 32" stroke="#2b2140" stroke-width="5" fill="none" stroke-linecap="round" style="transition:.6s"/>
+      <circle cx="-62" cy="22" r="10" fill="#ff8fa3" opacity=".5"/><circle cx="62" cy="22" r="10" fill="#ff8fa3" opacity=".5"/>
+    </g>
+  </g>
+  <g fill="#c9c3d6">
+    <circle class="dim" cx="300" cy="90" r="22"/><circle class="dim d2" cx="285" cy="85" r="18"/><circle class="dim d3" cx="315" cy="88" r="20"/>
+  </g>
+  <g class="iskre" opacity="0">${Array.from({length:16},(_,i)=>{const a=-Math.PI*(0.15+0.7*Math.random());const d=140+Math.random()*120;return `<circle class="iskra" cx="300" cy="105" r="${5+Math.random()*7}" fill="${i%2?'#ffb703':'#ff5a1f'}" style="--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;animation-delay:${Math.random()*1.4}s"/>`}).join('')}</g>
+  ${cvijece?`<g font-size="34">${[[110,365],[170,368],[440,366],[500,368],[300,372]].map(([x,y],i)=>`<text x="${x}" y="${y}" text-anchor="middle">${['🌼','🌷','🌸','🌻','🌿'][i]}</text>`).join('')}</g>`:''}`;
+}
+function nivo(el,n){
+  const lava=el.querySelector('.lava'),usta=el.querySelector('.usta'),ob=el.querySelector('.obrve'),isk=el.querySelector('.iskre'),sj=el.querySelector('.sjaj'),t=el.querySelector('.tijelo');
+  const y={0:370,1:345,2:290,3:200,4:100}[n];lava.setAttribute('y',y);
+  usta.setAttribute('d',{0:'M-22 32 Q0 46 22 32',1:'M-22 32 Q0 46 22 32',2:'M-20 36 L20 36',3:'M-22 40 Q0 28 22 40',4:'M-24 44 Q0 18 24 44'}[n]);
+  ob.setAttribute('d',n>=3?'M-55 -28 L-22 -14 M55 -28 L22 -14':n==2?'M-55 -22 L-22 -16 M55 -22 L22 -16':'M-55 -22 L-22 -24 M55 -22 L22 -24');
+  isk.setAttribute('opacity',n==4?1:0);sj.setAttribute('opacity',[0,0,.3,.6,1][n]);
+  t.classList.toggle('trese',n==4);
+}
+vulkan(v0);nivo(v0,2);vulkan(v1);nivo(v1,0);vulkan(v2,{cvijece:true});nivo(v2,1);
+
+// zvijezde
+document.querySelectorAll('.zvijezde').forEach(z=>{for(let i=0;i<70;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.top=Math.random()*70+'%';s.style.animationDelay=Math.random()*3+'s';s.style.opacity=.3+Math.random()*.7;z.appendChild(s)}});
+
+// nivoi
+const opisi={1:'🟢 Miran sam. Sve je u redu.',2:'🟡 Nešto mi smeta… vulkan tiho tutnji.',3:'🟠 Ljut sam! Tijelo se zagrijava, lava raste.',4:'🔴 ERUPCIJA! Vičem, udaram, ne mislim…'};
+function postaviNivo(n){nivo(v1,n);document.querySelectorAll('.nivoi button').forEach(b=>b.classList.toggle('akt',b.dataset.n==n));opisNivoa.textContent=opisi[n]}
+document.querySelectorAll('.nivoi button').forEach(b=>b.onclick=e=>{e.stopPropagation();postaviNivo(+b.dataset.n)});
+
+// disanje
+let dahRadi=false;
+dahBtn.onclick=async e=>{e.stopPropagation();if(dahRadi)return;dahRadi=true;dahBtn.style.visibility='hidden';
+  const s=ms=>new Promise(r=>setTimeout(r,ms));
+  for(let i=1;i<=5;i++){krug.classList.add('udah');dahEm.textContent='🌸';dahTekst.textContent=`Pomiriši cvijet… (${i}/5)`;await s(4000);
+    dahTekst.textContent='Zadrži…';await s(1000);
+    krug.classList.remove('udah');dahEm.textContent='🕯️';dahTekst.textContent='Ugasi svijeću… fffff';await s(4000)}
+  dahTekst.textContent='Bravo! 🌿 Kako se sada osjećaš?';dahBtn.textContent='↻ Ponovo';dahBtn.style.visibility='visible';dahRadi=false};
+
+// konfete
+function konfete(sl){if(sl.querySelector('.konfet'))return;const b=['#ff5a1f','#ffb703','#2bb673','#4cc9f0','#f72585','#fff'];for(let i=0;i<90;i++){const c=document.createElement('div');c.className='konfet';c.style.left=Math.random()*100+'%';c.style.background=b[i%b.length];c.style.animationDuration=3+Math.random()*4+'s';c.style.animationDelay=Math.random()*3+'s';sl.appendChild(c)}}
+
+// ---------- navigacija ----------
+const S=[...document.querySelectorAll('.slide')];let i=0;
+function koraci(s){return [...s.querySelectorAll('.korak')]}
+function prikazi(n){
+  i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>s.classList.toggle('on',k===i));
+  const s=S[i];
+  traka.style.width=(i/(S.length-1)*100)+'%';brojac.textContent=`${i+1} / ${S.length}`;
+  biljeske.innerHTML=`<b>Slajd ${i+1}.</b> `+(s.dataset.notes||'');
+  if(s.id==='sKraj')konfete(s);
+  if(s.id==='sVulkan'&&!s.dataset.bio){s.dataset.bio=1}
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}
+}
+function naprijed(){const s=S[i];
+  const sk=koraci(s).find(k=>!k.classList.contains('vid'));
+  if(sk){sk.classList.add('vid');if(s.id==='sTermo')ziva.style.height=(koraci(s).filter(k=>k.classList.contains('vid')).length*24)+'%';return}
+  if(s.classList.contains('kviz')&&!s.classList.contains('otkriveno')){s.classList.add('otkriveno');return}
+  if(s.id==='sVulkan'){const a=+(s.querySelector('.akt')?.dataset.n||0);if(a<4){postaviNivo(a+1);return}}
+  prikazi(i+1)}
+function nazad(){prikazi(i-1)}
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();naprijed()}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();nazad()}
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}
+  else if(e.key==='n'||e.key==='N')biljeske.classList.toggle('vid');
+  else if(e.key==='p'||e.key==='P')window.print();
+  else if(e.key==='Home')prikazi(0);else if(e.key==='End')prikazi(S.length-1);
+  else if(S[i].id==='sVulkan'&&'1234'.includes(e.key))postaviNivo(+e.key);
+});
+deck.addEventListener('click',e=>{if(e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*0.25?nazad():naprijed()});
+prev.onclick=e=>{e.stopPropagation();nazad()};next.onclick=e=>{e.stopPropagation();naprijed()};
+let tx=0;addEventListener('touchstart',e=>tx=e.touches[0].clientX);addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)d<0?naprijed():nazad()});
+setTimeout(()=>pomoc.style.opacity=0,6000);
+// print kartice
+const pl=document.querySelector('.plan').outerHTML.replace(/ a a1/,'');print.innerHTML=pl.repeat(4);
+prikazi((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>
