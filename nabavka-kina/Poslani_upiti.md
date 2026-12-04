@@ -106,3 +106,5 @@ Zakazana provjera i tabela: pon 30.11. u 13:30.
 
 - GS Pixel: upit je li sve dogovoreno i kada stiže pošiljka
 - Optigraf: NARUČENO, 300 naljepnica, 7 dizajna, 25 KM + PDV, brza pošta pouzećem do Cazina; pitali za rok
+- GS Pixel: kutije odštampane, dio škart; korisnik bira doštampavanje do 100 i slanje svega zajedno (odgovor poslan)
+- Optigraf: pitali količine po vrsti; poslana podjela
