@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dijete iza ponašanja</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--more:#0b2234;--more2:#123a52;--tirk:#3ec6c0;--led:#e8f6fb;--zlato:#f2b84b;--koral:#ef6f6c;--zel:#3bb37a;--krem:#fbf7f0;--tekst:#1d2a35}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#000;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--tekst)}
+h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif;line-height:1.08;letter-spacing:-.01em}
+.deck{position:fixed;inset:0}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 7vw;opacity:0;visibility:hidden;transition:opacity .8s ease,transform .8s ease,visibility 0s .8s;transform:scale(1.02);overflow:hidden}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .8s ease,transform .8s ease}
+.tamna{background:radial-gradient(ellipse at 50% 0%,#1d4f6e 0%,var(--more2) 35%,var(--more) 85%);color:#eef6fa}
+.svijetla{background:linear-gradient(160deg,#fff 0%,var(--krem) 60%,#f3ece0 100%)}
+.crna{background:#0a0f14;color:#f4efe6}
+h1{font-size:clamp(46px,7.6vw,124px);font-weight:800}
+h2{font-size:clamp(32px,4.4vw,68px);font-weight:700;text-align:center;margin-bottom:4vh}
+.nad{font:600 clamp(13px,1.2vw,19px) Inter;letter-spacing:.22em;text-transform:uppercase;color:var(--tirk);margin-bottom:2vh}
+.svijetla .nad{color:#1f8f8a}
+p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1200px;line-height:1.4}
+.sub{font-size:clamp(17px,1.9vw,28px);opacity:.75;margin-top:2.5vh;text-align:center}
+.a{opacity:0;transform:translateY(26px)}
+.on .a{animation:gore 1s cubic-bezier(.2,.8,.2,1) forwards}
+.on .a1{animation-delay:.25s}.on .a2{animation-delay:.7s}.on .a3{animation-delay:1.2s}.on .a4{animation-delay:1.7s}.on .a5{animation-delay:2.2s}.on .a6{animation-delay:2.7s}
+@keyframes gore{to{opacity:1;transform:none}}
+.korak{opacity:0;transform:translateY(22px);transition:all .7s cubic-bezier(.2,.8,.2,1)}
+.korak.vid{opacity:1;transform:none}
+/* santeleda */
+.okean{position:relative;width:min(88vw,1300px);height:74vh}
+.okean svg{position:absolute;inset:0;width:100%;height:100%}
+.voda{animation:val 6s ease-in-out infinite}
+@keyframes val{50%{transform:translateY(6px)}}
+.santa{animation:pluta 7s ease-in-out infinite;transform-origin:center}
+@keyframes pluta{50%{transform:translateY(-8px)}}
+.etk{position:absolute;font-weight:600;font-size:clamp(14px,1.45vw,23px);padding:.8vh 1.2vw;border-radius:30px;white-space:nowrap}
+.gore{background:#fff;color:var(--tekst);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.dolje{background:rgba(62,198,192,.16);border:1.5px solid rgba(62,198,192,.6);color:#dff7f6;backdrop-filter:blur(4px)}
+/* kartice */
+.mreza{display:grid;gap:2vw;width:100%;max-width:1450px}
+.k{background:#fff;border-radius:22px;padding:3vh 1.8vw;box-shadow:0 12px 36px rgba(20,40,60,.1);border-top:5px solid var(--tirk)}
+.k .em{font-size:clamp(34px,3.6vw,58px);display:block;margin-bottom:1vh}
+.k b{font-family:Fraunces;font-size:clamp(19px,1.9vw,30px);display:block;margin-bottom:.6vh}
+.k span,.k li{font-size:clamp(14px,1.3vw,21px);line-height:1.45;opacity:.85}
+.k ul{padding-left:1.1em}
+.tamna .k{background:rgba(255,255,255,.07);color:#eef6fa;box-shadow:none;border:1px solid rgba(255,255,255,.12);border-top:5px solid var(--zlato)}
+/* scenarij */
+.scen{width:100%;max-width:1450px}
+.situ{background:var(--more);color:#fff;border-radius:24px;padding:3.2vh 3vw;font-size:clamp(20px,2.2vw,34px);font-family:Fraunces;font-weight:500;line-height:1.35;box-shadow:0 18px 50px rgba(11,34,52,.3)}
+.situ small{display:block;font:600 clamp(12px,1.1vw,17px) Inter;letter-spacing:.2em;text-transform:uppercase;color:var(--tirk);margin-bottom:1.2vh}
+.dvije{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.6vw;margin-top:2.6vh}
+.st{border-radius:20px;padding:2.4vh 1.6vw;font-size:clamp(15px,1.45vw,23px);line-height:1.45}
+.st h4{font:700 clamp(14px,1.25vw,19px) Inter;letter-spacing:.12em;text-transform:uppercase;margin-bottom:1vh}
+.lose{background:#fdecec;border-left:6px solid var(--koral)}.lose h4{color:#c2413e}
+.ispod{background:#e6f6f5;border-left:6px solid var(--tirk)}.ispod h4{color:#1f8f8a}
+.dobro{background:#e8f6ee;border-left:6px solid var(--zel)}.dobro h4{color:#23824f}
+.st i{font-style:normal;font-family:Fraunces;font-size:1.05em}
+/* mozak */
+.koraci3{display:flex;gap:2vw;align-items:center;margin-top:4vh}
+.krug3{width:clamp(150px,15vw,240px);height:clamp(150px,15vw,240px);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:1vw;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.krug3 b{font-family:Fraunces;font-size:clamp(20px,2vw,32px)}
+.krug3 span{font-size:clamp(12px,1.15vw,18px);opacity:.9;margin-top:.6vh}
+.strel{font-size:clamp(30px,3vw,50px);color:#b7c4cc}
+/* citat */
+.citat{font-family:Fraunces;font-size:clamp(34px,5vw,84px);font-weight:500;text-align:center;line-height:1.15;max-width:1300px}
+.citat em{color:var(--zlato);font-style:italic}
+.autor{margin-top:3vh;font-size:clamp(15px,1.5vw,24px);opacity:.6}
+/* lista hitno */
+.hitno{background:#fff;border-radius:26px;padding:4vh 3vw;max-width:1250px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.12);border-left:10px solid var(--koral)}
+.hitno li{list-style:none;font-size:clamp(18px,1.9vw,30px);margin:1.6vh 0;display:flex;gap:1vw}
+/* broj */
+.broj{font-family:Fraunces;font-size:clamp(110px,18vw,300px);font-weight:800;line-height:1;background:linear-gradient(180deg,#fff,var(--zlato));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* cestice */
+.cest{position:absolute;inset:0;pointer-events:none}
+.cest i{position:absolute;bottom:-10px;width:6px;height:6px;border-radius:50%;background:rgba(190,235,245,.5);animation:mjehur linear infinite}
+@keyframes mjehur{to{transform:translateY(-110vh)}}
+/* UI */
+.traka{position:fixed;left:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--tirk),var(--zlato));transition:width .6s;z-index:10}
+.brojac{position:fixed;right:18px;bottom:12px;font:600 13px Inter;color:rgba(130,150,165,.9);z-index:10}
+.biljeske{position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:rgba(8,20,30,.96);color:#fff;font-size:18px;line-height:1.55;padding:20px 30px 30px;transform:translateY(100%);transition:.4s;z-index:20;border-top:4px solid var(--tirk)}
+.biljeske.vid{transform:none}.biljeske b{color:var(--zlato)}
+.pomoc{position:fixed;top:14px;right:18px;font:500 13px Inter;color:rgba(150,170,185,.8);z-index:10;transition:opacity 1s}
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);width:50px;height:50px;border-radius:50%;border:0;background:rgba(127,150,165,.18);color:#8aa;font-size:24px;cursor:pointer;z-index:10;opacity:0;transition:.3s}
+body:hover .navbtn{opacity:1}#prev{left:14px}#next{right:14px}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide tamna" data-notes="<b>Naslovna (30 s).</b> Predstavi se kratko. <i>„Danas nemamo puno teorije – imamo nekoliko situacija koje svi poznajemo iz učionice.“</i>">
+  <div class="cest"></div>
+  <div class="nad a a1">Nastavničko vijeće · Stručno usavršavanje</div>
+  <h1 class="a a2" style="text-align:center">Dijete iza<br><span style="color:var(--zlato);font-style:italic">ponašanja</span></h1>
+  <div class="sub a a3">Šta stoji iza agresije, povlačenja i „lijenosti“ – i kako reagovati</div>
+</section>
+
+<!-- 2 -->
+<section class="slide crna" data-notes="<b>Uvodna vježba (1 min).</b> Pročitaj polako. <b>Napravi pauzu od 10 sekundi</b> – neka svako zaista zamisli jedno dijete. Ne traži da kažu ime. Na tog učenika ćemo se vraćati tokom prezentacije.">
+  <p class="citat a a1">Zamislite jednog učenika<br>koji vam je ove godine <em>najteži.</em></p>
+  <p class="sub a a3">Ne izgovarajte ime. Samo ga zadržite u mislima.</p>
+</section>
+
+<!-- 3 -->
+<section class="slide svijetla" data-notes="<b>Ključna ideja (1 min).</b> Ponašanje je <b>komunikacija</b>. Dijete često nema riječi (ni svijest) da kaže <i>„uplašen sam“, „gladan sam“, „kod kuće je haos“</i> – pa to kaže ponašanjem. To ne znači da ponašanje opravdavamo – znači da ga <b>razumijemo da bismo ga promijenili</b>.">
+  <div class="nad a a1">Polazna tačka</div>
+  <p class="citat a a2" style="color:var(--more)">Svako ponašanje je <em style="color:#1f8f8a">poruka.</em></p>
+  <p class="vel a a3" style="margin-top:4vh">Pitanje nije samo <b>„Kako da ga zaustavim?“</b><br>nego i <b style="color:#1f8f8a">„Šta mi ovo dijete pokušava reći?“</b></p>
+</section>
+
+<!-- 4 SANTA -->
+<section class="slide tamna" id="sSanta" data-korak data-notes="<b>Santa leda (4 min).</b> Iznad vode je ono što vidimo u učionici. Svaki klik spušta pogled ispod površine i otkriva mogući uzrok. Za svaki uzrok pitaj kolege: <i>„Ko je ovo već imao u razredu?“</i> Poruka: <b>isto ponašanje – različiti uzroci – različita pomoć.</b>">
+  <div class="cest"></div>
+  <h2 style="margin-bottom:1vh">Ono što vidimo · i ono što ne vidimo</h2>
+  <div class="okean">
+    <svg viewBox="0 0 1300 740" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="vod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e6d8f" stop-opacity=".55"/><stop offset="1" stop-color="#06131e" stop-opacity=".95"/></linearGradient>
+        <linearGradient id="led1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bfe4f0"/></linearGradient>
+        <linearGradient id="led2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc4da" stop-opacity=".85"/><stop offset="1" stop-color="#2a6f8a" stop-opacity=".35"/></linearGradient>
+      </defs>
+      <g class="santa">
+        <path d="M560 210 L610 120 L650 150 L700 70 L760 175 L800 210 Z" fill="url(#led1)"/>
+        <path d="M610 120 L650 150 L700 70 L690 210 L560 210 Z" fill="#fff" opacity=".5"/>
+        <path d="M560 210 L800 210 L1010 400 L960 600 L760 700 L520 690 L300 560 L280 390 Z" fill="url(#led2)"/>
+      </g>
+      <rect class="voda" x="-50" y="208" width="1400" height="560" fill="url(#vod)"/>
+      <path class="voda" d="M-50 210 Q 100 196 250 210 T 550 210 T 850 210 T 1150 210 T 1450 210" stroke="#bfefff" stroke-width="3" fill="none" opacity=".7"/>
+    </svg>
+    <div class="etk gore" style="left:20%;top:6%">😡 Agresija</div>
+    <div class="etk gore" style="left:63%;top:3%">📵 Ne radi zadaću</div>
+    <div class="etk gore" style="left:32%;top:19%">🤡 Ometa čas</div>
+    <div class="etk gore" style="left:69%;top:18%">😶 Povučen, šuti</div>
+    <div class="etk dolje korak" style="left:24%;top:37%">😰 Strah od neuspjeha</div>
+    <div class="etk dolje korak" style="left:56%;top:35%">💔 Razvod, gubitak u porodici</div>
+    <div class="etk dolje korak" style="left:30%;top:50%">🥣 Glad, neispavanost</div>
+    <div class="etk dolje korak" style="left:58%;top:49%">📖 Teškoće u učenju koje niko nije prepoznao</div>
+    <div class="etk dolje korak" style="left:22%;top:63%">🏚️ Nasilje ili haos kod kuće</div>
+    <div class="etk dolje korak" style="left:53%;top:64%">🤝 Potreba za pripadanjem i pažnjom</div>
+    <div class="etk dolje korak" style="left:36%;top:78%">📱 Vršnjačko nasilje, i online</div>
+  </div>
+</section>
+
+<!-- 5 MOZAK -->
+<section class="slide svijetla" data-korak data-notes="<b>Mozak pod stresom (3 min).</b> Kad je dijete preplavljeno (ljutnja, strah), dio mozga za razmišljanje se privremeno „isključi“ – tada ne može slušati objašnjenja ni pregovarati. Zato redoslijed (prema B. Perry): <b>1. smiri, 2. poveži se, 3. tek onda razgovaraj</b>. Najčešća greška: držimo predavanje djetetu koje je još „u crvenom“.">
+  <div class="nad">Kako funkcioniše mozak pod stresom</div>
+  <h2 style="margin-bottom:1vh">Dijete „u crvenom“ ne može razmišljati.</h2>
+  <p class="vel" style="font-size:clamp(17px,1.8vw,28px);opacity:.8">Zato je redoslijed važniji od riječi.</p>
+  <div class="koraci3">
+    <div class="krug3 korak" style="background:linear-gradient(135deg,#ef6f6c,#d4504d)"><b>1. Smiri</b><span>tih glas, manje riječi, prostor</span></div>
+    <div class="strel korak">→</div>
+    <div class="krug3 korak" style="background:linear-gradient(135deg,#f2b84b,#df9a26)"><b>2. Poveži se</b><span>„Vidim da ti je teško. Tu sam.“</span></div>
+    <div class="strel korak">→</div>
+    <div class="krug3 korak" style="background:linear-gradient(135deg,#3ec6c0,#1f8f8a)"><b>3. Razgovaraj</b><span>tek kad se smiri: šta se desilo, šta dalje</span></div>
+  </div>
+</section>
+
+<!-- 6-10 SCENARIJI -->
+<section class="slide svijetla" data-korak data-notes="<b>Scenarij 1 (3 min).</b> Pročitaj situaciju i <b>pitaj kolege šta bi rekli</b> prije nego otkriješ kolone. Kolone se otkrivaju klikom: šta pogoršava → šta je možda ispod → šta pomaže. Naglasi: javno nadmetanje uvijek gubimo jer dijete brani obraz pred razredom.">
+  <div class="scen">
+    <div class="situ"><small>Situacija 1 · 5. razred</small>Usred zadatka učenik baci svesku na pod i kaže glasno: „Neću ovo raditi! Glupo je!“ Razred čeka vašu reakciju.</div>
+    <div class="dvije">
+      <div class="st lose korak"><h4>❌ Pogoršava</h4><i>„Odmah podigni to! Ko si ti da meni govoriš šta je glupo?“</i><br>Javna borba moći – dijete ne smije odustati pred razredom.</div>
+      <div class="st ispod korak"><h4>🔍 Možda ispod</h4>Ne zna riješiti zadatak i radije izgleda „zločesto“ nego „glupo“. Stid, strah od neuspjeha.</div>
+      <div class="st dobro korak"><h4>✅ Pomaže</h4>Mirno, tiho, blizu: <i>„Vidim da te ovaj zadatak nervira. Uzmi minutu, pa ću doći da pogledamo prvi korak zajedno.“</i> Razgovor o svesci – kasnije, nasamo.</div>
+    </div>
+  </div>
+</section>
+<section class="slide svijetla" data-korak data-notes="<b>Scenarij 2 (3 min).</b> Povučena djeca su najlakša za previdjeti – ne ometaju čas. A često im je najteže. Pitaj: <i>„Koliko takve djece imamo, a da ih nikad nismo uputili psihologu?“</i>">
+  <div class="scen">
+    <div class="situ"><small>Situacija 2 · 7. razred</small>Učenica je bila vrijedna i nasmijana. Posljednjih mjesec dana spava na času, ne nosi zadaće, ne odgovara kad je pitate.</div>
+    <div class="dvije">
+      <div class="st lose korak"><h4>❌ Pogoršava</h4><i>„Šta je s tobom? Opet nemaš zadaću – jedinica.“</i><br>Kazna bez pitanja potvrđuje osjećaj da nikome nije stalo.</div>
+      <div class="st ispod korak"><h4>🔍 Možda ispod</h4><b>Nagla promjena</b> je uvijek signal: porodična kriza, depresivnost, nasilje (i online), briga o mlađoj braći, bolest u kući.</div>
+      <div class="st dobro korak"><h4>✅ Pomaže</h4>Nasamo, toplo: <i>„Primijetila sam da si u zadnje vrijeme umorna. Brinem se za tebe. Je li sve u redu?“</i> + obavijestiti razrednika i psihologa.</div>
+    </div>
+  </div>
+</section>
+<section class="slide svijetla" data-korak data-notes="<b>Scenarij 3 (3 min).</b> „Klovn razreda“ najčešće traži pripadanje. Ako mu damo legitiman način da bude viđen (zaduženje, uloga), ometanje se često smanji.">
+  <div class="scen">
+    <div class="situ"><small>Situacija 3 · 6. razred</small>Učenik stalno dobacuje, pravi grimase i nasmijava razred. Opomene djeluju pet minuta.</div>
+    <div class="dvije">
+      <div class="st lose korak"><h4>❌ Pogoršava</h4>Ironija i ismijavanje pred razredom (<i>„Evo našeg komičara…“</i>) – dobija baš ono što traži: publiku.</div>
+      <div class="st ispod korak"><h4>🔍 Možda ispod</h4>Potreba da bude viđen i prihvaćen; slabiji uspjeh koji skriva humorom; ADHD; malo pažnje kod kuće.</div>
+      <div class="st dobro korak"><h4>✅ Pomaže</h4>Dati mu <b>ulogu</b> (dijeli materijal, mjeri vrijeme), primijetiti ga kad radi dobro, dogovoriti tajni znak umjesto opomene pred svima.</div>
+    </div>
+  </div>
+</section>
+<section class="slide svijetla" data-korak data-notes="<b>Scenarij 4 (2 min).</b> Laganje je često strah od reakcije – u školi ili kod kuće. Pitaj se: <i>šta se desi ovom djetetu kad kod kuće kaže istinu?</i>">
+  <div class="scen">
+    <div class="situ"><small>Situacija 4 · 4. razred</small>Učenica tvrdi da je zadaću zaboravila kod kuće. Treći put ove sedmice. Znate da ne govori istinu.</div>
+    <div class="dvije">
+      <div class="st lose korak"><h4>❌ Pogoršava</h4><i>„Lažeš! Zovem tvoje roditelje odmah.“</i><br>Ako kod kuće slijedi oštra kazna – dijete uči da laže bolje.</div>
+      <div class="st ispod korak"><h4>🔍 Možda ispod</h4>Ne zna uraditi zadaću i niko kod kuće ne može pomoći; strah od reakcije roditelja; zanemarivanje.</div>
+      <div class="st dobro korak"><h4>✅ Pomaže</h4><i>„Hajde da vidimo šta je bilo teško u zadaći.“</i> Ponuditi da uradi dio na odmoru. Roditelje kontaktirati smireno, s ciljem pomoći, ne prijave.</div>
+    </div>
+  </div>
+</section>
+<section class="slide svijetla" data-korak data-notes="<b>Scenarij 5 (2 min).</b> Agresija je najčešće razlog upućivanja. Važno: <b>sigurnost ostalih je prioritet</b>, ali poslije toga – razumijevanje. Dijete koje udara često je i samo povrijeđeno.">
+  <div class="scen">
+    <div class="situ"><small>Situacija 5 · 3. razred</small>Na odmoru učenik udari druga jer mu je „uzeo loptu“. Treći incident ovog mjeseca.</div>
+    <div class="dvije">
+      <div class="st lose korak"><h4>❌ Pogoršava</h4>Vikanje, etiketa „nasilnik“, samo kazna bez razgovora. Dijete se počne ponašati u skladu s etiketom.</div>
+      <div class="st ispod korak"><h4>🔍 Možda ispod</h4>Ne zna drugačije riješiti sukob; i sam doživljava nasilje; teškoće u regulaciji emocija.</div>
+      <div class="st dobro korak"><h4>✅ Pomaže</h4>Razdvojiti i zaštititi, pa kad se smiri: <i>„Šta si mogao uraditi drugačije?“</i> Popravljanje štete + uputiti psihologu zbog ponavljanja.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 RECENICE -->
+<section class="slide tamna" data-korak data-notes="<b>Rečenice koje pomažu (2 min).</b> Preporuči kolegama da izaberu jednu i probaju je ove sedmice. Rade u gotovo svakoj situaciji jer djetetu poruče: <i>vidim te, nisi sam, nećeš biti posramljen.</i>">
+  <div class="cest"></div>
+  <h2>Pet rečenica koje gotovo uvijek pomažu</h2>
+  <div class="mreza" style="grid-template-columns:repeat(5,1fr)">
+    <div class="k korak"><span class="em">👁️</span><b>„Vidim da ti je teško.“</b></div>
+    <div class="k korak"><span class="em">🤝</span><b>„Tu sam.“</b></div>
+    <div class="k korak"><span class="em">🌬️</span><b>„Hajde da se prvo smirimo.“</b></div>
+    <div class="k korak"><span class="em">❓</span><b>„Šta ti sada treba?“</b></div>
+    <div class="k korak"><span class="em">🔁</span><b>„Sutra je novi dan.“</b></div>
+  </div>
+</section>
+
+<!-- 12 IZBJEGAVATI -->
+<section class="slide svijetla" data-korak data-notes="<b>Šta izbjegavati (2 min).</b> Nije kritika kolega – svi smo nekad to rekli pod stresom. Cilj je da ih prepoznamo.">
+  <h2>Šta najčešće pogoršava situaciju</h2>
+  <div class="mreza" style="grid-template-columns:repeat(3,1fr)">
+    <div class="k korak" style="border-top-color:var(--koral)"><span class="em">📣</span><b>Javno posramljivanje</b><span>pred razredom dijete brani obraz, ne uči</span></div>
+    <div class="k korak" style="border-top-color:var(--koral)"><span class="em">🏷️</span><b>Etikete</b><span>„lijen“, „nasilnik“, „problem“ – dijete postane etiketa</span></div>
+    <div class="k korak" style="border-top-color:var(--koral)"><span class="em">🧘</span><b>„Smiri se!“</b><span>naredba ne smiruje – smiruje naš miran glas</span></div>
+    <div class="k korak" style="border-top-color:var(--koral)"><span class="em">⚔️</span><b>Borba moći</b><span>ko će koga – u njoj ne pobjeđuje niko</span></div>
+    <div class="k korak" style="border-top-color:var(--koral)"><span class="em">🗣️</span><b>Predavanje u ljutnji</b><span>dijete „u crvenom“ ne čuje ništa</span></div>
+    <div class="k korak" style="border-top-color:var(--koral)"><span class="em">🔒</span><b>Ignorisanje tihe djece</b><span>ne ometaju – ali možda pate</span></div>
+  </div>
+</section>
+
+<!-- 13 RANI ZNAKOVI -->
+<section class="slide svijetla" data-notes="<b>Rani znakovi (3 min).</b> Ovo je lista kada me trebate pozvati. Ključno je: <b>promjena</b> u odnosu na ranije, <b>trajanje</b> (više od 2 sedmice) i <b>intenzitet</b>. Nije potrebno biti siguran – bolje uputiti ranije nego kasnije.">
+  <div class="nad a a1">Kada uputiti psihologu</div>
+  <h2 class="a a1">Rani znakovi koje vrijedi primijetiti</h2>
+  <div class="mreza" style="grid-template-columns:repeat(4,1fr)">
+    <div class="k a a2"><span class="em">💭</span><b>Emocionalni</b><ul><li>tuga, plač, razdražljivost</li><li>strah, napetost</li><li>„nije mi ni do čega“</li></ul></div>
+    <div class="k a a3"><span class="em">🎒</span><b>Školski</b><ul><li>nagli pad uspjeha</li><li>česti izostanci</li><li>stalni umor, spavanje</li></ul></div>
+    <div class="k a a4"><span class="em">👥</span><b>Socijalni</b><ul><li>izolacija, sam na odmoru</li><li>gubitak prijatelja</li><li>meta zadirkivanja</li></ul></div>
+    <div class="k a a5"><span class="em">🩹</span><b>Tjelesni</b><ul><li>česti bolovi (stomak, glava)</li><li>promjene u ishrani</li><li>zapušten izgled, modrice</li></ul></div>
+  </div>
+  <p class="vel a a6" style="margin-top:4vh;font-size:clamp(17px,1.8vw,28px)">🔑 Pratite <b>promjenu</b> · <b>trajanje</b> (2+ sedmice) · <b>intenzitet</b></p>
+</section>
+
+<!-- 14 HITNO -->
+<section class="slide svijetla" data-notes="<b>Hitne situacije (2 min).</b> Ovo se ne ostavlja za sutra. <b>Nikad ne obećavati djetetu tajnu</b> – reći: <i>„Hvala što si mi rekao. Ovo je važno i moram uključiti nekoga ko može pomoći.“</i> Ne ispitivati dijete detaljno – to radi stručni tim / nadležni.">
+  <div class="nad a a1" style="color:#c2413e">Isti dan · odmah</div>
+  <h2 class="a a1">Kada se ne čeka</h2>
+  <ul class="hitno a a2">
+    <li>🚨 Dijete govori o samoubistvu, smrti ili da „ne želi više živjeti“</li>
+    <li>🚨 Znaci samopovređivanja (posjekotine, ožiljci, „sakriva ruke“)</li>
+    <li>🚨 Dijete kaže da ga neko zlostavlja ili da mu se dešava nasilje</li>
+    <li>🚨 Vidljive povrede bez uvjerljivog objašnjenja</li>
+    <li>🚨 Prijetnje, oružje, ozbiljno nasilje među učenicima</li>
+  </ul>
+  <p class="vel a a3" style="margin-top:3vh">➜ Odmah psiholog / pedagog / direktor &nbsp;·&nbsp; <b>ne obećavati tajnu</b> &nbsp;·&nbsp; ne ispitivati detaljno</p>
+</section>
+
+<!-- 15 KAKO UPUTITI -->
+<section class="slide tamna" data-korak data-notes="<b>Kako mi uputiti učenika (1 min).</b> Dovoljno je par rečenica: šta ste primijetili, od kada, koliko često. Konkretna zapažanja (<i>„tri puta ove sedmice plakala na času“</i>) pomažu više nego opšte ocjene (<i>„čudna je“</i>). Navedi gdje te mogu naći.">
+  <div class="cest"></div>
+  <h2>Kako uputiti učenika psihologu</h2>
+  <div class="koraci3" style="margin-top:2vh">
+    <div class="krug3 korak" style="background:linear-gradient(135deg,#2d7fa0,#1b5a76)"><b>1</b><span>Zapišite šta ste vidjeli, kada i koliko često</span></div>
+    <div class="strel korak">→</div>
+    <div class="krug3 korak" style="background:linear-gradient(135deg,#3ec6c0,#1f8f8a)"><b>2</b><span>Javite mi se – lično, porukom ili bilješkom</span></div>
+    <div class="strel korak">→</div>
+    <div class="krug3 korak" style="background:linear-gradient(135deg,#f2b84b,#d9951f)"><b>3</b><span>Zajedno pravimo plan – vi, ja, roditelji</span></div>
+  </div>
+  <p class="vel korak" style="margin-top:5vh;font-size:clamp(17px,1.8vw,28px)">Konkretno <b style="color:var(--zlato)">„plakala je 3 puta ove sedmice“</b> pomaže više od <b>„nešto je čudna“</b>.</p>
+</section>
+
+<!-- 16 JEDNA OSOBA -->
+<section class="slide crna" data-notes="<b>Istraživanja otpornosti (2 min).</b> Harvard Center on the Developing Child: najčešći zajednički faktor kod djece koja se oporave od teških okolnosti je <b>barem jedan stabilan, podržavajući odnos s odraslom osobom</b>. To ne mora biti roditelj. Vrlo često je to – nastavnik.">
+  <div class="broj a a1">1</div>
+  <p class="citat a a2" style="font-size:clamp(28px,3.8vw,62px)">Djeci koja prežive teške okolnosti najčešće je zajedničko<br><em>jedno: bar jedna odrasla osoba</em> koja je bila uz njih.</p>
+  <p class="autor a a3">Harvard Center on the Developing Child – istraživanja otpornosti</p>
+</section>
+
+<!-- 17 VI STE TA OSOBA -->
+<section class="slide crna" data-notes="<b>Emotivni završetak (1 min).</b> Govori polako. Vrati ih na učenika s početka: <i>„Sjetite se učenika kojeg ste zamislili na početku. Možda mu baš vi možete biti ta jedna osoba.“</i> Pauza. Pa slijedeći slajd.">
+  <p class="citat a a1" style="font-size:clamp(26px,3.4vw,54px);opacity:.75">Sjetite se učenika s početka.</p>
+  <p class="citat a a3" style="margin-top:4vh">Možda ste mu baš <em>vi</em><br>ta jedna osoba.</p>
+</section>
+
+<!-- 18 HVALA -->
+<section class="slide tamna" data-notes="<b>Hvala (1 min).</b> Upiši u kabinet/termine stvarne podatke prije prezentacije (dvoklik na tekst u editoru ili mi javi da promijenim). Otvori prostor za pitanja.">
+  <div class="cest"></div>
+  <h1 class="a a1" style="font-size:clamp(50px,7vw,110px)">Hvala vam.</h1>
+  <p class="sub a a2">Tu sam za vas i za vašu djecu.</p>
+  <div class="mreza a a3" style="grid-template-columns:repeat(3,1fr);max-width:1100px;margin-top:5vh">
+    <div class="k"><span class="em">👤</span><b>Kenan Vukalić</b><span>diplomirani psiholog</span></div>
+    <div class="k"><span class="em">🚪</span><b>Kabinet psihologa</b><span>JU OŠ „Stijena“ Cazin</span></div>
+    <div class="k"><span class="em">💬</span><b>Pitanja?</b><span>sada, ili bilo kad tokom sedmice</span></div>
+  </div>
+</section>
+
+</div>
+<button class="navbtn" id="prev">‹</button><button class="navbtn" id="next">›</button>
+<div class="traka" id="traka"></div><div class="brojac" id="brojac"></div>
+<div class="pomoc" id="pomoc">← → listanje · F cijeli ekran · N bilješke</div>
+<div class="biljeske" id="biljeske"></div>
+<script>
+document.querySelectorAll('.cest').forEach(z=>{for(let i=0;i<26;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';const v=3+Math.random()*7;s.style.width=s.style.height=v+'px';s.style.animationDuration=10+Math.random()*14+'s';s.style.animationDelay=-Math.random()*20+'s';z.appendChild(s)}});
+const S=[...document.querySelectorAll('.slide')];let i=0;
+const koraci=s=>[...s.querySelectorAll('.korak')];
+function prikazi(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>s.classList.toggle('on',k===i));
+  traka.style.width=(i/(S.length-1)*100)+'%';brojac.textContent=`${i+1} / ${S.length}`;
+  biljeske.innerHTML=`<b>Slajd ${i+1}.</b> `+(S[i].dataset.notes||'');try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+function naprijed(){const sk=koraci(S[i]).find(k=>!k.classList.contains('vid'));if(sk){sk.classList.add('vid');return}prikazi(i+1)}
+function nazad(){prikazi(i-1)}
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();naprijed()}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();nazad()}
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}
+  else if(e.key==='n'||e.key==='N')biljeske.classList.toggle('vid');
+  else if(e.key==='Home')prikazi(0);else if(e.key==='End')prikazi(S.length-1);});
+deck.addEventListener('click',e=>{if(e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
+prev.onclick=e=>{e.stopPropagation();nazad()};next.onclick=e=>{e.stopPropagation();naprijed()};
+let tx=0;addEventListener('touchstart',e=>tx=e.touches[0].clientX);addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)d<0?naprijed():nazad()});
+setTimeout(()=>pomoc.style.opacity=0,6000);
+prikazi((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body></html>
