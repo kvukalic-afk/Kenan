@@ -916,3 +916,25 @@ test('ELITE: postojeći personalni trening 100 KM postaje 140 KM jednom (vlasnik
   delete g.__props.VERZIJA_SEME; ok(g.getBootstrap());
   assert.equal(g.__tabela('PROIZVODI').find(p => p.product_id === 'trener_personalni').cijena, 120, 'ne ponavlja se');
 });
+
+test('treninzi Kenanovih klijenata: Edin bilježi svaki trening; ne ide u kasu; Kenan vidi po klijentu', () => {
+  const g = napraviOkruzenje({ sada: SAT });
+  g.setupSpreadsheet();
+  const b = ok(g.getBootstrap());
+  assert.deepEqual(b.klijenti_kenana, ['Adnan Ružnić', 'Enes Velić', 'Eman Bajrić', 'Irnes Đurić']);
+  ok(g.startShift({ shift_id: 'TK', radnik: 'Edin', pocetna: pocetno(g), kasa_pocetna: '10' }));
+  const r = ok(g.pushEvents('TK', [
+    { event_id: 'k1', shift_id: 'TK', tip: 'TRENING_KLIJENTA', product_id: '', kolicina: 1, osoba: 'Enes Velić' },
+    { event_id: 'k2', shift_id: 'TK', tip: 'TRENING_KLIJENTA', product_id: '', kolicina: 1, osoba: 'Adnan Ružnić' },
+    { event_id: 'k3', shift_id: 'TK', tip: 'TRENING_KLIJENTA', product_id: '', kolicina: 1, osoba: '' }
+  ]));
+  assert.deepEqual(r.primljeno, ['k1', 'k2']);
+  assert.equal(r.odbijeni[0].code, 'OSOBA');
+  const z = ok(g.closeShift('TK', pocetno(g), '10', ''));
+  assert.equal(z.izvjestaj.promet, 0, 'trening klijenta ne ide u kasu');
+  assert.deepEqual(z.izvjestaj.treninzi_klijenata.map(t => t.klijent), ['Enes Velić', 'Adnan Ružnić']);
+  const a = ok(g.getAdminData('2308'));
+  const enes = a.treninzi_klijenata.find(x => x.klijent === 'Enes Velić');
+  assert.deepEqual([enes.n, enes.treninzi[0].radnik], [1, 'Edin']);
+  assert.equal(a.treninzi_klijenata.find(x => x.klijent === 'Eman Bajrić').n, 0);
+});

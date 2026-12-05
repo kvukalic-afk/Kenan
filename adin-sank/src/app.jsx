@@ -343,6 +343,7 @@ var Logika = (function () {
     (izv.usluge || []).forEach(function (u) { L.push(u.naziv + ': ' + u.kom + ' × = ' + km(u.km) + ' KM'); });
     (izv.potrosnja || []).forEach(function (x) { L.push('Potrošnja ' + x.osoba + ': ' + x.kom + '× ' + x.naziv); });
     (izv.kasa_izlazi || []).forEach(function (x) { L.push('Uzeto iz kase: ' + x.osoba + ' ' + km(x.iznos) + ' KM' + (x.napomena ? ' (' + x.napomena + ')' : '')); });
+    (izv.treninzi_klijenata || []).forEach(function (t) { L.push('Trening Kenanovog klijenta ' + t.vrijeme + ': ' + t.klijent); });
     (izv.napomene || []).forEach(function (n) { L.push('Napomena ' + n.vrijeme + ': ' + n.tekst); });
     return L.join('\n');
   }
@@ -583,7 +584,7 @@ function App() {
   const ucitaj = useCallback(async () => {
     try {
       const r = await api('getBootstrap');
-      const p = { proizvodi: r.proizvodi, prijedlog: r.prijedlog || {}, prijavljeno: r.prijavljeno || {}, radnici: r.radnici || [], treneri: r.treneri || [], razlozi: r.razlozi || [], clanovi: r.clanovi || [], raspored: r.raspored || [] };
+      const p = { proizvodi: r.proizvodi, prijedlog: r.prijedlog || {}, prijavljeno: r.prijavljeno || {}, radnici: r.radnici || [], treneri: r.treneri || [], klijenti: r.klijenti_kenana || [], razlozi: r.razlozi || [], clanovi: r.clanovi || [], raspored: r.raspored || [] };
       setPodaci(p);
       ls.set(LS.CACHE, p);
       if (r.aktivna) {
@@ -819,7 +820,7 @@ function App() {
       {faza === 'pocetna' && <Pocetna proizvodi={podaci.proizvodi} prijedlog={podaci.prijedlog} prijavljeno={podaci.prijavljeno || {}} radnik={radnik} onNovi={noviProizvod}
         greska={greska} radi={radi} nazad={() => { setGreska(''); setFaza('radnik'); }} onStart={zapocni} />}
 
-      {faza === 'smjena' && smjena && <Smjena smjena={smjena} radnici={podaci.radnici || []} raspored={podaci.raspored || []} proizvodi={proizvodiSmjene} clanovi={podaci.clanovi} treneri={podaci.treneri || []} onNovi={noviProizvod}
+      {faza === 'smjena' && smjena && <Smjena smjena={smjena} radnici={podaci.radnici || []} raspored={podaci.raspored || []} proizvodi={proizvodiSmjene} clanovi={podaci.clanovi} treneri={podaci.treneri || []} klijenti={podaci.klijenti || []} onNovi={noviProizvod}
         dodaj={dodaj} pokaziToast={pokaziToast} setClanovi={c => setPodaci(p => ({ ...p, clanovi: c }))}
         onZavrsi={() => { setGreska(''); setFaza('zavrsna'); window.scrollTo(0, 0); }} />}
 
@@ -1101,7 +1102,7 @@ function Pocetna({ proizvodi, prijedlog, prijavljeno, radnik, greska, radi, naza
 }
 
 /* ═══════ 3. AKTIVNA SMJENA ═══════ */
-function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, radnici, dodaj, pokaziToast, setClanovi, onZavrsi, onNovi }) {
+function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radnici, dodaj, pokaziToast, setClanovi, onZavrsi, onNovi }) {
   const osobe = [];
   ['Edin', 'Kenan'].concat(radnici || [], treneri || [], [smjena.radnik]).forEach(o => { if (o && osobe.indexOf(o) < 0) osobe.push(o); });
   const [zadnji, setZadnji] = useState(null);  // {p, n}
@@ -1267,6 +1268,7 @@ function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, radnici, dodaj,
           <button className="btn2" style={{ flex: 1 }} onClick={() => setSheet('potrosnja')}>☕ Potrošnja osoblja</button>
           <button className="btn2" style={{ flex: 1 }} onClick={() => setSheet('uzeto')}>💶 Uzeto iz kase</button>
         </div>
+        {(klijenti || []).length > 0 && <button className="btn2" data-testid="treninzi-klijenata" onClick={() => setSheet('klijenti')}>🏋️ Treninzi Kenanovih klijenata</button>}
         <button className="btn2 novo" onClick={() => setSheet('novi')}>＋ Novo piće / proizvod (nema na listi)</button>
         <button className="btn2" onClick={() => setSheet('napomena')}>✎ Napomena za vlasnika</button>
       </div>
@@ -1311,6 +1313,13 @@ function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, radnici, dodaj,
           const m = Logika.mjera(p);
           pokaziToast(m === 'ima' ? '✓ ' + p.naziv + ': sada ima' : m === 'posto' ? '✓ ' + p.naziv + ': nova kanta (100%)' : '✓ Dopuna: ' + p.naziv + ' +' + kol, 'ok');
         }} />}
+
+      {sheet === 'klijenti' && <TreninziKlijenata klijenti={klijenti || []} dogadjaji={smjena.dogadjaji || []} radnik={smjena.radnik} zatvori={() => setSheet(null)}
+        zapisi={(klijent, napomena) => {
+          zapisi('TRENING_KLIJENTA', '', 1, napomena || '', null, { osoba: klijent });
+          vibriraj(15); pokaziToast('✓ Zapisan trening: ' + klijent, 'ok');
+        }}
+        ponisti={e => { zapisi('NAPOMENA', '', 0, 'Pogrešno zapisan trening klijenta: ' + e.osoba + ' (' + (e.vrijeme || '') + ')'); pokaziToast('Zapisano vlasniku da je trening greška.', 'ok'); }} />}
 
       {sheet === 'napomena' && <Napomena zatvori={() => setSheet(null)}
         posalji={t => { zapisi('NAPOMENA', '', 0, t); setSheet(null); pokaziToast('✓ Napomena zapisana. Vlasnik je vidi u izvještaju.', 'ok'); }} />}
@@ -1395,6 +1404,45 @@ function Potrosnja({ roba, osobe, st, smjena, zatvori, zapisi }) {
           );
         })}
       </div>
+      <button className="btn" style={{ marginTop: 10 }} onClick={zatvori}>Gotovo</button>
+    </Sheet>
+  );
+}
+
+/** Treninzi Kenanovih klijenata: Edin svaki odrađeni trening zapiše jednim tapom (ne ide u kasu, samo evidencija). */
+function TreninziKlijenata({ klijenti, dogadjaji, radnik, zatvori, zapisi, ponisti }) {
+  const [potvrda, setPotvrda] = useState(null);
+  const danas = dogadjaji.filter(e => e.tip === 'TRENING_KLIJENTA');
+  const greske = dogadjaji.filter(e => e.tip === 'NAPOMENA' && /^Pogrešno zapisan trening klijenta/.test(e.napomena || ''));
+  const broj = k => danas.filter(e => e.osoba === k).length;
+  return (
+    <Sheet naslov="🏋️ Treninzi Kenanovih klijenata" zatvori={zatvori}>
+      <div className="sit" style={{ marginBottom: 10 }}>Kad zamijeniš Kenana i odradiš trening s nekim od njegovih klijenata, tapni ime. Upisuje se vrijeme i ko je trenirao ({radnik}). Ne ide u kasu.</div>
+      {klijenti.map(k => (
+        <button key={k} className="btn2" data-klijent={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left' }}
+          onClick={() => setPotvrda(k)}>
+          <span style={{ fontSize: 16, fontWeight: 600 }}>{k}</span>
+          <span className="sit" style={{ marginTop: 0 }}>{broj(k) ? '✓ ' + broj(k) + '× u ovoj smjeni' : 'tapni kad odradiš trening'}</span>
+        </button>
+      ))}
+      {potvrda && (
+        <div className="card" style={{ borderColor: 'var(--gold)' }}>
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>Zapisati trening: {potvrda}?</div>
+          <button className="btn" data-testid="trening-potvrdi" onClick={() => { zapisi(potvrda); setPotvrda(null); }}>DA, ODRADIO SAM TRENING</button>
+          <button className="btn2" onClick={() => setPotvrda(null)}>Odustani</button>
+        </div>
+      )}
+      {danas.length > 0 && <>
+        <div className="lab" style={{ marginTop: 14 }}>ZAPISANO U OVOJ SMJENI</div>
+        <div className="card">
+          {danas.map(e => {
+            const v = e.timestamp ? String(e.timestamp).slice(11, 16) : new Date(e.klijent_ms || Date.now()).toTimeString().slice(0, 5);
+            return <div className="ln" key={e.event_id}><span>{v} · {e.osoba}</span>
+              <button className="chip" style={{ minHeight: 32, padding: '4px 10px', fontSize: 12 }} onClick={() => ponisti({ osoba: e.osoba, vrijeme: v })}>greška?</button></div>;
+          })}
+        </div>
+        {greske.length > 0 && <div className="sit">Prijavljeno vlasniku kao greška: {greske.length}</div>}
+      </>}
       <button className="btn" style={{ marginTop: 10 }} onClick={zatvori}>Gotovo</button>
     </Sheet>
   );
@@ -1976,6 +2024,14 @@ function Izvjestaj({ izv, onNovo, pokaziToast, uAdminu }) {
         </div>
       )}
 
+      {izv.treninzi_klijenata && izv.treninzi_klijenata.length > 0 && (
+        <>
+          <div className="grp">TRENINZI KENANOVIH KLIJENATA</div>
+          <div className="card" data-testid="izv-treninzi">
+            {izv.treninzi_klijenata.map((t, i) => <div className="ln" key={i} style={{ justifyContent: 'flex-start' }}><span className="sit" style={{ marginTop: 0, minWidth: 44 }}>{t.vrijeme}</span><span>{t.klijent}</span></div>)}
+          </div>
+        </>
+      )}
       {izv.napomene && izv.napomene.length > 0 && (
         <div className="card">
           <div className="lab">NAPOMENE RADNIKA</div>
@@ -3033,9 +3089,21 @@ function AdminSmjene({ pin, pokaziToast }) {
 
 function AdminMjesec({ d }) {
   const m = d.mjesec;
+  const tk = (d.treninzi_klijenata || []);
   return (
     <>
       <div className="sit">Od {dT(d.periodi.mjesecOd)} do danas · {m.smjena} zatvorenih smjena</div>
+      {tk.length > 0 && <>
+        <div className="grp">TRENINZI MOJIH KLIJENATA (ZAMJENA)</div>
+        <div className="card" data-testid="mjesec-treninzi">
+          {tk.map(x => (
+            <div key={x.klijent} style={{ padding: '6px 0', borderBottom: '1px solid var(--line)' }}>
+              <div className="ln" style={{ padding: 0 }}><span style={{ fontWeight: 600 }}>{x.klijent}</span><b>{x.n}×</b></div>
+              {x.treninzi.length > 0 && <div className="sit">{x.treninzi.map(t => dT(t.datum).slice(0, 6) + ' ' + t.vrijeme + ' (' + t.radnik + ')').join(' · ')}</div>}
+            </div>
+          ))}
+        </div>
+      </>}
       <div className="two">
         <Broj lab="PROMET" v={km(m.promet)} boja="var(--gold)" sit={m.kom + ' kom'} />
         <Broj lab="PROFIT" v={km(m.profit)} boja="var(--green)" />

@@ -9,7 +9,8 @@
 var CONFIG = {
   ADMIN_PIN: '2580',                 // početni PIN za vlasnika (poslije se mijenja u aplikaciji: Vlasnik → Postavke)
   RADNICI: ['Kenan', 'Edin'],       // velika dugmad na prvom ekranu (+ "Drugi") — mijenja se i u aplikaciji
-  TRENERI: ['Kenan', 'Edin'],        // ko može biti lični trener — mijenja se i u aplikaciji
+  TRENERI: ['Kenan', 'Edin'],
+  KLIJENTI_KENANA: ['Adnan Ružnić', 'Enes Velić', 'Eman Bajrić', 'Irnes Đurić'], // Kenanovi lični klijenti — Edin bilježi svaki trening koji s njima odradi        // ko može biti lični trener — mijenja se i u aplikaciji
   VLASNICI: 'Edin & Kenan',          // pozdrav u vlasničkom pregledu
   TZ: 'Europe/Sarajevo',
   PREVOZ: 0.03,                      // 3% na nabavnu cijenu robe (prevoz)
@@ -80,7 +81,7 @@ var SEED_PROIZVODI = [
   ['trener', 'Trener', 'Lični trener (mjesečno)', 60.00, 60.00, false, true, 170, 0, 1, 'trener']
 ];
 
-var TIPOVI = ['SALE', 'UNDO_SALE', 'RESTOCK', 'ADJUSTMENT', 'NAPOMENA', 'POTROSNJA', 'KASA_IZLAZ'];
+var TIPOVI = ['SALE', 'UNDO_SALE', 'RESTOCK', 'ADJUSTMENT', 'NAPOMENA', 'POTROSNJA', 'KASA_IZLAZ', 'TRENING_KLIJENTA'];
 var MAX_PROIZVODA_U_PREGLEDU = 40;
 var TIPOVI_PROIZVODA = ['roba', 'usluga', 'dnevna', 'clanarina', 'trener'];
 var VERZIJA_SEME = '19';
@@ -157,6 +158,19 @@ function lista_(kljuc, pod) {
 }
 function radnici_() { return lista_('RADNICI', CONFIG.RADNICI); }
 function treneri_() { return lista_('TRENERI', CONFIG.TRENERI); }
+/** Treninzi Kenanovih klijenata od datuma: po klijentu broj i kad/ko (najnovije prvo). */
+function treninziKlijenata_(tDog, od) {
+  var po = {};
+  klijentiKenana_().forEach(function (k) { po[k] = { klijent: k, n: 0, treninzi: [] }; });
+  tDog.redovi.forEach(function (r) {
+    if (s_(r.tip_dogadjaja) !== 'TRENING_KLIJENTA' || datum_(r.datum) < od) return;
+    var k = s_(r.osoba) || '—';
+    var x = po[k] || (po[k] = { klijent: k, n: 0, treninzi: [] });
+    x.n++; x.treninzi.push({ datum: datum_(r.datum), vrijeme: vrijeme_(r.timestamp), radnik: s_(r.radnik) });
+  });
+  return Object.keys(po).map(function (k) { po[k].treninzi.reverse(); return po[k]; });
+}
+function klijentiKenana_() { return lista_('KLIJENTI_KENANA', CONFIG.KLIJENTI_KENANA); }
 
 function aktivniPin_() {
   var p = svojstva_().getProperty('ADMIN_PIN');
@@ -1248,6 +1262,9 @@ function izvjestaj_(red, proizvodi, pocetna, dogadjaji, brojanje) {
     bez_brojanja: !brojanje,
     pocetak_ts: s_(red.created_at),
     stavke: ob.stavke, usluge: ob.usluge, upozorenja: ob.upozorenja,
+    treninzi_klijenata: (dogadjaji || []).filter(function (e) { return e.tip === 'TRENING_KLIJENTA'; }).map(function (e) {
+      return { vrijeme: vrijeme_(e.timestamp), klijent: e.osoba, napomena: e.napomena };
+    }),
     napomene: (dogadjaji || []).filter(function (e) { return e.tip === 'NAPOMENA'; }).map(function (e) {
       return { vrijeme: vrijeme_(e.timestamp), tekst: e.napomena };
     })
@@ -1294,6 +1311,7 @@ function getBootstrap() {
       prijavljeno: prijavljenoStanje_(),
       radnici: radnici_(),
       treneri: treneri_(),
+      klijenti_kenana: klijentiKenana_(),
       razlozi: CONFIG.RAZLOZI,
       clanovi: clanovi,
       raspored: raspored_(),
@@ -1416,6 +1434,19 @@ function obradiDogadjaje_(shiftId, events) {
       noviRedovi.push({
         event_id: id, shift_id: sid, datum: t.datum, timestamp: t.ts, radnik: s_(sm.radnik),
         tip_dogadjaja: 'NAPOMENA', product_id: '', proizvod: '', kolicina: 0, cijena: 0, ukupno: 0, napomena: tekst
+      });
+      izlaz.primljeno.push(id);
+      return;
+    }
+    if (tip === 'TRENING_KLIJENTA') {
+      // trening s Kenanovim klijentom (zamjena) — ne ide u kasu ni u profit, samo evidencija ko je koga trenirao
+      var klijent = s_(e.osoba).slice(0, 60);
+      if (!klijent) { odbij(id, 'OSOBA', 'Izaberi klijenta.'); return; }
+      postoji[id] = true;
+      noviRedovi.push({
+        event_id: id, shift_id: sid, datum: t.datum, timestamp: t.ts, radnik: s_(sm.radnik),
+        tip_dogadjaja: 'TRENING_KLIJENTA', product_id: '', proizvod: 'Trening Kenanovog klijenta', kolicina: 1, cijena: 0, ukupno: 0,
+        napomena: s_(e.napomena).slice(0, 200), osoba: klijent
       });
       izlaz.primljeno.push(id);
       return;
@@ -1956,6 +1987,7 @@ function getAdminData(pin) {
         manjak_km: r2_(manjak), visak_km: r2_(visak), kasa_razlike: r2_(kasaRaz),
         top: top, po_radniku: radnici
       },
+      treninzi_klijenata: treninziKlijenata_(tDog, per.mjesecOd),
       zalihe: zalihe,
       clanovi: clanoviPregled_(tabela_(TAB.CLANOVI).redovi.map(clanJavno_), t.datum),
       svi_clanovi: tabela_(TAB.CLANOVI).redovi.map(clanJavno_).filter(function (c) { return c.member_id; }),

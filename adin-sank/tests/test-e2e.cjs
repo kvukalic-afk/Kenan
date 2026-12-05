@@ -247,6 +247,14 @@ test('E2E: scenarij prihvatanja kroz pravi ekran + offline, undo, dupli tap, dru
     assert.ok(nermin.istek && nermin.trener_do);
     await page.screenshot({ path: path.join(SLIKE, '6c-smjena-karte.png') });
 
+    // trening Kenanovog klijenta (Edin zamjenjuje)
+    await page.getByTestId('treninzi-klijenata').click();
+    await page.locator('[data-klijent="Enes Velić"]').click();
+    await page.getByTestId('trening-potvrdi').click();
+    await page.locator('[data-klijent="Enes Velić"]').filter({ hasText: '1× u ovoj smjeni' }).waitFor();
+    await page.getByRole('button', { name: 'Gotovo', exact: true }).click();
+    await cekajSync(page);
+    assert.ok(g.__tabela('DOGADJAJI').some(d => d.tip_dogadjaja === 'TRENING_KLIJENTA' && d.osoba === 'Enes Velić' && d.radnik === 'Edin'));
     // napomena za vlasnika
     await page.getByRole('button', { name: '✎ Napomena za vlasnika' }).click();
     await page.getByTestId('napomena').fill('Frižider ne hladi');
