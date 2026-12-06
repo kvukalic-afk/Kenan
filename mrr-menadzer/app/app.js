@@ -1,10 +1,10 @@
 'use strict';
 /* ===================== MRR Menadžer v2 ===================== */
 /* Stanje živi u bazi (db) ako postoji, a u localStorage kao rezerva. Sav tekst iz baze i od AI se escapuje prije prikaza. */
-const KEYS=['dec','tasks','bp','fin','tests','sup','chk','ctry','ai'];
+const KEYS=['dec','tasks','bp','fin','tests','sup','chk','ctry','opp','ai'];
 const S={};KEYS.forEach(k=>S[k]={});
 const LSK='mrr2',LST='mrr2t';
-const UI={pb:'',auto:false,filt:'all',reg:{q:'',n:'',lim:40},comp:{q:'',f:'',s:'v',d:-1}};
+const UI={pb:'',auto:false,filt:'all',reg:{q:'',n:'',lim:40},comp:{q:'',f:'',s:'v',d:-1},opp:{cl:"Men's drive & erections"}};
 const VIEWS={},LIVE={},ACT={},AFTER={};
 let DB=null,SMP=null,HAS_AI=null,RUN=null,RT='danas',TAB='',pendingRender=false;
 
@@ -74,7 +74,7 @@ function typing(){const a=document.activeElement;return !!(a&&a.closest&&a.close
 function scheduleRender(){if(typing()){pendingRender=true;return;}if(!scheduleRender.t)scheduleRender.t=requestAnimationFrame(()=>{scheduleRender.t=0;render();});}
 document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{if(!typing()&&pendingRender){pendingRender=false;render();}},450);});
 
-const TABS=[['danas','Danas'],['odluke','Odluke'],['plan','Plan'],['proizvod','Proizvod'],['shop','Shop'],['marketing','Marketing'],['finansije','Finansije'],['uskladjenost','Usklađenost'],['zemlje','Zemlje'],['konkurenti','Konkurenti'],['ai','Menadžer AI'],['izvori','Izvori']];
+const TABS=[['danas','Danas'],['odluke','Odluke'],['plan','Plan'],['prilike','Prilike'],['proizvod','Proizvod'],['shop','Shop'],['marketing','Marketing'],['finansije','Finansije'],['uskladjenost','Usklađenost'],['zemlje','Zemlje'],['konkurenti','Konkurenti'],['ai','Menadžer AI'],['izvori','Izvori']];
 function curTab(){const h=(location.hash||'').replace(/^#/,'');return TABS.some(t=>t[0]===h)?h:'danas';}
 function go(t){RT=t;try{if(location.hash!=='#'+t)location.hash=t;}catch(e){}render(true);}
 window.addEventListener('hashchange',()=>{const t=curTab();if(t!==TAB){RT=t;render(true);}});
@@ -85,7 +85,8 @@ function navDraw(){
   const late=allTasks().filter(t=>isLate(t)).length;
   $('#nav').innerHTML=TABS.map(([k,l])=>{let b='';if(k==='odluke'&&od)b=`<span class="n">${od}</span>`;if(k==='plan'&&late)b=`<span class="n">${late}</span>`;return `<a href="#${k}"${k===RT?' class="on" aria-current="page"':''}>${esc(l)}${b}</a>`;}).join('');
 }
-function dayDraw(){const n=dayNo();const el=$('#day');if(!el)return;el.innerHTML=n<1?`−${1-n}<small>dana do starta</small>`:`${Math.min(n,99)}<small>dan od 30</small>`;}
+const dayLbl=n=>n<=30?'dan od 30':'dan, retention test do 75';
+function dayDraw(){const n=dayNo();const el=$('#day');if(!el)return;el.innerHTML=n<1?`−${1-n}<small>dana do starta</small>`:`${Math.min(n,99)}<small>${dayLbl(n)}</small>`;}
 function render(top){
   const t=RT;TAB=t;const y=window.scrollY;
   const m=$('#main');
@@ -142,7 +143,7 @@ const tst=t=>(S.tasks.st&&S.tasks.st[t.id])||(t.pre?'done':'todo');
 const isLate=t=>tst(t)!=='done'&&today0()>dueOf(t);
 const waiting=t=>(t.dep||[]).filter(id=>!decided(id));
 const TN=id=>tst(allTasks().find(t=>t.id===id)||{id:id})==='done';
-function curPhase(){const o=allTasks().filter(t=>tst(t)!=='done').map(t=>t.ph);return o.length?Math.min.apply(null,o):4;}
+function curPhase(){const o=allTasks().filter(t=>tst(t)!=='done').map(t=>t.ph);return o.length?Math.min.apply(null,o):5;}
 const phaseName=()=>(C.PH[curPhase()]||{}).n||'';
 
 function gates(){
@@ -154,6 +155,7 @@ function gates(){
     {k:'cl',t:'Svi tekstovi su prošli provjeru tvrdnji',ok:!!S.chk.g_claims,tab:'uskladjenost'},
     {k:'shop',t:'Shop spreman s plaćanjem pri dostavi',ok:TN('t25'),tab:'plan'},
     {k:'flow',t:'Kurir dogovoren i proces potvrde narudžbi spreman',ok:TN('t12')&&TN('t27'),tab:'plan'},
+    {k:'opp',t:'Prilika provjerena: domaće ponude s cijenama (najmanje 5) i tvoja potvrda, ulazni avatar izabran, Unique Mechanism odgovoren',ok:oppOk(),tab:'prilike'},
     {k:'cap',t:'Ti si odobrio reklamni budžet (do 300 €)',ok:dv('d_spend')==='yes',tab:'odluke'}];
 }
 
@@ -178,7 +180,7 @@ function calc(o){
 }
 function scen(){const b=calc();return [['Pesimistično',calc({cvr:fv('cvr')*0.6,conf:Math.max(0,fv('conf')-10),del:Math.max(0,fv('del')-8)})],['Osnovno',b],['Optimistično',calc({cvr:fv('cvr')*1.4,conf:Math.min(100,fv('conf')+8),del:Math.min(100,fv('del')+5)})]];}
 function proj(){
-  const b=calc(),out=[],reo=fv('reorder')/100,mb=fv('mbud');let buyers=0;
+  const b=calc(),out=[],reo=retRate()/100,mb=fv('mbud');let buyers=0;
   const repProfit=b.del*b.contrib-(1-b.del)*b.loss;
   for(let m=1;m<=6;m++){
     const placed=isFinite(b.cpa)&&b.cpa>0?mb/b.cpa:0;
@@ -214,6 +216,83 @@ const CORE_R=C.CORE.map(c=>{const r=REG.find(x=>x.n.toLowerCase().includes(c[0].
 const claimsPrompt=()=>CORE_R.filter(c=>c.ok).map(c=>'- '+c.bs).join('\n')+'\nUslov: tvrdnja smije stajati samo uz proizvod koji sadrži taj nutrijent u dovoljnoj količini (izvor ili visok sadržaj prema Uredbi 1924/2006). Dozu i uslov potvrđuje dobavljač i stručnjak.';
 function approvedFound(text){const t=normT(text);return CORE_R.filter(c=>c.ok&&t.includes(normT(c.bs)));}
 
+/* ===================== domen: prilike, mehanizam, retention (PDF) ===================== */
+const OURCL="Men's drive & erections";
+const UMQ=['Zašto je naš proizvod drugačiji?','Kako djeluje?','Zašto bi ga kupac izabrao umjesto proizvoda koje je već probao?'];
+const UMS=[
+ 'Razlika nije novi sastojak nego provjerljivost: svaka doza je napisana na kutiji i na stranici (u % preporučenog dnevnog unosa), svaka serija ima certifikat analize, a dobavljač daje pisanu izjavu da proizvod ne sadrži nedeklarisane sastojke. Većina domaćih ponuda za muškarce ne pokazuje ništa od toga.',
+ 'Četiri mikronutrijenta u jednoj dnevnoj kapsuli (cink, selen, vitamin D3, B6) uz jutarnji obrok. Djelovanje opisujemo isključivo odobrenim tvrdnjama iz EU registra, bez dodatnih obećanja, i uz dozu koju dobavljač dokumentuje.',
+ 'Kupac koji je probao biljne kapsule bez jasnog sastava dobija ono što može provjeriti: sastav, dozu, certifikat i cijenu s plaćanjem pri dostavi. Prije nego kapsule ponestane, šaljemo podsjetnik za dopunu.'];
+const UMP='Certifikat analize (PDF) po seriji, izjava dobavljača da nema PDE-5 inhibitora, rješenje o prijavi proizvoda u BiH (kad ga bude).';
+const umv=k=>String((S.opp.um||{})[k]||'').trim();
+const umDone=()=>['q1','q2','q3'].every(k=>umv(k).length>=20);
+function umText(){return UMQ.map((q,i)=>(i+1)+') '+q+' '+(umv('q'+(i+1))||'(nije odgovoreno)')).join('\n')+'\nIme mehanizma: '+(umv('name')||'(nema)')+'\nDokaz koji možemo pokazati: '+(umv('proof')||'(nema)');}
+
+const bmRows=()=>(Array.isArray(S.opp.bm)?S.opp.bm:[]).filter(r=>r&&(r.n||r.u));
+const bm0=()=>({n:'',u:'',f:'',p1:'',p2:'',p3:'',cl:'',d:'',st:'?',pv:'',v:'?'});
+const medOf=a=>{a=a.filter(x=>isFinite(x)).sort((x,y)=>x-y);return a.length?(a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2):NaN;};
+function bmStats(){
+  const R=bmRows(),p1=R.map(r=>num(r.p1)).filter(x=>x>0),p3=R.map(r=>num(r.p3)/3).filter(x=>x>0);
+  return {n:R.length,np:p1.length,med1:medOf(p1),min1:p1.length?Math.min.apply(null,p1):NaN,max1:p1.length?Math.max.apply(null,p1):NaN,med3:medOf(p3),
+    cod:R.filter(r=>/pouze|placanje[^,;]*preuzim/.test(fold(String(r.d||'')).toLowerCase())).length,
+    flag:R.filter(r=>scan(r.cl||'').length>0).length,ver:R.filter(r=>r.v==='da').length};
+}
+function bmText(){
+  const R=bmRows();if(!R.length)return '(nema unesenih ponuda)';
+  return R.map((r,i)=>(i+1)+'. '+(r.n||'?')+' | format '+(r.f||'?')+' | cijena 1/2/3 pak.: '+(r.p1||'?')+'/'+(r.p2||'?')+'/'+(r.p3||'?')+' KM | tvrdnje: '+(r.cl||'?')+' | isporuka: '+(r.d||'?')+' | na stanju: '+(r.st||'?')+' | pregleda oglasa: '+(r.pv||'?')+' | provjereno na oglasu: '+(r.v==='da'?'da':'ne')).join('\n').slice(0,3800);
+}
+const oppOk=()=>bmStats().np>=5&&!!S.opp.bmok&&decided('d_avatar')&&umDone();
+
+const growthNum=g=>{const x=parseFloat(String(g||'').replace(/[^0-9.\-]/g,''));return isFinite(x)?x:NaN;};
+let _CL=null;
+function clusters(){
+  if(_CL)return _CL;
+  const by={};
+  COMP.forEach(c=>{const k=c.p||'—';(by[k]=by[k]||[]).push(c);});
+  _CL=Object.keys(by).map(k=>{const b=by[k],f={};b.forEach(c=>{f[c.f]=(f[c.f]||0)+1;});
+    return {k:k,n:b.length,v:b.reduce((a,c)=>a+(+c.v||0),0),ads:b.reduce((a,c)=>a+(+c.ads||0),0),g:medOf(b.map(c=>growthNum(c.g))),f:f,b:b.slice().sort((x,y)=>(+y.v||0)-(+x.v||0))};
+  }).sort((a,b)=>b.v-a.v);
+  return _CL;
+}
+
+function retMetrics(){const n=num(S.fin.rc,0),rr=num(S.fin.rr,0);return {n:n,rr:rr,rate:n>0?Math.min(100,rr/n*100):NaN,ok:n>=20};}
+function retRate(){const m=retMetrics();return m.ok?m.rate:fv('reorder');}
+/* vrijednost jedne zaprimljene prve narudžbe kroz N mjeseci; r je udio 0–1. Isti model kao projekcija: odbijena pošiljka prekida lanac. */
+function ltv(b,r,N){
+  const rep=b.del*b.contrib-(1-b.del)*b.loss;let sum=0;
+  for(let k=1;k<N;k++)sum+=Math.pow(r,k)*Math.pow(b.del,k-1)*rep;
+  return b.be+b.conf*b.del*sum;
+}
+function retCpa(b){const t=testMetrics();return t.od>=20&&isFinite(t.cpa)?t.cpa:b.cpa;}
+function retVerdict(b,m){
+  if(!m.ok)return ['v-y','JOŠ NEMA DOVOLJNO KUPACA ZA MJERENJE (treba 20)'];
+  if(m.rate<25)return ['v-r','RETENTION JE SLAB: ispod 25% ponovnih kupovina. Popravi proizvod ili ponudu prije skaliranja'];
+  const cpa=retCpa(b);
+  if(isFinite(cpa)&&ltv(b,m.rate/100,6)<cpa)return ['v-y','PONOVNA KUPOVINA JE DOVOLJNA, ALI LTV ZA 6 MJESECI NE POKRIVA TROŠAK PRIVLAČENJA: smanji CPA ili podigni cijenu ili paket'];
+  return ['v-g','SKALIRAJ: ponovna kupovina ≥ 25% i LTV pokriva trošak privlačenja'];
+}
+function retOut(){
+  const b=calc(),m=retMetrics(),r=retRate(),v=retVerdict(b,m),cpa=retCpa(b),tm=testMetrics();
+  const l=[3,6,12].map(N=>ltv(b,r/100,N));
+  const sens=[15,25,35,50,65].map(x=>[x,ltv(b,x/100,6),ltv(b,x/100,12)]);
+  return `<div class="verdict ${v[0]}">${esc(v[1])}</div>
+  <div class="grid g4 mt">${kpi(m.ok?pc(m.rate,0):'—','izmjerena ponovna kupovina (kohorta '+m.n+')')}${kpi(pc(fv('reorder')),'modelirana ponovna kupovina')}${kpi(km(l[1],1),'LTV 6 mj. po zaprimljenoj prvoj narudžbi ('+pc(r,0)+(m.ok?', izmjereno':', model')+')')}${kpi(isFinite(cpa)&&cpa>0?fmt(l[1]/cpa,2)+'×':'—','LTV 6 mj. / CPA ('+(tm.od>=20?'stvarni':'modelirani')+' '+km(cpa,1)+')',(isFinite(cpa)&&l[1]<cpa)?'red':'')}</div>
+  <p class="sm mut">LTV 3 mj.: ${km(l[0],1)} · 6 mj.: ${km(l[1],1)} · 12 mj.: ${km(l[2],1)}. Prva narudžba daje ${km(b.be,1)} (break-even CPA), ponovne narudžbe dodaju ostatak. Računa se s ${pc(b.conf*100)} potvrde i ${pc(b.del*100)} preuzimanja, a kupac koji odbije pošiljku ne naručuje ponovo.</p>
+  <div class="tw"><table class="stack"><thead><tr><th>Ponovna kupovina</th><th class="num">LTV 6 mj.</th><th class="num">LTV 12 mj.</th><th class="num">LTV 6 mj. / modelirani CPA</th></tr></thead><tbody>${sens.map(x=>`<tr><td data-l="Ponovna kupovina"><b>${x[0]}%</b></td><td class="num" data-l="LTV 6 mj.">${km(x[1],1)}</td><td class="num" data-l="LTV 12 mj.">${km(x[2],1)}</td><td class="num" data-l="LTV / CPA">${isFinite(b.cpa)&&b.cpa>0?fmt(x[1]/b.cpa,2)+'×':'—'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="sm mut">Čitaj ovako: pri ${pc(r,0)} ponovne kupovine ponovljene narudžbe dodaju ${pc(b.be>0?(l[1]-b.be)/b.be*100:0,0)} vrijednosti prve narudžbe. Što je taj udio veći, to se više isplati ulagati u privlačenje kupaca (PDF: veći LTV dopušta veće ulaganje u reklame). Model pretpostavlja istu stopu svakog mjeseca; stvarna kohorta obično pokaže veću stopu kod onih koji su ostali, zato izmjerena kohorta zamjenjuje model čim je ima 20.</p>`;
+}
+
+function phaseMap(){
+  const tm=testMetrics(),rm=retMetrics(),cl=clusters().find(c=>c.k===OURCL);
+  const cat=dlabel('d_cat'),av=dlabel('d_avatar'),fm=dlabel('d_format');
+  return [
+   {n:'01 Veliko tržište',d:'Mnogo potencijalnih kupaca i različitih potreba.',ok:decided('d_cat')&&!!cl,ev:(cat?cat+'. ':'Kategorija nije odlučena. ')+(cl?'U tabeli konkurenata: '+cl.n+' brendova, '+fmt(cl.v/1e6,1)+' mil. posjeta mjesečno.':''),tab:'odluke'},
+   {n:'02 Entry Opportunity',d:'Ciljna grupa, proizvod ili angle koji konkurencija ne pokriva dovoljno dobro.',ok:decided('d_avatar')&&decided('d_format'),ev:'Avatar: '+(av||'nije odlučen')+'. Format: '+(fm||'nije odlučen')+'.',tab:'odluke'},
+   {n:'03 Acquisition',d:'Privlačenje kupaca kroz marketing i Unique Mechanism.',ok:umDone()&&tm.od>=20,ev:'Mehanizam: '+(umDone()?'odgovoren':'nije odgovoren')+'. Test: '+tm.od+' od 20 narudžbi.',tab:'prilike'},
+   {n:'04 Retention',d:'Kupci nastavljaju koristiti proizvod jer im pruža vrijednost.',ok:rm.ok&&rm.rate>=25,ev:rm.ok?'Izmjereno '+pc(rm.rate,0)+' ponovnih kupovina (kohorta '+rm.n+').':'Još nema izmjerene kohorte (treba 20 kupaca, dan 30–75). Model pretpostavlja '+pc(fv('reorder'))+'.',tab:'finansije'},
+   {n:'05 Scaling',d:'Širenje na nove avatare, angles i proizvode.',ok:TN('t43'),ev:TN('t43')?'Plan širenja je spreman.':'Tek poslije pozitivnog retention testa.',tab:'plan'}];
+}
+
 /* ===================== domen: kontekst za AI ===================== */
 function testMetrics(){const rows=(S.tests.rows||[]).filter(r=>r);let sp=0,cl=0,od=0,cf=0,dl=0;rows.forEach(r=>{sp+=num(r.spend);cl+=num(r.clicks);od+=num(r.orders);cf+=num(r.conf);dl+=num(r.deliv);});return {rows:rows,sp:sp,cl:cl,od:od,cf:cf,dl:dl,cpa:od>0?sp/od:NaN,cpc:cl>0?sp/cl:NaN,confR:od>0?cf/od*100:NaN,delR:cf>0?dl/cf*100:NaN};}
 function verdict(r,b){
@@ -229,7 +308,7 @@ function verdict(r,b){
 }
 function ctx(){
   const L=[],dn=dayNo(),b=calc(),T=allTasks();
-  L.push(`DATUM: ${ymd(new Date())}. Start sistema: ${C.START}. Dan ${dn} od 30 (${dn<1?'prije starta':phaseName()}).`);
+  L.push(`DATUM: ${ymd(new Date())}. Start sistema: ${C.START}. Dan ${dn} (plaćeni test traje 30 dana, retention test do dana 75; faza: ${dn<1?'prije starta':phaseName()}).`);
   L.push('ODLUKE VLASNIKA:');
   C.DEC.filter(d=>!d.perm).forEach(d=>L.push(`- ${d.t}: ${decided(d.id)?dlabel(d.id):'NIJE ODLUČENO'}`));
   const done=T.filter(t=>tst(t)==='done').length;
@@ -239,6 +318,9 @@ function ctx(){
   L.push(`FINANSIJE (KM): cijena ${b.f.price}, nabavna ${b.f.cogs}, dostava ${b.f.ship}, naknada pouzeća ${b.f.codfee}, povrat ${b.f.ret}; potvrda ${b.f.conf}%, preuzimanje ${b.f.del}%; CPM ${b.f.cpm}, CTR ${b.f.ctr}%, CVR ${b.f.cvr}%.`);
   L.push(`IZRAČUN: doprinos po isporučenoj narudžbi ${fmt(b.contrib,2)} KM; break-even CPA ${fmt(b.be,2)} KM; ciljni CPA ${fmt(b.target,2)} KM; modelirani CPA ${fmt(b.cpa,2)} KM.`);
   L.push(`NOVAC: potrošeno ${fmt(spentAll(),0)} KM od limita ${fmt(capKM(),0)} KM (reklame ${fmt(ads(),0)}, ostalo ${fmt(fixed(),0)}).`);
+  const bs=bmStats(),rm=retMetrics();
+  L.push(`PRILIKA (PDF): avatar ${decided('d_avatar')?dlabel('d_avatar'):'NIJE ODLUČEN'}; format ${decided('d_format')?dlabel('d_format'):'NIJE ODLUČEN'}; Unique Mechanism ${umDone()?'odgovoren':'NIJE ODGOVOREN'}; domaće ponude ${bs.n} (medijan cijene 1 pakovanja ${isFinite(bs.med1)?fmt(bs.med1,0)+' KM':'?'}, ${bs.flag} s tvrdnjama koje mi ne smijemo koristiti); potvrda domaćeg tržišta ${S.opp.bmok?'da':'ne'}.`);
+  L.push(`RETENTION: model ${fmt(fv('reorder'),0)}% ponovne kupovine, izmjereno ${rm.ok?fmt(rm.rate,0)+'% (kohorta '+rm.n+')':'još nema kohorte od 20'}; LTV 6 mj. po zaprimljenoj prvoj narudžbi ${fmt(ltv(b,retRate()/100,6),1)} KM.`);
   const tm=testMetrics();
   if(tm.rows.length){L.push(`TESTOVI (ukupno: potrošnja ${fmt(tm.sp,0)} KM, narudžbe ${tm.od}, CPA ${fmt(tm.cpa,2)}, potvrđeno ${fmt(tm.confR,0)}%, isporučeno ${fmt(tm.delR,0)}%):`);tm.rows.forEach(r=>{const v=verdict(r,b);L.push(`- ${r.name||'?'} [${r.angle||'?'}]: potrošeno ${num(r.spend)}, klikovi ${num(r.clicks)}, narudžbe ${num(r.orders)}, potvrđeno ${num(r.conf)}, isporučeno ${num(r.deliv)}; verdikt ${v[0]}`);});}
   else L.push('TESTOVI: još nema unesenih podataka.');
@@ -326,9 +408,11 @@ VIEWS.danas=()=>{
   const taskLi=t=>`<div class="li"><div class="when ${isLate(t)?'late':''}">${isLate(t)?'KASNI ':''}${fdate(dueOf(t))}</div><div class="txt">${esc(t.x)} ${ochip(t.o)}${t.n?`<div class="sm mut">${esc(t.n)}</div>`:''}</div><div class="acts">${t.pb?pbBtn(t.pb,'Claude pokreni','sm'):''}${t.tab?lnk(t.tab,'Otvori'):''}${A('tdone','Gotovo','ghost sm',{id:t.id})}</div></div>`;
   const auto=S.chk.ad||{};
   const aut=[['gmail','Gmail nacrti (dobavljač, kuriri, Agencija)','Napravljeno: nacrti čekaju u tvom Gmailu. Ništa nije poslano.'],['weekly','Sedmični pregled, ponedjeljkom ujutro','Podešeno: svakog ponedjeljka čita ovo stanje i priprema plan.'],['shop','Shopify probna prodavnica','Napravljeno: prazan predložak, bez objave i bez plaćanja.']].map(a=>`<div class="gate ${auto[a[0]]?'ok':'no'}"><div class="mk">${auto[a[0]]?'✓':'○'}</div><div><b>${esc(a[1])}</b><div class="sm mut">${esc(auto[a[0]]||'Još nije urađeno.')}</div></div></div>`).join('');
-  return `<div class="hero"><div><div class="mut sm">${dn<1?'START ZA':'DANAS JE'}</div><div class="big">${dn<1?(1-dn):Math.min(dn,99)}</div><div class="sm">${dn<1?'dana':'dan od 30'} · faza: <b>${esc(phaseName())}</b></div></div>
+  return `<div class="hero"><div><div class="mut sm">${dn<1?'START ZA':'DANAS JE'}</div><div class="big">${dn<1?(1-dn):Math.min(dn,99)}</div><div class="sm">${dn<1?'dana':dayLbl(dn)} · faza: <b>${esc(phaseName())}</b></div></div>
    <div><div class="mut sm">NAPREDAK PLANA</div><div class="kpi"><b>${done}/${T.length}</b><span>zadataka urađeno</span></div>${bar(pct,'red')}</div></div>
-   <div class="note"><b>Pravilo igre.</b> Test traje 30 dana, maksimalni gubitak je ${km(cap)} (500 €). Novac se troši tek kad je kapija ispod zelena. Claude priprema, ti odlučuješ i odobravaš.</div>
+   <div class="note"><b>Pravilo igre.</b> Plaćeni test traje 30 dana, a retention test do dana 75. Maksimalni gubitak je ${km(cap)} (500 €). Novac se troši tek kad je kapija ispod zelena. Claude priprema, ti odlučuješ i odobravaš.</div>
+   ${sec('Gdje smo u strategiji','Pet faza iz PDF-a: veliko tržište, ulazna prilika, privlačenje, zadržavanje, skaliranje.')}
+   <div class="strip">${phaseMap().map(p=>`<a class="stp ${p.ok?'ok':''}" href="#${p.tab}"><b>${p.ok?'✓ ':''}${esc(p.n)}</b><span>${esc(p.ev)}</span></a>`).join('')}</div>
    ${sec('Tvoj red','Ono što samo ti možeš uraditi, po roku.')}
    <div class="list">${mine.length?mine.map(taskLi).join(''):'<div class="empty">Sve što je na tebi je urađeno.</div>'}</div>
    ${sec('Čeka tvoju odluku',decs.length+' otvorenih odluka')}
@@ -391,6 +475,113 @@ VIEWS.plan=()=>{
   ${sec('Dodaj zadatak')}<div class="f2"><div class="w2"><label for="nt-x">Zadatak</label><input id="nt-x" maxlength="200"></div><div><label for="nt-o">Ko</label><select id="nt-o"><option value="ti">Ti</option><option value="claude">Claude</option><option value="zajedno">Zajedno</option></select></div><div><label for="nt-d">Rok (dan od 30)</label><input id="nt-d" inputmode="numeric" value="${dayNo()+3}"></div></div><div class="btns">${A('tadd','Dodaj u plan')}</div>`;
 };
 
+/* ===================== prikaz: PRILIKE (struktura iz PDF-a) ===================== */
+function oppGate(){
+  const bs=bmStats(),um3=['q1','q2','q3'].filter(k=>umv(k).length>=20).length;
+  const rows=[['Domaće ponude s cijenama: '+bs.np+' od najmanje 5',bs.np>=5],['Tvoja potvrda da si pregledao domaće tržište i cijene',!!S.opp.bmok],['Ulazni avatar izabran: '+(dlabel('d_avatar')||'nije odlučeno'),decided('d_avatar')],['Unique Mechanism: tri pitanja odgovorena ('+um3+' od 3)',umDone()]];
+  return rows.map(r=>`<div class="gate ${r[1]?'ok':'no'}"><div class="mk">${r[1]?'✓':'✗'}</div><div>${esc(r[0])}</div></div>`).join('')+(oppOk()?'<div class="note ok"><b>Prilika je provjerena.</b> Ovaj uslov kapije za novac je zelen.</div>':'<div class="note"><b>Prilika još nije provjerena.</b> Dok nije, kapija za novac ostaje crvena.</div>');
+}
+function bmSum(){
+  const b=bmStats(),mine=fv('price');
+  const cmp=isFinite(b.med1)&&b.med1>0?(mine>=b.med1?' To je '+fmt((mine/b.med1-1)*100,0)+'% iznad domaćeg medijana.':' To je '+fmt((1-mine/b.med1)*100,0)+'% ispod domaćeg medijana.'):'';
+  return `<div class="grid g4">${kpi(String(b.n),'ponuda u tabeli ('+b.ver+' provjereno na oglasu)')}${kpi(isFinite(b.med1)?km(b.med1,0):'—','medijan cijene za 1 pakovanje (raspon '+(isFinite(b.min1)?fmt(b.min1,0)+'–'+fmt(b.max1,0):'—')+' KM)')}${kpi(isFinite(b.med3)?km(b.med3,1):'—','medijan cijene po komadu u paketu od 3')}${kpi(b.flag+' od '+b.n,'ponuda s izrazima koje skener tvrdnji označava (ostale mogu imati neodobrene tvrdnje koje skener ne zna)',b.n&&b.flag>b.n/2?'red':'')}</div>
+  <p class="sm mut">Naša pretpostavka u Finansijama je ${km(mine,0)} za jedno pakovanje.${cmp} Pouzeće nudi ${b.cod} od ${b.n} ponuda, pa je plaćanje pri dostavi ovdje očekivano, a ne prednost. Rizik: ponude koje obećavaju potenciju mogu bolje konvertovati od naše usklađene poruke, pa CVR iz Finansija (${pc(fv('cvr'),1)}) treba tretirati kao pretpostavku dok je test ne izmjeri.</p>`;
+}
+function umStatus(){
+  const n=['q1','q2','q3'].filter(k=>umv(k).length>=20).length;
+  const hits=scan(['q1','q2','q3','name','proof'].map(umv).join('\n'));
+  return `<p class="sm">${chip(n+' od 3 odgovora',n===3?'g':'w')} Svaki odgovor treba imati najmanje 20 znakova. Iza imena mora stajati vjerodostojna logika i dokument koji možemo pokazati, a ne samo dobar naziv.</p>${hits.length?`<div class="note"><b>Provjeri riječi:</b> ${Array.from(new Set(hits.map(h=>'„'+h.w+'“'))).slice(0,10).map(esc).join(', ')}. Mehanizam smije stajati samo uz odobrene tvrdnje (tab Usklađenost).</div>`:''}`;
+}
+function clDetail(){
+  const c=clusters().find(x=>x.k===UI.opp.cl)||clusters()[0];if(!c)return '';
+  const forms=Object.keys(c.f).sort((a,b)=>c.f[b]-c.f[a]).map(f=>esc(f)+' '+c.f[f]).join(', ');
+  return `<p class="sm"><b>${esc(c.k)}:</b> ${c.n} brendova, ${fmt(c.v/1e6,2)} mil. posjeta mjesečno, rast posjeta Jul→Okt (medijan) ${isFinite(c.g)?(c.g>0?'+':'')+fmt(c.g,0)+'%':'—'}, ${fmt(c.ads,0)} aktivnih oglasa. Forme: ${forms}.</p>
+  <div class="tw"><table class="stack"><thead><tr><th>Brend</th><th>Forma</th><th>Kome se obraćaju</th><th>Problem → obećanje</th><th class="num">Posjete</th><th class="num">Rast</th></tr></thead><tbody>${c.b.map(x=>`<tr><td data-l="Brend"><b>${isHttps(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.b)}</a>`:esc(x.b)}</b></td><td data-l="Forma">${esc(x.f)}</td><td class="sm" data-l="Kome se obraćaju">${esc(x.w)}</td><td class="sm" data-l="Problem → obećanje">${esc(x.a)}</td><td class="num" data-l="Posjete">${fmt(x.v,0)}</td><td class="num" data-l="Rast">${esc(x.g)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function levers(){
+  const use=Object.keys((S.tests&&S.tests.use)||{}).filter(k=>S.tests.use[k]).map(id=>(C.ANG.find(a=>a.id===id)||{}).t).filter(Boolean);
+  const adv=S.bp.p1_advertorial&&S.bp.p1_advertorial.ok;
+  const rows=[['Proizvod i format',dlabel('d_format'),'odluke'],['Sastojak',dlabel('d_hero'),'odluke'],['Mehanizam djelovanja',umv('name')||(umDone()?'odgovoreno u radnom listu ispod':''),'prilike'],['Ciljna grupa',dlabel('d_avatar'),'odluke'],['Marketing angle',use.join('; '),'marketing'],['Način objašnjavanja problema',adv?'advertorial je odobren':'','shop']];
+  return `<div class="tw"><table class="stack"><thead><tr><th>Poluga diferencijacije</th><th>Naš izbor</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="Poluga"><b>${esc(r[0])}</b></td><td data-l="Naš izbor">${esc(r[1]||'nije izabrano')}</td><td data-l="Status">${r[1]?chip('izabrano','g'):chip('otvoreno','r')}</td><td data-l="">${lnk(r[2],'Otvori')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function gapNote(){
+  const c=clusters().find(x=>x.k===OURCL);if(!c)return '';
+  const caps=c.b.filter(x=>/capsule|softgel/i.test(x.f)).length,gum=c.b.filter(x=>/gumm/i.test(x.f));
+  return `<div class="note w"><b>Šta pokazuje tabela konkurenata za „${esc(OURCL)}“.</b> ${c.n} brendova, ${fmt(c.v/1e6,1)} mil. posjeta mjesečno. ${caps} od ${c.n} prodaje kapsule ili softgels, a gummy ${gum.length} (${gum.map(x=>esc(x.b)+', rast '+esc(x.g)).join('; ')||'—'}). Svi se obraćaju muškarcima od 35 godina naviše, većinom 40–70, s problemom (erekcija, cirkulacija, prostata, pad nagona). Nijedan ne cilja muškarce ispod 35, prevenciju ni žene koje kupuju za partnera. To je praznina za koju predlažemo ulaz: dnevna rutina i briga unaprijed, uz dokaz (certifikat) umjesto obećanja. Ovo je hipoteza iz tabele, a ne činjenica: dok test ne završi, ne znamo da li ta grupa kupuje.</div>`;
+}
+LIVE.oppcl=()=>{const e=$('#opp-cl');if(e)e.innerHTML=clDetail();};
+LIVE.bm=()=>{const e=$('#bm-sum');if(e)e.innerHTML=bmSum();const t=$('#bm-tab');if(t)t.innerHTML=bmTable();const g=$('#opp-gate');if(g)g.innerHTML=oppGate();};
+LIVE.um=()=>{const e=$('#um-st');if(e)e.innerHTML=umStatus();const g=$('#opp-gate');if(g)g.innerHTML=oppGate();};
+ACT.bmadd=()=>{const a=Array.isArray(S.opp.bm)?S.opp.bm.slice():[];a.push(bm0());setp('opp.bm',a);render();};
+ACT.bmdel=el=>{delp('opp.bm.'+el.dataset.i);render();};
+ACT.bmseed=()=>{if(bmRows().length){toast('Tabela već ima ponude.');return;}setp('opp.bm',JSON.parse(JSON.stringify(C.BM0)));render();};
+ACT.umuse=el=>{const k=el.dataset.k,i={q1:0,q2:1,q3:2}[k];setp('opp.um.'+k,k==='proof'?UMP:UMS[i]);render();};
+ACT.combine=()=>{
+  const f=($('#cb-f')||{}).value||'',p=($('#cb-p')||{}).value||'',a=($('#cb-a')||{}).value||'';
+  if(!f||!p){toast('Izaberi format i problem.');return;}
+  setp('chk.pre',Object.assign({},S.chk.pre||{},{combine:{format:f,problem:p,avatar:a}}));
+  UI.pb='combine';UI.auto=false;go('ai');
+};
+function bmTable(){
+  const R=(Array.isArray(S.opp.bm)?S.opp.bm:[]).filter(r=>r&&(r.n||r.u));
+  if(!R.length)return '<div class="empty">Još nema ponuda. Učitaj početnih deset ili dodaj svoje.</div>';
+  const pr=r=>[r.p1,r.p2,r.p3].map(x=>(x===''||x===undefined||x===null)?'—':fmt(num(x),num(x)%1?2:0)).join(' / ');
+  return `<div class="tw"><table class="stack"><thead><tr><th>Ponuda</th><th>Format</th><th>Cijena 1 / 2 / 3 pak. (KM)</th><th>Tvrdnje</th><th>Isporuka i plaćanje</th><th>Status</th></tr></thead><tbody>${R.map(r=>{const hits=scan(r.cl||'').length;return `<tr><td data-l="Ponuda"><b>${isHttps(r.u)?`<a href="${esc(r.u)}" target="_blank" rel="noopener noreferrer">${esc(r.n||r.u)}</a>`:esc(r.n||'?')}</b></td><td data-l="Format">${esc(r.f||'—')}</td><td class="num" data-l="Cijena 1 / 2 / 3 pak. (KM)">${pr(r)}</td><td class="sm" data-l="Tvrdnje">${esc(r.cl||'—')} ${hits?chip('provjeri riječi','rb'):''}</td><td class="sm" data-l="Isporuka i plaćanje">${esc(r.d||'—')}</td><td data-l="Status">${chip(r.st==='ima'?'na stanju':r.st==='nema'?'nema na stanju':'stanje ?',r.st==='ima'?'g':'m')} ${r.v==='da'?chip('provjereno','k'):chip('nije provjereno','w')}${r.pv?`<div class="sm mut">${fmt(num(r.pv),0)} pregleda oglasa</div>`:''}</td></tr>`;}).join('')}</tbody></table></div>`;
+}
+function bmEdit(r,i){
+  const f=(k,l,n)=>`<div><label for="bm-${i}-${k}">${l}</label><input id="bm-${i}-${k}" data-f="opp.bm.${i}.${k}"${n?' data-n inputmode="decimal"':''} data-live="bm" value="${esc(r[k]===undefined?'':r[k])}"></div>`;
+  const ta=(k,l)=>`<div class="w2"><label for="bm-${i}-${k}">${l}</label><textarea id="bm-${i}-${k}" rows="2" data-f="opp.bm.${i}.${k}" data-live="bm">${esc(r[k]||'')}</textarea></div>`;
+  const sl=(k,l,o)=>`<div><label for="bm-${i}-${k}">${l}</label><select id="bm-${i}-${k}" data-f="opp.bm.${i}.${k}" data-live="bm">${o.map(x=>`<option value="${esc(x[0])}"${(r[k]||'?')===x[0]?' selected':''}>${esc(x[1])}</option>`).join('')}</select></div>`;
+  return `<details class="card"${r.n?'':' open'}><summary><span>${esc(r.n||'Nova ponuda')} <span class="mut sm">${esc(r.f||'')}${r.p1?' · '+fmt(num(r.p1),num(r.p1)%1?2:0)+' KM':''}</span></span></summary>
+   <div class="f2 mt"><div class="w2"><label for="bm-${i}-n">Naziv ponude</label><input id="bm-${i}-n" data-f="opp.bm.${i}.n" data-live="bm" value="${esc(r.n||'')}"></div><div class="w2"><label for="bm-${i}-u">Link na ponudu</label><input id="bm-${i}-u" data-f="opp.bm.${i}.u" data-live="bm" value="${esc(r.u||'')}" placeholder="https://…"></div>
+   ${f('f','Format')}${f('p1','Cijena 1 pak. (KM)',1)}${f('p2','Cijena 2 pak. (KM)',1)}${f('p3','Cijena 3 pak. (KM)',1)}${sl('st','Na stanju',[['ima','ima'],['nema','nema'],['?','nije provjereno']])}${f('pv','Pregleda oglasa',1)}${sl('v','Provjereno na oglasu',[['da','da'],['?','nije']])}
+   ${ta('cl','Tvrdnje u ponudi')}${ta('d','Isporuka i plaćanje')}</div>
+   <div class="btns"><button type="button" class="btn ghost sm" data-a="bmdel" data-i="${i}">Briši ponudu</button></div></details>`;
+}
+VIEWS.prilike=()=>{
+  const pm=phaseMap(),cl=clusters(),top=cl.slice(0,10),mx=top.length?top[0].v:1,um=S.opp.um||{};
+  const bm=Array.isArray(S.opp.bm)?S.opp.bm:[];
+  const phs=pm.map(p=>`<div class="gate ${p.ok?'ok':'no'}"><div class="mk">${p.ok?'✓':'○'}</div><div><b>${esc(p.n)}</b> <span class="mut">${esc(p.d)}</span><div class="sm">${esc(p.ev)} ${lnk(p.tab,'Otvori')}</div></div></div>`).join('');
+  const ctab=top.map(c=>`<tr${c.k===OURCL?' class="hl"':''}><td data-l="Problem"><b>${esc(c.k)}</b> ${c.k===OURCL?chip('naš klaster','k'):''}</td><td class="num" data-l="Brendova">${c.n}</td><td class="num" data-l="Posjete / mj.">${fmt(c.v/1e6,2)} mil.${bar(c.v/mx*100,c.k===OURCL?'red':'')}</td><td class="num" data-l="Rast (medijan)">${isFinite(c.g)?(c.g>0?'+':'')+fmt(c.g,0)+'%':'—'}</td><td class="num" data-l="Aktivnih oglasa">${fmt(c.ads,0)}</td><td class="sm" data-l="Forme">${Object.keys(c.f).sort((a,b)=>c.f[b]-c.f[a]).slice(0,3).map(f=>esc(f)+' '+c.f[f]).join(', ')}</td></tr>`).join('');
+  const clOpts=cl.map(c=>`<option value="${esc(c.k)}"${UI.opp.cl===c.k?' selected':''}>${esc(c.k)} (${c.n})</option>`).join('');
+  const byName=COMP.slice().sort((a,b)=>String(a.b).localeCompare(String(b.b)));
+  const fOpts='<option value="">—</option>'+byName.map(c=>`<option value="${esc(c.f+' ('+c.b+')')}">${esc(c.b)} · ${esc(c.f)}</option>`).join('');
+  const pOpts='<option value="">—</option>'+byName.map(c=>`<option value="${esc(c.p+' ('+c.b+')')}">${esc(c.b)} · ${esc(c.p)}</option>`).join('');
+  const ad=D('d_avatar'),aOpts='<option value="">—</option>'+((ad&&ad.opts)||[]).map(o=>`<option value="${esc(o.l)}"${dv('d_avatar')===o.id?' selected':''}>${esc(o.l)}</option>`).join('');
+  const bt=bm.map((r,i)=>r?bmEdit(r,i):'').join('');
+  return `${sec('Prilike','Prije proizvoda i oglasa: ko je kupac, zašto baš mi i može li to opstati. Struktura je iz PDF-a: veliko tržište, ulazna prilika, privlačenje, zadržavanje, skaliranje.')}
+  <div class="note ok"><b>Pitanje iz PDF-a.</b> Ne „zašto ovo ne bi funkcionisalo“, nego „kako možemo napraviti da funkcioniše i zašto bi kupac izabrao baš nas“. Proizvod je sredstvo kojim kupac ostvaruje svoju želju.</div>
+  ${sec('Gdje smo u pet faza')}${phs}
+  ${sec('Kapija prilike','Ovo je jedan od sedam uslova za novac (tab Danas).')}<div id="opp-gate">${oppGate()}</div>
+  ${sec('1. Veliko tržište: šta kažu konkurenti','Klasteri po problemu iz tvoje tabele od '+COMP.length+' brendova. Posjete, rast i oglasi su procjene alata, a ne prihod ni profit; primjeri su pozicioniranje, a ne dokaz efikasnosti.')}
+  <div class="tw"><table class="stack"><thead><tr><th>Problem</th><th class="num">Brendova</th><th class="num">Posjete / mj.</th><th class="num">Rast (medijan)</th><th class="num">Aktivnih oglasa</th><th>Forme</th></tr></thead><tbody>${ctab}</tbody></table></div>
+  <label for="opp-clsel">Pogledaj klaster</label><select id="opp-clsel" data-u="opp.cl" data-live="oppcl">${clOpts}</select>
+  <div id="opp-cl" class="mt">${clDetail()}</div>
+  ${sec('2. Ulazna prilika (Entry Opportunity)','PDF: ne moraš odmah prodavati svima. Biraš veliko tržište, ulaziš kroz jednu ciljnu grupu i kasnije širiš brend.')}
+  <div class="grid g2"><div class="kpi"><b>${esc(dlabel('d_avatar')||'nije odlučeno')}</b><span>ulazni avatar</span></div><div class="kpi"><b>${esc(dlabel('d_format')||'nije odlučeno')}</b><span>format za test (PDF: promijeni format, ne sastojak)</span></div></div>
+  ${sec('Poluge diferencijacije','PDF: razlikovati se možeš kroz proizvod, sastojke, mehanizam djelovanja, ciljnu grupu, marketing angle ili način na koji kupcu objašnjavaš problem. Ne moraš sve odjednom: izaberi gdje je naša razlika stvarna.')}
+  ${levers()}
+  ${gapNote()}
+  ${sec('3. Spoji dva koncepta','PDF primjer: format body buttera brenda Penrose + problem koji rješava Kakiyu = luksuzni body butter protiv tjelesnog mirisa kod starijih osoba. Nisi izmislio novu kategoriju, nego si povezao dva postojeća koncepta. Primjer za nas: format gummy (SPNutrition) + energija i rutina (Cata-Kor) + muškarci 35–55.')}
+  <div class="f2"><div class="w2"><label for="cb-f">Format iz brenda</label><select id="cb-f">${fOpts}</select></div><div class="w2"><label for="cb-p">Problem ili želja iz brenda</label><select id="cb-p">${pOpts}</select></div><div class="w2"><label for="cb-a">Avatar</label><select id="cb-a">${aOpts}</select></div></div>
+  <div class="btns">${A('combine','Claude: napravi 3 koncepta','sm')}</div>
+  ${sec('4. Unique Mechanism','PDF: razlog zbog kojeg kupac vjeruje da će proizvod djelovati drugačije ili bolje od onoga što je ranije koristio. Nije dovoljno izmisliti ime: iza njega mora stajati vjerodostojna logika.')}
+  ${UMQ.map((q,i)=>`<div class="card"><div class="dhead"><h3>${i+1}. ${esc(q)}</h3></div><textarea rows="4" data-f="opp.um.q${i+1}" data-live="um" aria-label="${esc(q)}" placeholder="Tvoj odgovor (najmanje 20 znakova). Ako ostane prazno, Claude može provjeriti prijedlog ispod.">${esc(um['q'+(i+1)]||'')}</textarea><p class="sm mut"><b>Prijedlog:</b> ${esc(UMS[i])}</p><div class="btns">${A('umuse','Usvoji prijedlog','ghost sm',{k:'q'+(i+1)})}</div></div>`).join('')}
+  <div class="f2"><div class="w2"><label for="um-name">Ime mehanizma (neobavezno)</label><input id="um-name" data-f="opp.um.name" data-live="um" maxlength="80" value="${esc(um.name||'')}" placeholder="Bez medicinskih i seksualnih asocijacija"></div><div class="w2"><label for="um-proof">Dokaz koji možemo pokazati</label><input id="um-proof" data-f="opp.um.proof" data-live="um" maxlength="300" value="${esc(um.proof||'')}" placeholder="${esc(UMP)}"></div></div>
+  <div class="btns">${A('umuse','Usvoji prijedlog dokaza','ghost sm',{k:'proof'})}${pbBtn('mechanism','Claude: provjeri vjerodostojnost','sm')}</div>
+  <div id="um-st">${umStatus()}</div>
+  ${sec('5. Domaće tržište (BiH)','PDF: potražnju, konkurenciju i cijene za BiH treba posebno provjeriti. Prvih deset ponuda su javni OLX oglasi koje je Claude pročitao 6. 12. 2026. Dodaj ponude s Instagrama, webshopova i apoteka, pa potvrdi.')}
+  <div id="bm-sum">${bmSum()}</div>
+  <div id="bm-tab">${bmTable()}</div>
+  ${bm.length?`<h3 class="mt">Uredi ponude</h3><p class="sm mut">Klikni na ponudu da promijeniš cijene, tvrdnje ili isporuku. Tabela iznad se osvježava dok pišeš.</p>${bt}`:''}
+  <div class="btns">${A('bmadd','Dodaj ponudu')}${bm.length?'':A('bmseed','Učitaj početnih 10 ponuda','ghost')}${pbBtn('bih_market','Claude: analiza domaćeg tržišta','sm')}</div>
+  <div class="gate ${S.opp.bmok?'ok':'no'}"><div><input type="checkbox" id="bm-ok" data-f="opp.bmok" data-r="1" ${S.opp.bmok?'checked':''} aria-label="Pregledao sam domaće tržište i cijene"></div><div><label for="bm-ok" class="lb big2">Pregledao sam domaće ponude i cijene i slažem se s pozicijom</label><div class="sm mut">Ova kvačica je dio kapije prilike. Pregled oglasa ne mjeri potražnju: nju mjeri samo plaćeni test.</div></div></div>
+  ${sec('6. Zadržavanje (Retention)','PDF: kupac ne mora fizički osjetiti djelovanje da bi nastavio. Kod suplemenata motivacija je dugoročna briga i prevencija. Što kupci duže ostaju, veći je LTV, a to dopušta veće ulaganje u privlačenje.')}
+  <p>Plan zadržavanja je u Blueprintu (tab Shop): podsjetnik za dopunu 25. dana, paket od tri mjeseca, poziv poslije dvije sedmice. Plaćeni test traje 30 dana i ne može izmjeriti zadržavanje, zato je dodan retention test do dana 75 s kohortom kupaca. Brojke i verdikt su u Finansijama.</p>
+  <div class="btns">${lnk('finansije','LTV i retention verdikt','sm')}${pbBtn('retention_review','Claude: retention analiza','sm')}</div>
+  <div class="note w"><b>Pazi.</b> Akvizicija i investicija nisu isto što i mjesečni prihod ili profit. Primjeri iz PDF-a (Grüns, Create Wellness, OMNI i drugi) su pozicioniranje iz researcha, ne potvrda efikasnosti, profitabilnosti ni pretplatničkih prihoda.</div>`;
+};
+
 /* ===================== prikaz: blueprint stubovi ===================== */
 ACT.bpuse=el=>{const k=el.dataset.key;const m=k.match(/^p(\d+)_(.+)$/);const row=C.BP[+m[1]].s.find(s=>s[0]===m[2]);setp('bp.'+k+'.v',row[3]);render();};
 ACT.bpok=el=>{const k=el.dataset.key;setp('bp.'+k+'.ok',!((S.bp[k]||{}).ok));render();};
@@ -448,15 +639,15 @@ LIVE.tests=()=>{const b=calc();(S.tests.rows||[]).forEach((r,i)=>{const e=$('#tv
 LIVE.use=()=>{};
 VIEWS.marketing=()=>{
   const b=calc(),rows=S.tests.rows||[];
-  const angs=C.ANG.map(a=>{const h=scan(a.hook),on=!!(S.tests.use&&S.tests.use[a.id]);return `<tr><td data-l="U testu"><input type="checkbox" data-f="tests.use.${a.id}" ${on?'checked':''} aria-label="U testu: ${esc(a.t)}"></td><td data-l="Angle"><b>${esc(a.t)}</b><div class="sm mut">${esc(a.av)}</div></td><td data-l="Hook">${esc(a.hook)}</td><td data-l="Odobrena tvrdnja">${esc(a.cl)}</td><td data-l="Rizik">${chip(a.r,/visok/.test(a.r)?'r':/srednji/.test(a.r)?'w':'g')} ${h.length?chip('provjeri riječi','rb'):''}</td></tr>`;}).join('');
+  const angs=C.ANG.map(a=>{const h=scan(a.hook),on=!!(S.tests.use&&S.tests.use[a.id]);return `<tr><td data-l="U testu"><input type="checkbox" data-f="tests.use.${a.id}" ${on?'checked':''} aria-label="U testu: ${esc(a.t)}"></td><td data-l="Angle"><b>${esc(a.t)}</b><div class="sm mut">${esc(a.av)}</div></td><td data-l="Šta kupac želi">${esc(a.w||'')}</td><td data-l="Hook">${esc(a.hook)}</td><td data-l="Odobrena tvrdnja">${esc(a.cl)}</td><td data-l="Rizik">${chip(a.r,/visok/.test(a.r)?'r':/srednji/.test(a.r)?'w':'g')} ${h.length?chip('provjeri riječi','rb'):''}</td></tr>`;}).join('');
   const opts=['<option value="">—</option>'].concat(C.ANG.map(a=>`<option value="${a.id}">${esc(a.t)}</option>`));
   const tr=rows.map((r,i)=>{if(!r)return '';const v=verdict(r,b);const num_=(k,l)=>`<td data-l="${l}"><input data-f="tests.rows.${i}.${k}" data-n inputmode="decimal" data-live="tests" value="${esc(r[k]===undefined?'':r[k])}" aria-label="${l}"></td>`;
     return `<tr><td data-l="Oglas"><input data-f="tests.rows.${i}.name" value="${esc(r.name||'')}" aria-label="Naziv oglasa" placeholder="angle_kreativa_datum"></td><td data-l="Angle"><select data-f="tests.rows.${i}.angle" aria-label="Angle">${opts.map(o=>o.replace('value="'+(r.angle||'')+'"','value="'+(r.angle||'')+'" selected')).join('')}</select></td>${num_('spend','Potrošeno KM')}${num_('clicks','Klikovi')}${num_('orders','Narudžbe')}${num_('conf','Potvrđeno')}${num_('deliv','Isporučeno')}<td data-l="Verdikt" id="tv-${i}">${chip(v[0],v[1])}<div class="sm mut">${esc(v[2])}</div></td><td data-l=""><button type="button" class="btn ghost sm" data-a="rowdel" data-i="${i}">Briši</button></td></tr>`;}).join('');
   return `${sec('Marketing','Angleovi, kreative i test. Svaki oglas dobija verdikt prema pravilima koja su određena unaprijed.')}
   <div class="btns">${pbBtn('angles','Angleovi + skripte reklama','sm')}${pbBtn('ads_pack','Paket reklama + UTM','sm')}${pbBtn('test_review','Analiza testa','sm')}</div>
   <div class="note"><b>Pravila gašenja i skaliranja (unaprijed).</b> UGASI ako oglas ima 0 narudžbi i potrošnju ≥ ${km(1.5*Math.max(b.be,0),0)} (1,5× break-even CPA) ili ≥ 150 klikova. SKALIRAJ ako ima ≥ 3 narudžbe i CPA ≤ ${km(b.target,1)} (70% break-evena ${km(b.be,1)}). Zaključke izvodi tek poslije 20 narudžbi.</div>
-  ${sec('Banka angleova','Svi hookovi koriste samo odobrene tvrdnje. Crveno upozorenje znači da riječ treba provjeriti u tabu Usklađenost.')}
-  <div class="tw"><table class="stack"><thead><tr><th>U testu</th><th>Angle</th><th>Hook</th><th>Odobrena tvrdnja</th><th>Rizik</th></tr></thead><tbody>${angs}</tbody></table></div>
+  ${sec('Banka angleova','Isti proizvod, različiti razlozi za kupovinu (PDF). Svaki angle mora imati stvarnu osnovu: odobrenu tvrdnju ili dokument. Crveno upozorenje znači da riječ treba provjeriti u tabu Usklađenost.')}
+  <div class="tw"><table class="stack"><thead><tr><th>U testu</th><th>Angle</th><th>Šta kupac zapravo želi</th><th>Hook</th><th>Odobrena tvrdnja</th><th>Rizik</th></tr></thead><tbody>${angs}</tbody></table></div>
   ${sec('Test: dnevni unos','Unesi brojke iz Meta Ads Managera i Shopifyja jednom dnevno. Potvrđeno i isporučeno upisuješ iz svoje evidencije narudžbi.')}
   <div id="testsum">${testSummary()}</div>
   ${rows.length?`<div class="tw"><table class="stack"><thead><tr><th>Oglas</th><th>Angle</th><th>Potrošeno KM</th><th>Klikovi</th><th>Narudžbe</th><th>Potvrđeno</th><th>Isporučeno</th><th>Verdikt</th><th></th></tr></thead><tbody>${tr}</tbody></table></div>`:'<div class="empty">Još nema oglasa. Dodaj prvi red kad kampanja krene.</div>'}
@@ -493,11 +684,11 @@ function finOut(){
   ${sec('Scenariji za test','Pesimistično: CVR −40%, potvrda −10 bodova, preuzimanje −8. Optimistično: CVR +40%, potvrda +8, preuzimanje +5.')}
   <div class="tw"><table class="stack"><thead><tr><th>Scenarij</th><th class="num">CPA</th><th class="num">Break-even</th><th class="num">Dobit/narudžbi</th><th class="num">Narudžbi</th><th class="num">Rezultat testa</th></tr></thead><tbody>${sc.map(s=>`<tr><td data-l="Scenarij"><b>${esc(s[0])}</b></td><td class="num" data-l="CPA">${km(s[1].cpa,1)}</td><td class="num" data-l="Break-even">${km(s[1].be,1)}</td><td class="num" data-l="Dobit/narudžbi">${km(s[1].profit,1)}</td><td class="num" data-l="Narudžbi">${fmt(s[1].orders,0)}</td><td class="num" data-l="Rezultat testa"><b>${km(s[1].net-fx)}</b></td></tr>`).join('')}</tbody></table></div>
   <p class="sm mut">Rezultat = narudžbe × (break-even − CPA) − fiksni troškovi (${km(fx)}). Najgori slučaj bez zaliha je potrošen reklamni budžet plus dostava odbijenih pošiljki.</p>
-  ${sec('MRR projekcija (6 mjeseci)','Pretpostavka: mjesečni budžet '+km(fv('mbud'))+', '+pc(fv('reorder'))+' kupaca ponovo naruči sljedećeg mjeseca. Ovo je model, a ne prognoza.')}
+  ${sec('MRR projekcija (6 mjeseci)','Pretpostavka: mjesečni budžet '+km(fv('mbud'))+', '+pc(retRate(),0)+(retMetrics().ok?' (izmjereno)':' (model)')+' kupaca ponovo naruči sljedećeg mjeseca. Ovo je model, a ne prognoza.')}
   <div class="chart">${chartBars(P)}</div>
   <div class="tw"><table class="stack"><thead><tr><th>Mjesec</th><th class="num">Novih narudžbi</th><th class="num">Ponovljenih</th><th class="num">Prihod</th><th class="num">Dobit</th><th class="num">MRR (ponovljeno)</th></tr></thead><tbody>${P.map(p=>`<tr><td data-l="Mjesec">M${p.m}</td><td class="num" data-l="Novih narudžbi">${fmt(p.placed,0)}</td><td class="num" data-l="Ponovljenih">${fmt(p.rep,0)}</td><td class="num" data-l="Prihod">${km(p.rev)}</td><td class="num" data-l="Dobit">${km(p.prof)}</td><td class="num" data-l="MRR">${km(p.mrr)}</td></tr>`).join('')}</tbody></table></div>`;
 }
-LIVE.fin=()=>{const e=$('#finout');if(e)e.innerHTML=finOut();};
+LIVE.fin=()=>{const e=$('#finout');if(e)e.innerHTML=finOut();const r=$('#retout');if(r)r.innerHTML=retOut();};
 ACT.costadd=()=>{const a=Array.isArray(S.fin.costs)?S.fin.costs.slice():[];a.push({n:'',a:''});setp('fin.costs',a);render();};
 ACT.costdel=el=>{delp('fin.costs.'+el.dataset.i);render();};
 const FINF=[['price','Cijena (KM)'],['cogs','Nabavna cijena (KM)'],['ship','Dostava kurir (KM)'],['codfee','Naknada za pouzeće (KM)'],['ret','Povrat pošiljke (KM)'],['conf','Potvrda narudžbi (%)'],['del','Preuzimanje poslije potvrde (%)'],['cpm','CPM (KM)'],['ctr','CTR (%)'],['cvr','CVR (%)'],['budget','Budžet testa (KM)'],['mbud','Mjesečni budžet (KM)'],['reorder','Ponovna narudžba (%)']];
@@ -514,6 +705,10 @@ VIEWS.finansije=()=>{
   <div class="f2">${FINF.map(f=>`<div><label for="fi-${f[0]}">${esc(f[1])}</label><input id="fi-${f[0]}" data-f="fin.${f[0]}" data-n data-live="fin" inputmode="decimal" value="${esc(S.fin[f[0]]===undefined?FIN0[f[0]]:S.fin[f[0]])}"></div>`).join('')}</div>
   <p class="sm mut">Početne brojke su pretpostavke (cijena 59 KM, nabavna 14 KM, potvrda 70%, preuzimanje 80%). Prave brojke dolaze iz testa i iz ponude dobavljača.</p>
   <div id="finout">${finOut()}</div>
+  ${sec('Retention i LTV (dan 30–75)','PDF: MRR počinje poslije prve kupovine. Test od 30 dana mjeri privlačenje, ne zadržavanje: reklame traju do dana 28, a kupci tek tada primaju pakovanje. Zato poslije testa pratimo kohortu isporučenih kupaca i mjerimo koliko ih naručuje ponovo.')}
+  <div class="f2"><div><label for="fi-rc">Isporučenih kupaca u kohorti (prošlo 45+ dana)</label><input id="fi-rc" data-f="fin.rc" data-n data-live="fin" inputmode="numeric" value="${esc(S.fin.rc===undefined?'':S.fin.rc)}"></div><div><label for="fi-rr">Od njih ponovo naručilo</label><input id="fi-rr" data-f="fin.rr" data-n data-live="fin" inputmode="numeric" value="${esc(S.fin.rr===undefined?'':S.fin.rr)}"></div></div>
+  <div id="retout">${retOut()}</div>
+  <div class="btns">${pbBtn('retention_review','Claude: retention analiza','sm')}</div>
   ${sec('Potrošeno i limit','Reklame se računaju iz taba Marketing, ostalo upisuješ ovdje.')}
   <div class="grid g4">${kpi(km(ads()),'reklame')}${kpi(km(fixed()),'ostali troškovi')}${kpi(km(sp),'ukupno',sp>cap*0.8?'red':'')}${kpi(km(cap-sp),'do limita od '+km(cap))}</div>${bar(cap?sp/cap*100:0,sp>cap*0.8?'red':'')}
   ${(S.fin.costs||[]).length?`<div class="tw"><table class="stack"><thead><tr><th>Trošak</th><th>Iznos KM</th><th></th></tr></thead><tbody>${costs}</tbody></table></div>`:''}
@@ -634,7 +829,7 @@ VIEWS.konkurenti=()=>{
 };
 
 /* ===================== prikaz: AI ===================== */
-const PBG=[['Svaki dan',['today','weekly','ask']],['Proizvod i dobavljači',['hero_brief','rfq','supplier_score','compliance_fix']],['Shop i operacije',['product_page','legal_pages','cod_flow']],['Marketing',['names','angles','ads_pack','test_review','competitor']],['Odluke',['go_nogo','country_deep']]];
+const PBG=[['Svaki dan',['today','weekly','ask']],['Prilika i strategija',['bih_market','mechanism','combine']],['Proizvod i dobavljači',['hero_brief','rfq','supplier_score','compliance_fix']],['Shop i operacije',['product_page','legal_pages','cod_flow']],['Marketing',['names','angles','ads_pack','test_review','competitor']],['Odluke',['go_nogo','retention_review','country_deep']]];
 function aiOutHtml(id){
   const r=(RUN&&RUN.id===id)?RUN:null,sv=S.ai[id];let text='',meta='',busy=false,err='';
   if(r){text=r.text;busy=r.busy;err=r.err;meta=busy?'Claude piše…':'Završeno'+(r.trunc?' (skraćeno)':'');}
@@ -653,7 +848,7 @@ ACT.aistop=()=>{if(RUN&&RUN.ctrl)RUN.ctrl.abort();};
 ACT.airun=()=>{
   const pb=C.PB.find(p=>p.id===UI.pb);if(!pb)return;const vals={};
   pb.in.forEach(f=>{const e=$('#pi-'+f.k);vals[f.k]=e?e.value.trim():'';});
-  const need=pb.in.find(f=>f.rows&&!vals[f.k]);if(need){toast('Popuni polje: '+need.l);return;}
+  const need=pb.in.find(f=>f.rows&&!f.opt&&!vals[f.k]);if(need){toast('Popuni polje: '+need.l);return;}
   runAI(pb.id,vals);
 };
 VIEWS.ai=()=>{
@@ -675,7 +870,7 @@ AFTER.ai=()=>{if(UI.pb&&UI.auto){UI.auto=false;const pb=C.PB.find(p=>p.id===UI.p
 ACT.exp=()=>{const o={};KEYS.forEach(k=>{if(k!=='ai')o[k]=S[k];});copyText(JSON.stringify(o));};
 ACT.imp=()=>{const t=($('#imp-t')||{}).value||'';try{const j=JSON.parse(t);let n=0;KEYS.forEach(k=>{if(j[k]&&typeof j[k]==='object'&&!Array.isArray(j[k])){S[k]=j[k];save(k);n++;}});toast('Uvezeno dijelova: '+n);render();}catch(e){toast('Ovo nije ispravan JSON.');}};
 VIEWS.izvori=()=>{
-  const unv=['Važeći propis o dodacima prehrani u BiH: novi pravilnik je bio u javnim konsultacijama, pa pisani odgovor Agencije za sigurnost hrane ima prednost nad ovim sažetkom.','Podrška za Stripe i Shopify Payments u BiH nije potvrđena: zato je osnova plaćanje pri dostavi.','Udio plaćanja pouzećem u Srbiji, Italiji, Španiji i Austriji nije potvrđen u istraživanju.','CPM za BiH nije u izvoru, vrijednost je procjena.','Podaci o broju muškaraca po zemljama su procjene. Epidemiološki podaci (erektilne tegobe, neplodnost) nisu uporedivi među zemljama.','Cijene Shopify plana i naknade kurira treba provjeriti kod ponuđača danas.','Radni prijevodi odobrenih tvrdnji nisu službeni. Mjerodavan je tekst Uredbe 432/2012.'];
+  const unv=['Propis o dodacima prehrani u BiH: Prijedlog pravilnika (Agencija za sigurnost hrane) nije usvojen, a važi stariji pravilnik. Pisani odgovor nadležnog entitetskog ministarstva zdravstva ima prednost nad ovim sažetkom.','Podrška za Stripe i Shopify Payments u BiH nije potvrđena: zato je osnova plaćanje pri dostavi.','Udio plaćanja pouzećem u Srbiji, Italiji, Španiji i Austriji nije potvrđen u istraživanju.','CPM za BiH nije u izvoru, vrijednost je procjena.','Podaci o broju muškaraca po zemljama su procjene. Epidemiološki podaci (erektilne tegobe, neplodnost) nisu uporedivi među zemljama.','Cijene Shopify plana i naknade kurira treba provjeriti kod ponuđača danas.','Radni prijevodi odobrenih tvrdnji nisu službeni. Mjerodavan je tekst Uredbe 432/2012.','Potražnja u BiH nije izmjerena. Broj pregleda OLX oglasa je slab signal; pravi dokaz je plaćeni test.','Domaće ponude u tabu Prilike su preuzete s javnih oglasa 6. 12. 2026. Oglasi se mijenjaju, a recenzije i tvrdnje na njima nisu provjerene.','Posjete, rast i broj oglasa konkurenata iz tabele su procjene alata, a ne prihod ni profit. Akvizicija i investicija nisu isto što i mjesečni prihod ili profit (PDF).','Unilever–Grüns: iznos od 767 mil. € i udio od 80% potiču iz sekundarnog sažetka obrasca 6-K; u saopćenju od 9. 4. 2026. uslovi nisu objavljeni.'];
   return `${sec('Izvori i ograničenja')}<div class="list">${C.SRC.map(s=>`<div class="li"><div class="when">↗</div><div class="txt">${isHttps(s[1])?`<a href="${esc(s[1])}" target="_blank" rel="noopener noreferrer">${esc(s[0])}</a>`:esc(s[0])}<div class="sm mut">${esc(s[1])}</div></div><div></div></div>`).join('')}</div>
   ${sec('Šta nije potvrđeno')}<div class="list">${unv.map(x=>`<div class="gate no"><div class="mk">?</div><div>${esc(x)}</div></div>`).join('')}</div>
   ${sec('Sigurnosna kopija','Stanje se čuva u bazi, a ovdje možeš napraviti kopiju kao tekst (bez AI rezultata).')}

@@ -3,7 +3,7 @@ const C={START:'2026-12-06',CEIL:500,KM:1.95583};
 
 C.PH=[
  {id:0,n:'Temelji',d:'Dan 0–3'},{id:1,n:'Dobavljač i usklađenost',d:'Dan 1–10'},{id:2,n:'Shop i kreative',d:'Dan 5–14'},
- {id:3,n:'Plaćeni test',d:'Dan 14–28'},{id:4,n:'Go / No-Go',d:'Dan 28–30'}];
+ {id:3,n:'Plaćeni test',d:'Dan 14–28'},{id:4,n:'Go / No-Go',d:'Dan 28–30'},{id:5,n:'Retention test',d:'Dan 30–75'}];
 
 /* ODLUKE: kind = one | many | text | approve. rec = preporuka (Claude). */
 C.DEC=[
@@ -17,7 +17,7 @@ C.DEC=[
   {id:'it',l:'Italija',d:'Oko 28,7 mil. muškaraca; u studiji 8 zemalja ima najvišu prijavljenu učestalost ED (48,6%). Jaka konkurencija.'},
   {id:'es',l:'Španija',d:'Oko 24 mil. muškaraca; CPM oko $6,65.'},
   {id:'at',l:'Austrija',d:'Malo tržište (oko 4,5 mil. muškaraca), najskuplji oglasi (CPM oko $8,63).'}]},
- {id:'d_model',t:'Model realizacije u BiH',q:'Kako roba stiže do kupca u BiH?',why:'Proizvod mora biti prijavljen za tržište BiH (nacrt novog pravilnika bio je u javnim konsultacijama; starija pravila traže prijavu). Direktna dostava iz EU kupcu zaobilazi prijavu i nosi carinu, PDV i dug rok.',kind:'one',opts:[
+ {id:'d_model',t:'Model realizacije u BiH',q:'Kako roba stiže do kupca u BiH?',why:'Proizvod mora biti dozvoljen za tržište BiH. Prijedlog pravilnika o dodacima ishrani još nije usvojen: prema njemu zahtjev podnosi subjekt registrovan u BiH ministarstvu zdravstva entiteta, a do tada važe starija pravila (provjeri s ministarstvom šta tačno traže). Direktna dostava iz EU kupcu ne uklanja tu obavezu, a nosi carinu, PDV i dug rok.',kind:'one',opts:[
   {id:'local_dropship',l:'Regionalni/lokalni dobavljač s prijavljenim proizvodom + COD kurir',d:'Bez zaliha i bez uvoza: dobavljač pakuje, kurir naplaćuje pouzeće.',rec:1},
   {id:'import_pl',l:'Uvoz serije preko BiH firme (private label)',d:'Bolja marža i vlastiti brend, ali minimalna količina, uvoz (PDV 17%) i prijava proizvoda. Ne stane u 500 €.'},
   {id:'direct_eu',l:'Dobavljač iz EU šalje direktno kupcu u BiH',d:'Rizik: neprijavljen proizvod, carina i PDV, rok 7–14 dana, povrati. Ne preporučujem.'}]},
@@ -31,6 +31,15 @@ C.DEC=[
   {id:'mg_sleep',l:'Magnezij bisglicinat (san, umor)',d:'Odobreno: smanjenje umora i malaksalosti, normalna psihološka funkcija.'},
   {id:'b_complex',l:'B-kompleks (energija)',d:'Odobreno: smanjenje umora i malaksalosti (B6, B12, folat).'},
   {id:'creatine_gummy',l:'Kreatin (gummy)',d:'3 g/dan; format kao diferencijacija.'}]},
+ {id:'d_avatar',t:'Ulazni avatar (Entry Opportunity)',q:'Kroz koju jednu ciljnu grupu ulazimo?',why:'PDF: ne moraš odmah prodavati svima. Biraš veliko tržište, ulaziš kroz jednu specifičnu grupu i kasnije širiš brend. U tabeli konkurenata većina brendova za muškarce cilja dob 40–70 i probleme; grupa 30–55 s fokusom na energiju i rutinu je manje pokrivena (tab Prilike).',kind:'one',opts:[
+  {id:'m35_55',l:'Muškarci 35–55: energija i dnevna rutina',d:'Radno aktivni, često s porodicom; kupuju i žene za partnera. Najviše odobrenih tvrdnji (cink, selen, D3, B6).',rec:1},
+  {id:'m28_40',l:'Muškarci 28–40: planiranje porodice',d:'Zanimljiv angle (normalna plodnost), ali veći reklamni rizik: Meta ograničava oglase o reproduktivnom zdravlju.'},
+  {id:'m50',l:'Muškarci 50+: aktivan život',d:'Angle iz PDF-a (ostati fizički aktivan). Više konkurencije u tabeli i veći rizik da se tekst približi bolestima.'},
+  {id:'f_partner',l:'Žene 30–50 koje kupuju za partnera ili oca',d:'Angle iz PDF-a: porodica i briga. Drugačiji kanali i poruka.'}]},
+ {id:'d_format',t:'Format proizvoda',q:'Kapsula ili gummy za prvi test?',why:'PDF: promijeni format, ne sastojak (Grüns, Create Wellness). U klasteru „Men’s drive & erections“ 5 od 6 brendova koristi kapsule ili softgels, a samo jedan gummy. Gummy je jasna diferencijacija, ali teže drži dozu cinka, selena i D3, skuplji je i osjetljiviji na toplotu u transportu.',kind:'one',opts:[
+  {id:'caps',l:'Kapsule (60 kom)',d:'Najlakše naći dobavljača s CoA i stabilnim dozama; najniža nabavna cijena. Razlika dolazi iz avatara, anglea i mehanizma (transparentnost). Traži ponudu i za gummy.',rec:1},
+  {id:'gummy',l:'Gummy',d:'Format kao diferencijacija. Provjeri dozu, rok trajanja, šećer i minimalnu količinu.'},
+  {id:'sachet',l:'Vrećice (stick) ili šumeće tablete',d:'Rijedak format u tom klasteru; više logističkih komplikacija i viša cijena.'}]},
  {id:'d_range',t:'Asortiman na startu (do 3 SKU)',q:'Šta ulazi u shop na početku?',why:'Budžet do 500 € ne trpi više od 3 SKU: jedan hero i dvije pratnje.',kind:'many',opts:[
   {id:'zn_se_d3',l:'Muška vitalnost (cink + selen + D3 + B6)',rec:1},
   {id:'mg_sleep',l:'Magnezij: san i smirenje',rec:1},
@@ -62,16 +71,19 @@ C.TASKS=[
  {id:'t02',ph:0,o:'claude',d:0,pre:1,x:'Aplikacija + baza 61 konkurenta + blueprint',n:'Gotovo.'},
  {id:'t03',ph:0,o:'claude',d:0,x:'Gmail nacrti: dobavljači, kuriri, Agencija za sigurnost hrane, laboratorija',n:'Nacrti su u tvom Gmailu (Nacrti). Ništa nije poslano.'},
  {id:'t04',ph:0,o:'ti',d:1,x:'Pregledaj tab Odluke: potvrdi ili promijeni preporuke (model, zemlja, hero, asortiman)',tab:'odluke',n:'Svaka kartica ima preporuku i razlog. „Prihvati preporuku“ je jedan klik.'},
- {id:'t05',ph:0,o:'ti',d:3,x:'Status firme: ako nemaš s.p./d.o.o., pokreni registraciju',dep:['d_entity'],n:'Pitaj knjigovođu ili općinu za obrt (trgovina na malo putem interneta): troškovi i rok. Trebaju ti lična karta, adresa i poslovni račun u banci.'},
+ {id:'t05',ph:0,o:'ti',d:3,x:'Status firme: ako nemaš s.p./d.o.o., pokreni registraciju',dep:['d_entity'],n:'Pitaj knjigovođu ili općinu za obrt (trgovina na malo putem interneta): troškovi i rok. Trebaju ti lična karta, adresa i poslovni račun u banci. Prema Prijedlogu pravilnika zahtjev za stavljanje dodatka na tržište može podnijeti samo subjekt registrovan u BiH.'},
  {id:'t06',ph:0,o:'claude',d:2,x:'10 prijedloga imena branda',dep:['d_hero'],pb:'names',n:'Pokreni playbook „Imena branda“.'},
  {id:'t07',ph:0,o:'ti',d:3,x:'Izaberi ime, kupi domen (oko 12 €) i poslovni email',dep:['d_name'],n:'Provjeri slobodan .ba i .com domen kod registrara. Ne kupuj dok nisi siguran u ime.'},
+ {id:'t08',ph:0,o:'ti',d:3,x:'Provjeri domaće tržište: 10 domaćih ponuda (OLX, Instagram, webshopovi, apoteke): cijena, format, tvrdnje',tab:'prilike',pb:'bih_market',n:'Claude je unio 10 oglasa s OLX-a (stranice pročitane 6. 12. 2026.). Ti dodaj ponude s Instagrama, webshopova i apoteka, provjeri cijene i potvrdi poziciju u tabu Prilike.'},
+ {id:'t09',ph:0,o:'zajedno',d:4,x:'Unique Mechanism: odgovori na 3 pitanja i provjeri uz Claudea',tab:'prilike',pb:'mechanism',dep:['d_avatar'],n:'Radni list je u tabu Prilike. Mehanizam mora imati vjerodostojnu logiku i dokument iza sebe.'},
  {id:'t10',ph:1,o:'ti',d:2,x:'Pregledaj i pošalji Gmail nacrte (dodaj adrese primalaca i potpis)',n:'Gmail → Nacrti. Odgovore kopiraj u tab Proizvod → Dobavljači.'},
- {id:'t11',ph:1,o:'ti',d:3,x:'Pošalji upit Agenciji za sigurnost hrane BiH i traži pisani odgovor',n:'Sačuvaj odgovor: to je dokaz da si pitao nadležnog i šta ti je rekao.'},
+ {id:'t11',ph:1,o:'ti',d:3,x:'Pošalji upit Agenciji za sigurnost hrane BiH i ministarstvu zdravstva svog entiteta; traži pisani odgovor',n:'Prema Prijedlogu pravilnika zahtjev za stavljanje na tržište ide ministarstvu zdravstva entiteta (ili Odjeljenju za zdravstvo Brčko distrikta). Sačuvaj odgovor: to je dokaz da si pitao nadležnog i šta ti je rekao.'},
  {id:'t12',ph:1,o:'ti',d:6,x:'Pozovi 2 kurirske službe: cijena, otkupnina (COD), rok isplate, povrat',n:'Pitaj: cijena pošiljke do 1 kg u BiH, naknada za otkupninu, rok isplate novca, cijena povrata, broj pokušaja dostave, integracija sa Shopify ili CSV, SMS obavijest kupcu.'},
  {id:'t13',ph:1,o:'zajedno',d:8,x:'Unesi ponude dobavljača; Claude ih ocjenjuje po scorecardu',tab:'proizvod',pb:'supplier_score'},
  {id:'t14',ph:1,o:'ti',d:8,x:'Zatraži uzorak i certifikat analize (CoA) uz izjavu da nema nedeklarisanih lijekova',n:'Cilj: dokument po seriji (sastav, mikrobiologija, teški metali) + izjava da nema sildenafila, tadalafila, vardenafila i analoga. Bez toga ne idemo dalje.'},
  {id:'t15',ph:1,o:'zajedno',d:9,x:'Odredi cijenu i ponudu (1/2/3 kutije) u tabu Finansije',dep:['d_supplier'],tab:'finansije'},
  {id:'t16',ph:1,o:'claude',d:9,x:'Provjera usklađenosti sastava i deklaracije prije objave',pb:'compliance_fix',tab:'uskladjenost'},
+ {id:'t17',ph:1,o:'zajedno',d:9,x:'Format: kapsula ili gummy. Odluči uz ponude dobavljača (cijena, doza, rok trajanja)',dep:['d_format'],tab:'odluke'},
  {id:'t20',ph:2,o:'claude',d:5,x:'Shopify probna prodavnica (preview): struktura i tema',dep:['d_platform'],n:'Probna prodavnica bez objave; poslije ovog koraka dodajem proizvode kad su cijena i dobavljač potvrđeni.'},
  {id:'t21',ph:2,o:'claude',d:7,x:'Stranica proizvoda + advertorial (uz provjeru tvrdnji)',dep:['d_hero'],pb:'product_page'},
  {id:'t22',ph:2,o:'claude',d:8,x:'10 angleova + 6 skripti za video + 3 statične reklame',pb:'angles'},
@@ -88,17 +100,19 @@ C.TASKS=[
  {id:'t34',ph:3,o:'claude',d:28,x:'Sedmični izvještaj svakog ponedjeljka (automatski)',pb:'weekly'},
  {id:'t40',ph:4,o:'zajedno',d:29,x:'Go/No-Go: pragovi iz taba Finansije (CPA, potvrda, preuzimanje)',pb:'go_nogo',tab:'finansije'},
  {id:'t41',ph:4,o:'claude',d:30,x:'Plan skaliranja ili gašenja (ukupni gubitak do 500 €)'},
- {id:'t42',ph:4,o:'zajedno',d:30,x:'Ako Go: retention (podsjetnik 25. dan), drugi proizvod, druga zemlja',tab:'zemlje'}];
+ {id:'t42',ph:4,o:'zajedno',d:30,x:'Ako Go: pokreni retention test (podsjetnik 25. dan, paket od 3 mjeseca). Drugi proizvod i druga zemlja tek poslije njega',tab:'finansije'},
+ {id:'t43',ph:5,o:'zajedno',d:45,x:'Retention test: koliko kupaca iz prve sedmice testa ponovo naručuje (dan 35–45)',tab:'finansije',n:'Mjeri se tek kad prvi kupci potroše mjesečnu zalihu. Upiši brojke u tab Finansije → Retention i LTV.'},
+ {id:'t44',ph:5,o:'zajedno',d:60,x:'Retention Go/No-Go: skaliraj samo ako ponovna kupovina ≥ 25% i LTV pokriva trošak privlačenja',tab:'finansije',pb:'retention_review'}];
 
 /* BLUEPRINT: [ključ, naslov, uputa, prijedlog Claudea] */
 C.BP=[
  {n:'Proizvod',s:[
-  ['trziste','Tržište i problem','Veliki, hronični problem koji se ponavlja.','Muško zdravlje i vitalnost 35–55 u BiH i regiji: umor, pad energije, stres. Tržište validiramo testom, ne pretpostavkom.'],
+  ['trziste','Tržište i problem','Veliki, hronični problem koji se ponavlja.','Muško zdravlje i vitalnost. U tabeli konkurenata klaster „Men’s drive & erections“ ima 6 brendova, 2,5 mil. posjeta mjesečno i oko 26 hiljada aktivnih oglasa (tab Prilike). BiH je malo tržište (procjena za sve vitamine i minerale oko 30 mil. USD godišnje), pa je test validacija, a širenje ide u region.'],
   ['avatar','Avatar','Uska ulazna grupa: dob, spol, situacija.','Muškarci 35–55, zaposleni, često s porodicom, na mobitelu. Sekundarni avatar: žene koje kupuju za partnera.'],
   ['zelja','Želja kupca','Šta zapravo kupuje.','Osjećati se snažno i prisutno: energija za posao, porodicu i sebe. Ne prodajemo „potenciju“, nego osjećaj vitalnosti.'],
   ['sastojak','Sastojak i dokazi','Poznat sastojak s dokazima.','Cink, selen, vitamin D3, B6 (+ magnezij): sastojci s odobrenim EU tvrdnjama. Bez biljnih „boostera“ i bez ikakvih lijekova.'],
-  ['mehanizam','Unique Mechanism','Zašto djeluje drugačije od onoga što je kupac probao.','Jedna kapsula dnevno u jutarnjoj rutini, transparentan sastav (doze u % NRV), certifikat analize po seriji. Mehanizam je jednostavnost + transparentnost, ne tajna formula.'],
-  ['format','Format','Kapsula, gummy, ulje, kapi…','Start: kapsule (stabilne doze, jeftinije). Gummy u fazi 2 kao diferencijacija.'],
+  ['mehanizam','Unique Mechanism','Zašto djeluje drugačije od onoga što je kupac probao.','Radni list s tri pitanja je u tabu Prilike. Nacrt: jedna doza dnevno u jutarnjoj rutini, transparentan sastav (doze u % NRV), certifikat analize po seriji. Mehanizam je jednostavnost i provjerljivost, ne tajna formula.'],
+  ['format','Format','Kapsula, gummy, ulje, kapi…','Odluka d_format (tab Odluke). Preporuka za test: kapsule, jer je lakše naći dobavljača s CoA i stabilnom dozom. PDF: promijeni format, ne sastojak. U klasteru muškog zdravlja samo 1 od 6 brendova koristi gummy, pa je to najjasnija diferencijacija za fazu 2. Traži ponudu za oba formata.'],
   ['doza','Doza i kvalitet','Stvarna doza, testovi, certifikati.','Doze unutar EFSA gornjih granica (provjeriti aktuelne vrijednosti sa stručnjakom). Svaka serija: CoA, mikrobiologija, teški metali.'],
   ['linija','Linija proizvoda','Hero + dopune.','Start: 1 hero (vitalnost) + 2 pratnje (magnezij, B-kompleks). Zatim paketi od 3 mjeseca.'],
   ['dobavljac','Dobavljač','Proizvođač/distributer.','Regionalni dobavljač s prijavljenim proizvodom i COD dostavom; najmanje 3 ponude; CoA obavezan.']]},
@@ -135,7 +149,7 @@ C.BP=[
   ['unit','Unit economics','Marža po narudžbi.','Vidi tab Finansije: break-even CPA za COD model (potvrda i preuzimanje).'],
   ['ciljevi','Ciljevi metrika','Pragovi uspjeha.','CPA najviše 70% break-eva; potvrda narudžbi najmanje 65%; preuzimanje najmanje 80%.'],
   ['budzet','Budžet','Početni kapital.','Najviše 500 € (oko 978 KM): reklame do 300 €, uzorci, domen i shop do 150 €, rezerva.'],
-  ['regulativa','Regulativa','Registracija, tvrdnje.','Prije prodaje: pisani odgovor Agencije za sigurnost hrane BiH; sastav bez lijekova (CoA); samo odobrene tvrdnje.'],
+  ['regulativa','Regulativa','Registracija, tvrdnje.','Trenutno važi stari pravilnik iz SFRJ; Prijedlog pravilnika o dodacima ishrani nije usvojen. Prema prijedlogu zahtjev za stavljanje na tržište podnosi subjekt registrovan u BiH ministarstvu zdravstva entiteta (ili Odjeljenju za zdravstvo Brčko distrikta), uz specifikaciju, ambalažu, dokaz o hemijskim oblicima vitamina i minerala i potvrdu da je proizvod na tržištu EU. Prije prodaje: pisani odgovor nadležnog organa, sastav bez lijekova (CoA), samo odobrene tvrdnje.'],
   ['gdpr','Privatnost i uslovi','Pravne stranice.','Politika privatnosti, uslovi, povrat za kupovinu na daljinu (provjeriti rok u BiH), podaci kupaca samo za narudžbe.']]}];
 
 /* ZEMLJE: men u milionima (procjena), cpm u USD (Lebesgue 2026), s = bodovi 1–5 (size i ad se računaju ako nisu upisani) */
@@ -157,16 +171,19 @@ C.CTRY=[
 
 /* MARKETING: bank angleova (svi predloženi u okviru odobrenih tvrdnji) */
 C.ANG=[
- {id:'a1',t:'Pad energije poslije 35',av:'Muškarci 35–50, radno aktivni',hook:'Šta muškarci poslije 35 najčešće propuste u dnevnoj rutini?',cl:'B6, B12, folat: smanjenje umora i malaksalosti',r:'nizak'},
- {id:'a2',t:'Jutarnja rutina',av:'Muškarci 30–50',hook:'Jedna kapsula uz doručak. To je cijela rutina.',cl:'Cink: normalna kognitivna funkcija',r:'nizak'},
- {id:'a3',t:'Mikronutrijenti koje muškarci zaboravljaju',av:'Muškarci 30–55',hook:'Cink i selen: dva minerala o kojima se rijetko govori.',cl:'Cink: održavanje normalnog nivoa testosterona u krvi; selen: normalna spermatogeneza',r:'srednji'},
- {id:'a4',t:'Poklon za muža/partnera',av:'Žene 30–50',hook:'Poklon koji govori: brinem o tebi.',cl:'Opšte, bez tvrdnji u naslovu',r:'nizak'},
- {id:'a5',t:'Planiranje porodice (normalna plodnost)',av:'Muškarci 28–40',hook:'Za muškarce koji o zdravlju razmišljaju unaprijed.',cl:'Cink: normalna plodnost i reprodukcija; selen: normalna spermatogeneza',r:'visok (Meta, zdravlje reprodukcije, samo 18+)'},
- {id:'a6',t:'Transparentna formula',av:'Skeptični kupci',hook:'Sve doze na etiketi. Certifikat analize za svaku seriju.',cl:'Bez tvrdnji; dokaz je dokument',r:'nizak'},
- {id:'a7',t:'Rekreacija 35+',av:'Muškarci koji treniraju',hook:'Rekreacija ne prestaje s godinama.',cl:'Magnezij i D: normalna funkcija mišića',r:'nizak'},
- {id:'a8',t:'Kosa i nokti',av:'Muškarci 30–50',hook:'Rutina za kosu počinje iznutra.',cl:'Cink i selen: održavanje normalne kose',r:'srednji'},
- {id:'a9',t:'Zimski imunitet (sezonski, decembar)',av:'Odrasli 30–55',hook:'Zima traži rutinu. Počni s vitaminom D i cinkom.',cl:'D, cink, selen: normalna funkcija imunološkog sistema',r:'nizak'},
- {id:'a10',t:'Kancelarijski umor',av:'Muškarci 30–50, uredski posao',hook:'Poslije 15 sati glava ne radi isto?',cl:'Magnezij i B vitamini: smanjenje umora i malaksalosti',r:'srednji (pitanje o stanju)'}];
+ {id:'a1',w:'Da se probudi i kroz dan radi kao prije, bez umora pred porodicom',t:'Pad energije poslije 35',av:'Muškarci 35–50, radno aktivni',hook:'Šta muškarci poslije 35 najčešće propuste u dnevnoj rutini?',cl:'B6, B12, folat: smanjenje umora i malaksalosti',r:'nizak'},
+ {id:'a2',w:'Jednostavnu naviku koja ne traži razmišljanje',t:'Jutarnja rutina',av:'Muškarci 30–50',hook:'Jedna kapsula uz doručak. To je cijela rutina.',cl:'Cink: normalna kognitivna funkcija',r:'nizak'},
+ {id:'a3',w:'Da ne propusti nešto što drugi muškarci znaju',t:'Mikronutrijenti koje muškarci zaboravljaju',av:'Muškarci 30–55',hook:'Cink i selen: dva minerala o kojima se rijetko govori.',cl:'Cink: održavanje normalnog nivoa testosterona u krvi; selen: normalna spermatogeneza',r:'srednji'},
+ {id:'a4',w:'Da pokaže brigu a da ne otvara osjetljivu temu',t:'Poklon za muža/partnera',av:'Žene 30–50',hook:'Poklon koji govori: brinem o tebi.',cl:'Opšte, bez tvrdnji u naslovu',r:'nizak'},
+ {id:'a5',w:'Da bude spreman kao budući otac i učini sve što je do njega',t:'Planiranje porodice (normalna plodnost)',av:'Muškarci 28–40',hook:'Za muškarce koji o zdravlju razmišljaju unaprijed.',cl:'Cink: normalna plodnost i reprodukcija; selen: normalna spermatogeneza',r:'visok (Meta, zdravlje reprodukcije, samo 18+)'},
+ {id:'a6',w:'Da vjeruje proizvodu poslije razočaranja proizvodima koji obećavaju čuda',t:'Transparentna formula',av:'Skeptični kupci',hook:'Sve doze na etiketi. Certifikat analize za svaku seriju.',cl:'Bez tvrdnji; dokaz je dokument',r:'nizak'},
+ {id:'a7',w:'Da nastavi trenirati i igrati se s djecom',t:'Rekreacija 35+',av:'Muškarci koji treniraju',hook:'Rekreacija ne prestaje s godinama.',cl:'Magnezij i D: normalna funkcija mišića',r:'nizak'},
+ {id:'a8',w:'Da izgleda zdravo i drži korak s godinama',t:'Kosa i nokti',av:'Muškarci 30–50',hook:'Rutina za kosu počinje iznutra.',cl:'Cink i selen: održavanje normalne kose',r:'srednji'},
+ {id:'a9',w:'Da prođe zimu bez bolovanja',t:'Zimski imunitet (sezonski, decembar)',av:'Odrasli 30–55',hook:'Zima traži rutinu. Počni s vitaminom D i cinkom.',cl:'D, cink, selen: normalna funkcija imunološkog sistema',r:'nizak'},
+ {id:'a10',w:'Jasnu glavu i fokus poslije podne',t:'Kancelarijski umor',av:'Muškarci 30–50, uredski posao',hook:'Poslije 15 sati glava ne radi isto?',cl:'Magnezij i B vitamini: smanjenje umora i malaksalosti',r:'srednji (pitanje o stanju)'},
+ {id:'a11',w:'Da se brine o sebi prije nego išta zaškripi',t:'Prevencija: briga prije problema',av:'Muškarci 30–55',hook:'Zdravlje se ne gradi kad zaškripi. Rutina počinje prije.',cl:'Bez tvrdnji u naslovu; dokaz je sastav i certifikat analize',r:'nizak'},
+ {id:'a12',w:'Da pokaže brigu za oca a da ga ne uvrijedi',t:'Za oca: poklon s brigom',av:'Odrasla djeca 30–50 koja kupuju roditelju',hook:'Šta pokloniti ocu koji kaže da mu ništa ne treba?',cl:'Opšte, bez tvrdnji u naslovu; odobrene tvrdnje samo na stranici proizvoda',r:'nizak'},
+ {id:'a13',w:'Da ostane fizički aktivan i samostalan',t:'Aktivan poslije 50',av:'Muškarci 50+',hook:'Šetnja, planina, unuci: rutina za one koji žele nastaviti.',cl:'Vitamin D i magnezij: normalna funkcija mišića',r:'srednji'}];
 
 C.RED=[
  'Nudi „prirodnu Viagru“, „booster testosterona“ ili „garantovano povećanje“.',
@@ -262,7 +279,15 @@ C.PB=[
  {id:'country_deep',n:'Dubinska analiza zemlje',d:'Pravni put, plaćanje, logistika, test.',in:[{k:'zemlja',l:'Zemlja',ph:'npr. Poljska'}],tier:'complex',
   p:v=>`Zadatak: dubinska analiza zemlje „${v.zemlja||'(upiši)'}“ za naš biznis: pravni put za prodavca iz BiH (EU operator, notifikacija, deklaracija), plaćanje (COD ili lokalne metode), logistika i kuriri, očekivani trošak oglasa, regulatorni i reklamni rizici, šta tačno testirati za 300 €. Koristi podatke iz taba Zemlje. Ono što nije potvrđeno označi [PROVJERITI]. Završi preporukom: ulazimo / čekamo / ne ulazimo i zašto.`},
  {id:'hero_brief',n:'Specifikacija hero proizvoda',d:'Okvir za razgovor s dobavljačem i stručnjakom.',in:[],tier:'complex',
-  p:()=>`Zadatak: pripremi okvir specifikacije za hero proizvod (cink + selen + vitamin D3 + B6, kapsule, 60 komada): oblik svakog sastojka (npr. koji oblik cinka), predloženi opseg doza izražen u % NRV i napomena o EFSA gornjim granicama koje treba provjeriti, uslov „izvor“ za svaku tvrdnju, popis upozorenja za etiketu, lista pitanja za dobavljača i za kvalifikovanog nutricionistu. Ne daj konačne doze kao savjet: označi da konačnu specifikaciju potvrđuje stručnjak i dobavljač.`}];
+  p:()=>`Zadatak: pripremi okvir specifikacije za hero proizvod (cink + selen + vitamin D3 + B6, kapsule, 60 komada): oblik svakog sastojka (npr. koji oblik cinka), predloženi opseg doza izražen u % NRV i napomena o EFSA gornjim granicama koje treba provjeriti, uslov „izvor“ za svaku tvrdnju, popis upozorenja za etiketu, lista pitanja za dobavljača i za kvalifikovanog nutricionistu. Ne daj konačne doze kao savjet: označi da konačnu specifikaciju potvrđuje stručnjak i dobavljač.`},
+ {id:'bih_market',n:'Provjera domaćeg tržišta',d:'Potražnja, konkurencija i cijene u BiH (PDF: provjeri posebno).',in:[{k:'ponude',l:'Dodatne domaće ponude (opcionalno)',ph:'Zalijepi oglase ili cijene koje si našao',rows:5,opt:1}],tier:'complex',
+  p:v=>`Zadatak: provjera domaćeg tržišta BiH za naš hero, u tri dijela. 1) KONKURENCIJA: iz tabele ponuda ispod i zalijepljenog teksta izvuci ko prodaje, u kojem formatu, po kojoj cijeni (1, 2 i 3 pakovanja), s kakvim tvrdnjama i kako isporučuje (pouzeće, rok). 2) PRAZNINE: šta niko ne nudi (format, avatar, transparentnost, paketi, podsjetnik za dopunu). 3) POZICIJA: preporučena cijena za 1, 2 i 3 pakovanja u KM u odnosu na domaću ponudu, uz obrazloženje; rizik da usklađena poruka (bez obećanja o potenciji) konvertuje slabije od konkurenata koji obećavaju više, i kako to ublažiti. Ne izmišljaj cijene: šta nije u podacima, označi [PROVJERITI].\n\nPONUDE IZ APLIKACIJE:\n${bmText()}\n\nZALIJEPLJENO:\n\"\"\"${v.ponude||'(ništa)'}\"\"\"`},
+ {id:'mechanism',n:'Unique Mechanism: provjera',d:'Tri pitanja iz PDF-a i test vjerodostojnosti.',in:[],tier:'complex',
+  p:()=>`Zadatak: ocijeni Unique Mechanism našeg proizvoda. Definicija: razlog zbog kojeg kupac vjeruje da će proizvod djelovati drugačije ili bolje od onoga što je ranije koristio; iza imena mora postojati vjerodostojna logika. Odgovori vlasnika:\n${umText()}\n\nZa svako od tri pitanja: ocjena 1–5, šta je vjerodostojno, čemu kupac neće povjerovati i jača verzija napisana samo uz odobrene tvrdnje (doslovno). Zatim: 3 prijedloga imena mehanizma (bez medicinskih i seksualnih asocijacija), jedna rečenica koju kupac može ponoviti prijatelju i jedan dokaz koji možemo pokazati (dokument, doza, certifikat). Budi strog: ako je mehanizam samo marketinško ime, reci to.`},
+ {id:'combine',n:'Kombinator koncepata',d:'Format iz jednog brenda + problem iz drugog + avatar (PDF).',in:[{k:'format',l:'Format (odakle)',ph:'npr. Gummies (Suprememale)'},{k:'problem',l:'Problem ili želja (odakle)',ph:'npr. San, stres i energija (Cata-Kor)'},{k:'avatar',l:'Avatar',ph:'npr. muškarci 35–45 u BiH'}],tier:'complex',
+  p:v=>`Zadatak: napravi 3 koncepta spajanjem dva postojeća: format = ${v.format||'(upiši)'}, problem ili želja = ${v.problem||'(upiši)'}, avatar = ${v.avatar||'(upiši)'}. Za svaki koncept: ideja u jednoj rečenici, šta kupac zapravo želi, stvarna osnova (koja odobrena tvrdnja ili dokument), po čemu se razlikuje od konkurenata iz tabele (navedi brendove), razlog za ponovnu kupovinu, izvodljivost u BiH (dobavljač, pouzeće, cijena) i regulatorni rizik (nizak, srednji, visok). Primjer iz PDF-a: format body buttera brenda Penrose + problem brenda Kakiyu (tjelesni miris kod starijih) = luksuzni body butter protiv tjelesnog mirisa. Na kraju rangiraj koncepte i preporuči jedan. Koristi samo odobrene tvrdnje.`},
+ {id:'retention_review',n:'Retention analiza',d:'Da li kupci ostaju: LTV, razlozi, šta popraviti.',in:[],tier:'complex',
+  p:()=>`Zadatak: analiziraj retention iz stanja (Finansije: izmjerena i modelirana ponovna kupovina, LTV). Odgovori: 1) da li je uzorak dovoljan (najmanje 20 kupaca u kohorti); 2) izmjereni i modelirani postotak ponovne kupovine i šta znači za LTV i dozvoljeni trošak privlačenja; 3) tri najvjerovatnija razloga zašto kupci odustaju ili ostaju kod dodatka koji se ne osjeti odmah; 4) tri poteza za sljedećih 30 dana (podsjetnik dan 25, paket od 3 mjeseca, poziv poslije 2 sedmice) s mjerljivim ciljem; 5) preporuka: skaliraj, popravi retention ili zaustavi. Ako nema podataka, reci to i predloži kako ih prikupiti.`}];
 
 C.CHK={
  bih:[
@@ -294,6 +319,14 @@ C.CHK={
   'Prvi test: nezavisna laboratorijska analiza uzorka prije prve prodaje (nacrt upita je u Gmailu).']};
 
 C.SRC=[
+ ['FSA BiH: Prijedlog Pravilnika o dodacima ishrani (tekst prijedloga, nije usvojen)','https://fsa.gov.ba/wp-content/uploads/2026/09/Prednacrt-Pravilnika-o-dodacima-prehrani.pdf'],
+ ['Statista: tržište vitamina i minerala u BiH (procjena)','https://statista.com/outlook/hmo/otc-pharmaceuticals/vitamins-minerals/bosnia-and-herzegovina'],
+ ['OLX.ba: primjer domaće ponude s pouzećem (biljne kapsule za muškarce)','https://olx.ba/artikal/79445274'],
+ ['OLX.ba: primjer domaće ponude (TREC vitamini i minerali)','https://olx.ba/artikal/61323577'],
+ ['Unilever: najava preuzimanja Grüns (9. 4. 2026., uslovi nisu objavljeni)','https://www.unilever.com/news/press-and-media/press-releases/2026/unilever-to-acquire-us-greens-supplement-company-gruns/'],
+ ['Stock Titan: sažetak Unilever 6-K (80% za 767 mil. €, 1. 6. 2026.; sekundarni izvor)','https://www.stocktitan.net/sec-filings/UL/6-k-unilever-plc-current-report-foreign-issuer-a046912a3ff0.html'],
+ ['NutraIngredients: Create Wellness, serija B od 20 mil. $ (30. 3. 2026.)','https://www.nutraingredients.com/Article/2026/03/30/create-raises-20m-in-series-b-to-expand-creatine-access-and-innovation'],
+ ['Shopify: države u kojima radi Shopify Payments (provjeri BiH)','https://help.shopify.com/en/manual/payments/shopify-payments/supported-countries'],
  ['EU registar tvrdnji: Uredba 432/2012 (tekst)','https://www.legislation.gov.uk/eur/2012/432/data.html'],
  ['EUR-Lex: Uredba 432/2012, konsolidovana verzija 2025-08-20','https://eur-lex.europa.eu/eli/reg/2012/432/2025-08-20/eng/pdf'],
  ['Agencija za sigurnost hrane BiH: javne konsultacije o prednacrtu pravilnika o dodacima prehrani','https://fsa.gov.ba/bs/javne-konsultacije-o-prednacrtu-pravilnika-o-dodacima-prehrani/'],
@@ -309,8 +342,20 @@ C.SRC=[
  ['E-trgovina u BiH: COD 46,4% (2024), kartice 43,1%','https://ecommercenews.eu/card-payments-getting-more-popular-in-bosnia-and-herzegovina/'],
  ['Plaćanje u Poljskoj: stariji izvor, 48% online kupaca gotovina','https://www.mind.eu.com/retail/en/article/48-of-online-shoppers-still-pay-in-cash-in-poland'],
  ['Načini plaćanja u Evropi (Worldpay/Payments CMI)','https://paymentscmi.com/insights/most-common-europe-payment-methods/'],
- ['CPM po zemljama (Lebesgue, 2026)','https://lebesgue.io/facebook-ads/facebook-cpm-by-country'],
- ['Shopify Payments: podržane zemlje','https://help.shopify.com/en/manual/payments/shopify-payments/supported-countries']];
+ ['CPM po zemljama (Lebesgue, 2026)','https://lebesgue.io/facebook-ads/facebook-cpm-by-country']];
+
+/* Domaće ponude: javni oglasi na OLX.ba, stranice pročitane 6. 12. 2026. (p1/p2/p3 = cijena za 1/2/3 pakovanja u KM, pv = broj pregleda oglasa). Oglasi se mijenjaju i mogu biti nepouzdani. */
+C.BM0=[
+ {n:'Erek-X (biljne kapsule za muškarce)',u:'https://olx.ba/artikal/79445274',f:'kapsule',p1:55,p2:85,p3:100,cl:'prirodna podrška muškim performansama; biljna formula (L-citrulin, maca, ginkgo, cordyceps); recenzije su navedene na samom oglasu',d:'pouzeće, besplatna dostava, 2 radna dana ako je na stanju',st:'ima',pv:117,v:'da'},
+ {n:'Pro Drops (biljne kapi za muško zdravlje)',u:'https://olx.ba/artikal/79445327',f:'kapi',p1:55,p2:85,p3:100,cl:'podrška muškom urinarnom sistemu; biljni ekstrakti (sadrže alkohol); recenzije su navedene na samom oglasu',d:'pouzeće, besplatna dostava, 2 radna dana ako je na stanju',st:'ima',pv:93,v:'da'},
+ {n:'Vigrovital BluePowr',u:'https://olx.ba/artikal/71277889',f:'kapsule',p1:90,cl:'obećava jače i dugotrajnije erekcije i potenciju, „bez recepta“',d:'nije provjereno',st:'ima',pv:883,v:'da'},
+ {n:'Men’s Power (maca, L-karnitin, cink)',u:'https://olx.ba/artikal/65628795',f:'nije navedeno',p1:70.48,cl:'poboljšava seksualni potencijal i libido; podržava erektilnu funkciju i plodnost',d:'nije provjereno',st:'ima',pv:451,v:'da'},
+ {n:'Potencija Shop (veleprodaja: gel, šumeće, kapsule)',u:'https://olx.ba/artikal/75397231',f:'gel, šumeće, kapsule',p1:18,cl:'proizvodi za potenciju; 10 KM po kutiji pri 15 i više kutija',d:'plaćanje isključivo pri preuzimanju, 24 h (X-Express)',st:'ima',pv:1573,v:'da'},
+ {n:'Tongkat Ali 200:1 + Tribulus, 120 kapsula',u:'https://olx.ba/artikal/64495405',f:'kapsule',p1:52,cl:'biljni ekstrakt „za energiju“, tradicionalna upotreba',d:'Mostar: besplatna dostava; ostalo nije provjereno',st:'nema',pv:1226,v:'da'},
+ {n:'Optimum Nutrition Opti-Men (Elit Nutrition)',u:'https://olx.ba/artikal/64242587',f:'kapsule (multivitamin)',p1:55,cl:'multivitamin za aktivne muškarce, 75+ sastojaka',d:'dostava 7 KM, besplatna iznad 100 KM, Sarajevo besplatno',st:'nema',pv:259,v:'da'},
+ {n:'TREC 100% Vitamins & Minerals (SuppleMAN)',u:'https://olx.ba/artikal/61323577',f:'kapsule (dnevna i noćna)',p1:25,cl:'multivitamin i multimineral za sportiste; poslovnice u 5 gradova',d:'dostava 7 KM, besplatna iznad 100 KM, 24 h',st:'nema',pv:454,v:'da'},
+ {n:'Cink 90 kapsula (privatni prodavac)',u:'https://olx.ba/artikal/72017268',f:'kapsule',p1:23,cl:'opće tvrdnje o cinku: imunitet, koža, kosa, reproduktivni organi',d:'Sarajevo: preuzimanje po dogovoru',st:'ima',pv:185,v:'da'},
+ {n:'GymBeam ZMB6 (cink, magnezij, B6), 60 kapsula',u:'https://olx.ba/artikal/61348692',f:'kapsule',p1:19,cl:'tvrdi da povećava razinu testosterona i poboljšava san',d:'nije provjereno',st:'nema',pv:407,v:'da'}];
 
 /* Dodatni playbooki: dnevni prioriteti i slobodno pitanje */
 C.PB.unshift({id:'today',n:'Šta danas?',d:'Prioriteti za danas iz stanja sistema.',in:[],
