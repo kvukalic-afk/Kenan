@@ -2,25 +2,87 @@
 <html lang="bs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MRR Menadžer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="i-logo" viewBox="0 0 32 32"><g transform="rotate(-40 16 16)"><rect x="3" y="9.5" width="26" height="13" rx="6.5" fill="var(--surface)" stroke="currentColor" stroke-width="2"/><path d="M16 9.5H9.5a6.5 6.5 0 0 0 0 13H16z" fill="currentColor"/></g></symbol>
+<symbol id="i-dash" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="9" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.8"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.8"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.8"/></symbol>
+<symbol id="i-plan" viewBox="0 0 24 24"><path d="M10 6.5h10.5M10 12h10.5M10 17.5h10.5"/><path d="M3.5 6.3l1.3 1.3 2.4-2.7M3.5 11.8l1.3 1.3 2.4-2.7M3.5 17.3l1.3 1.3 2.4-2.7"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4.5h11.2l-2 3.8 2 3.7H5"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></symbol>
+<symbol id="i-pill" viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><rect x="2.8" y="8" width="18.4" height="8" rx="4"/><path d="M12 8v8"/></g></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></symbol>
+<symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h2.5l7 4V5l-7 4H5a1 1 0 0 0-1 1z"/><path d="M18.5 9.3a3.6 3.6 0 0 1 0 5.4"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.6"/><path d="M8.5 7.5h7"/><path d="M8.6 12h.01M12 12h.01M15.4 12h.01M8.6 16h.01M12 16h.01M15.4 16h.01" stroke-width="2.4"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 2.8v5.6c0 4.6-3.1 8.1-7.5 9.6-4.4-1.5-7.5-5-7.5-9.6V5.8z"/><path d="M8.7 12.2l2.2 2.2 4.4-4.6"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 20c.4-3.4 2.9-5.5 6-5.5s5.6 2.1 6 5.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M17.5 14.6c2.2.2 3.6 1.9 3.9 4.4"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 3.2v3M17 4.7h3"/><path d="M18 15.5v4M16 17.5h4"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 4.5 4.5v13c3.5 0 6 .5 7.5 2 1.5-1.5 4-2 7.5-2v-13c-3.5 0-6 .5-7.5 2z"/><path d="M12 6.5v13"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.3"/><path d="M15.5 8.5V6.3A2.3 2.3 0 0 0 13.2 4H6.3A2.3 2.3 0 0 0 4 6.3v6.9a2.3 2.3 0 0 0 2.3 2.3h2.2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.8l4.4 4.4L19.2 7.4"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.3-1.5"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M7 17L17 7M8.5 7H17v8.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9 15.5H3z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".7" fill="currentColor"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="7.9" r=".7" fill="currentColor"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+</defs>
+</svg>
 <a class="skip" href="#main">Preskoči na sadržaj</a>
-<header class="hdr">
-  <div class="hdr-in">
-    <div class="brand"><span class="logo">MRR</span>Menadžer<small>muška vitalnost · BiH · pouzeće (COD) · test do 500 €</small></div>
-    <div class="day" id="day" aria-live="polite"></div>
-    <div class="tools"><button class="sync" id="sync" type="button" data-a="resync" aria-live="polite">učitavam</button><button class="ibtn" type="button" data-a="theme" aria-label="Promijeni svijetlu i tamnu temu">Tema</button></div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="#danas" aria-label="MRR Menadžer, početna stranica"><svg class="mk" aria-hidden="true"><use href="#i-logo"/></svg><span><b>MRR Menadžer</b><small>muška vitalnost · BiH · pouzeće</small></span></a>
+    <nav id="nav" aria-label="Glavni meni"></nav>
+    <div class="side-foot">Radni alat, a ne pravni, medicinski ni porezni savjet. Brojke u kalkulatoru su pretpostavke dok ih ne zamijene podaci iz testa.</div>
+  </aside>
+  <div class="col">
+    <header class="top">
+      <a class="brand-m" href="#danas" aria-label="MRR Menadžer, početna stranica"><svg class="mk" aria-hidden="true"><use href="#i-logo"/></svg></a>
+      <div class="vitals" id="vitals" aria-label="Životni znaci"></div>
+      <div class="tools">
+        <button class="sbtn" type="button" data-a="pal" aria-label="Traži i skoči (Ctrl K)"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Traži ili skoči</span><kbd>Ctrl K</kbd></button>
+        <button class="ibtn" type="button" data-a="ctxcopy" title="Kopiraj stanje za Claudea" aria-label="Kopiraj stanje za Claudea"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+        <button class="sync" id="sync" type="button" data-a="resync" aria-live="polite">učitavam</button>
+        <button class="ibtn" type="button" data-a="theme" title="Svijetla ili tamna tema" aria-label="Promijeni svijetlu i tamnu temu"><svg class="ic ic-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ic ic-moon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><p class="mut">Učitavam aplikaciju…</p></main>
+    <footer>Ovo je radni alat, a ne pravni, medicinski ni porezni savjet. Prije prodaje provjeri pravila s nadležnim institucijama i stručnjacima.</footer>
   </div>
-  <nav id="nav" aria-label="Glavni meni"></nav>
-</header>
-<main id="main" tabindex="-1"><p class="mut">Učitavam aplikaciju…</p></main>
-<footer>Ovo je radni alat, a ne pravni, medicinski ni porezni savjet. Prije prodaje provjeri pravila s nadležnim institucijama i stručnjacima. Brojke u kalkulatoru su pretpostavke dok ih ne zamijene stvarni podaci iz testa.</footer>
+</div>
+<nav class="bnav" id="bnav" aria-label="Brza navigacija"></nav>
+<div class="ovl" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Svi odjeljci">
+    <div class="sheet-h"><b>Svi odjeljci</b><button class="ibtn" type="button" data-a="sheetx" aria-label="Zatvori"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div id="sheetnav"></div>
+    <div class="sheet-act"><button class="btn sm" type="button" data-a="pal"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Traži</button><button class="btn sm" type="button" data-a="ctxcopy" aria-label="Kopiraj stanje za Claudea"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Stanje za Claudea</button><button class="btn sm ghost" type="button" data-a="theme"><svg class="ic ic-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ic ic-moon" aria-hidden="true"><use href="#i-moon"/></svg>Tema</button></div>
+  </div>
+</div>
+<div class="ovl" id="pal" hidden>
+  <div class="palbox" role="dialog" aria-modal="true" aria-label="Traži i skoči">
+    <div class="palin"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" placeholder="Odjeljak, odluka, zadatak ili playbook…" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd>Esc</kbd></div>
+    <div id="pal-list" role="listbox" aria-label="Rezultati"></div>
+    <div class="palft"><span><kbd>↑</kbd><kbd>↓</kbd> biraj</span><span><kbd>Enter</kbd> otvori</span><span><kbd>Esc</kbd> zatvori</span></div>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
 <script src="claims.js"></script>
