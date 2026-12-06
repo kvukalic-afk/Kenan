@@ -74,18 +74,18 @@ function typing(){const a=document.activeElement;return !!(a&&a.closest&&a.close
 function scheduleRender(){if(typing()){pendingRender=true;return;}if(!scheduleRender.t)scheduleRender.t=requestAnimationFrame(()=>{scheduleRender.t=0;render();});}
 document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{if(!typing()&&pendingRender){pendingRender=false;render();}},450);});
 
-const TABS=[['danas','Danas'],['odluke','Odluke'],['plan','Plan'],['prilike','Prilike'],['proizvod','Proizvod'],['shop','Shop'],['marketing','Marketing'],['finansije','Finansije'],['uskladjenost','Usklađenost'],['zemlje','Zemlje'],['konkurenti','Konkurenti'],['ai','Menadžer AI'],['izvori','Izvori']];
+const TABS=[['danas','Danas'],['hitno','Hitno'],['odluke','Odluke'],['plan','Plan'],['prilike','Prilike'],['proizvod','Proizvod'],['shop','Shop'],['marketing','Marketing'],['finansije','Finansije'],['uskladjenost','Usklađenost'],['zemlje','Zemlje'],['konkurenti','Konkurenti'],['ai','Menadžer AI'],['izvori','Izvori']];
 function curTab(){const h=(location.hash||'').replace(/^#/,'');return TABS.some(t=>t[0]===h)?h:'danas';}
 function go(t){RT=t;try{if(location.hash!=='#'+t)location.hash=t;}catch(e){}render(true);}
 window.addEventListener('hashchange',()=>{const t=curTab();if(t!==TAB){RT=t;render(true);}});
 
 function bars(){$$('[data-w]').forEach(e=>{e.style.width=e.dataset.w+'%';});}
-const NAVG=[['Upravljanje',['danas','odluke','plan']],['Posao',['prilike','proizvod','shop','marketing']],['Brojke i pravila',['finansije','uskladjenost']],['Tržište',['zemlje','konkurenti']],['Alati',['ai','izvori']]];
-const TI={danas:'dash',odluke:'flag',plan:'plan',prilike:'target',proizvod:'pill',shop:'bag',marketing:'mega',finansije:'calc',uskladjenost:'shield',zemlje:'globe',konkurenti:'users',ai:'spark',izvori:'book'};
+const NAVG=[['Upravljanje',['danas','hitno','odluke','plan']],['Posao',['prilike','proizvod','shop','marketing']],['Brojke i pravila',['finansije','uskladjenost']],['Tržište',['zemlje','konkurenti']],['Alati',['ai','izvori']]];
+const TI={danas:'dash',hitno:'alert',odluke:'flag',plan:'plan',prilike:'target',proizvod:'pill',shop:'bag',marketing:'mega',finansije:'calc',uskladjenost:'shield',zemlje:'globe',konkurenti:'users',ai:'spark',izvori:'book'};
 const TL={};TABS.forEach(t=>{TL[t[0]]=t[1];});
 const ic=(n,c)=>`<svg class="ic${c?' '+c:''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const openDecs=()=>C.DEC.filter(d=>!decided(d.id));
-function navBadge(k){let n=0,c='',w='';if(k==='odluke'){n=openDecs().length;w=' otvorenih';}else if(k==='plan'){n=allTasks().filter(isLate).length;c=' late';w=' kasni';}return n?`<span class="nb${c}">${n}<span class="sr">${w}</span></span>`:'';}
+function navBadge(k){let n=0,c='',w='';if(k==='odluke'){n=openDecs().length;w=' otvorenih';}else if(k==='plan'){n=allTasks().filter(isLate).length;c=' late';w=' kasni';}else if(k==='hitno'){n=incOpen().length;c=' late';w=' u toku';}return n?`<span class="nb${c}">${n}<span class="sr">${w}</span></span>`:'';}
 function navLinks(){return NAVG.map(g=>`<div class="ng"><div class="ngt">${esc(g[0])}</div>${g[1].map(k=>`<a class="nl${k===RT?' on':''}" href="#${k}"${k===RT?' aria-current="page"':''}>${ic(TI[k])}<span>${esc(TL[k])}</span>${navBadge(k)}</a>`).join('')}</div>`).join('');}
 function navDraw(){
   const h=navLinks();
@@ -147,6 +147,9 @@ function palIndex(){
   C.DEC.forEach(d=>o.push({g:'Odluke',t:d.t,s:decided(d.id)?'odlučeno: '+dlabel(d.id):'otvoreno',i:'flag',h:d.t+' '+d.q,run:()=>{UI.dfilt='all';gotoId('odluke','dec-'+d.id);}}));
   allTasks().forEach(t=>o.push({g:'Zadaci',t:t.x,s:(tst(t)==='done'?'gotovo':fdate(dueOf(t)))+' · '+({ti:'Ti',claude:'Claude'}[t.o]||'Zajedno'),i:'plan',h:t.x+' '+(t.n||''),run:()=>{UI.filt='all';gotoId('plan','task-'+t.id);}}));
   C.PB.forEach(p=>o.push({g:'Claude playbooki',t:p.n,s:p.d,i:'spark',h:p.n+' '+p.d,run:()=>{UI.pb=p.id;UI.auto=false;go('ai');}}));
+  (C.HZ||[]).forEach(h=>o.push({g:'Hitno',t:h.t,s:h.sy,i:'alert',h:h.t+' '+h.sy+' '+(h.kw||'')+' hitno problem kriza',run:()=>{UI.hzOpen=h.k;gotoId('hitno','hz-'+h.k);}}));
+  (C.TPL||[]).forEach(t=>o.push({g:'Šabloni poruka',t:t.t,s:t.w,i:'copy',h:t.t+' '+t.w+' sablon poruka tekst',run:()=>gotoId('hitno','tpl-'+t.id)}));
+  o.push({g:'Radnje',t:'Unesi današnje brojke',s:'Dnevni unos: reklame, narudžbe, potvrde, isporuke, kurir',i:'plus',h:'dnevni unos brojke narudzbe potrosnja reklame kurir uplata',run:()=>{UI.day=ymd(new Date());UI.dayOpen=true;gotoId('danas','day-card');}});
   o.push({g:'Radnje',t:'Kopiraj stanje za Claudea',s:'Cijelo stanje sistema kao tekst za razgovor',i:'copy',h:'kopiraj stanje claude kontekst',run:()=>ACT.ctxcopy()});
   o.push({g:'Radnje',t:'Promijeni svijetlu i tamnu temu',s:'',i:'sun',h:'tema tamna svijetla izgled',run:()=>ACT.theme()});
   return o;
@@ -256,7 +259,7 @@ const FIN0={price:59,cogs:14,ship:7,codfee:1.5,ret:7,conf:70,del:80,cpm:5,ctr:1.
 const fv=k=>num(S.fin[k],FIN0[k]);
 const ads=()=>(S.tests.rows||[]).reduce((a,r)=>a+num(r&&r.spend),0);
 const fixed=()=>(S.fin.costs||[]).reduce((a,r)=>a+num(r&&r.a),0);
-const spentAll=()=>ads()+fixed();
+const spentAll=()=>adSpend()+fixed();
 const capKM=()=>C.CEIL*C.KM;
 function calc(o){
   const f={};Object.keys(FIN0).forEach(k=>{f[k]=(o&&o[k]!==undefined)?o[k]:fv(k);});
@@ -283,6 +286,76 @@ function proj(){
     buyers=newC+rep*b.del;
   }
   return out;
+}
+
+/* ===================== domen: dnevni unos, operativa, upozorenja ===================== */
+/* Dnevni unos živi u S.tests.days['GGGG-MM-DD']; tabela oglasa (Marketing) ostaje za verdikt po oglasu. Za limit se uzima veći zbir. */
+const DK=[['sp','Reklame (KM)','decimal'],['od','Nove narudžbe','numeric'],['cf','Potvrđene','numeric'],['cx','Otkazane','numeric'],['sh','Poslane kuriru','numeric'],['dl','Isporučene','numeric'],['rf','Odbijene','numeric'],['cash','Uplata kurira (KM)','decimal']];
+const ymdAdd=(n,from)=>{const d=from?new Date(from+'T00:00:00'):today0();d.setDate(d.getDate()+n);return ymd(d);};
+const dOf=k=>new Date(k+'T00:00:00');
+const dayHas=d=>!!d&&typeof d==='object'&&(DK.some(k=>num(d[k[0]])>0)||!!String(d.nt||'').trim());
+function daysList(){const o=S.tests.days||{};return Object.keys(o).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&dayHas(o[k])).sort();}
+function dayTot(upTo){const o=S.tests.days||{},t={};DK.forEach(k=>{t[k[0]]=0;});daysList().forEach(k=>{if(upTo&&k>upTo)return;DK.forEach(f=>{t[f[0]]+=num(o[k][f[0]]);});});return t;}
+const adSpend=()=>Math.max(ads(),dayTot().sp);
+/* srpsko-hrvatska množina: 1 narudžba, 2 narudžbe, 5 narudžbi */
+function plf(n){const a=Math.abs(n)%10,b=Math.abs(n)%100;return a===1&&b!==11?0:(a>=2&&a<=4&&(b<12||b>14))?1:2;}
+const pl=(n,one,few,many)=>n+' '+[one,few,many][plf(n)];
+function ops(){
+  const t=dayTot(),m=testMetrics(),b=calc();
+  const od=Math.max(t.od,m.od),cf=Math.max(t.cf,m.cf),dl=Math.max(t.dl,m.dl),sp=adSpend(),res=dl+t.rf;
+  return {t:t,b:b,od:od,cf:cf,dl:dl,rf:t.rf,sp:sp,res:res,n:daysList().length,
+    pend:Math.max(0,od-cf-t.cx),ship:Math.max(0,cf-t.sh),trans:Math.max(0,t.sh-dl-t.rf),
+    confR:(cf+t.cx)>0?cf/(cf+t.cx)*100:NaN,delR:res>0?dl/res*100:NaN,refR:res>0?t.rf/res*100:NaN,
+    cpa:od>0?sp/od:NaN,owed:Math.max(0,dl*b.f.price-t.cash),result:dl*b.contrib-t.rf*b.loss-sp-fixed()};
+}
+/* test uživo: ima unosa, ima potrošnje ili je kapija otvorena */
+const isLive=()=>daysList().length>0||ads()>0||gates().every(g=>g.ok);
+
+/* Hitno: otvoreni problemi prate korake iz C.HZ */
+const HZ=k=>(C.HZ||[]).find(h=>h.k===k)||null;
+const incAll=()=>(Array.isArray(S.chk.inc)?S.chk.inc:[]).filter(x=>x&&x.k);
+const incOpen=()=>incAll().filter(x=>!x.done);
+const hzSteps=h=>(h.now||[]).concat(h.day||[]);
+function incProg(x){const h=HZ(x.k);if(!h)return [0,0];const n=hzSteps(h).length;let d=0;for(let i=0;i<n;i++)if(x.st&&x.st[i])d++;return [d,n];}
+const brandName=()=>decided('d_name')?String(dv('d_name')).trim():'';
+function tplText(id){const t=(C.TPL||[]).find(x=>x.id===id);if(!t)return '';const b=brandName();return b?t.x.replace(/\[Brend\]/g,b):t.x;}
+const hzBtn=(k,l,cls)=>`<a class="btn ${cls||'sm'}" href="#hitno" data-a="hz" data-k="${esc(k)}">${esc(l||'Šta da radim')}</a>`;
+const tplBtn=(id,l)=>`<a class="btn ghost sm" href="#hitno" data-a="tplgo" data-id="${esc(id)}">${esc(l)}</a>`;
+const HEALTH_RX=/nuspojav|alergij|osip|bolnic|ljekar|lijecnik|doktor|mucnin|povrac|vrtoglav|otezano disa/;
+
+/* Upozorenja: računaju se iz stanja; nestaju kad se uzrok riješi. lv: bad, warn, info */
+function alerts(){
+  const L=[],o=ops(),b=o.b,cap=capKM(),sp=spentAll(),p=cap?sp/cap:0,G=gates(),gok=G.every(g=>g.ok);
+  const add=(lv,k,t,s,act)=>L.push({lv:lv,k:k,t:t,s:s,act:act||''});
+  const DD=S.tests.days||{},Ld=daysList(),from=ymdAdd(-14),hd=Ld.filter(k=>k>=from&&HEALTH_RX.test(nrm(DD[k].nt))).pop();
+  if(hd&&!incAll().some(x=>x.k==='health'&&x.at>=dOf(hd).getTime()))add('bad','health','Bilješka od '+fdate(dOf(hd))+' spominje zdravstveni problem kupca','Ako je kupac prijavio reakciju, slijedi korake odmah.',hzBtn('health'));
+  incOpen().forEach(x=>{const h=HZ(x.k);if(!h)return;const pr=incProg(x);add(h.sev==='r'?'bad':'warn','inc-'+x.id,'U toku: '+h.t,'Urađeno '+pr[0]+' od '+pr[1]+' koraka · otvoreno '+ftime(x.at)+'.',hzBtn(x.k,'Nastavi')+A('incdone','Riješeno','ghost sm',{id:x.id}));});
+  if(p>=1)add('bad','limit','Limit gubitka je dostignut','Potrošeno '+km(sp)+' od '+km(cap)+'. Pauziraj sve oglase danas.',hzBtn('limit')+pbBtn('go_nogo','Go / No-Go','ghost sm'));
+  else if(p>=0.9)add('bad','limit','Blizu limita: ostalo '+km(cap-sp),'Potrošeno '+pc(p*100)+' limita. Ugasi sve oglase koji nisu ispod break-evena.',hzBtn('limit'));
+  else if(p>=0.75)add('warn','limit','Potrošeno '+pc(p*100)+' limita','Ostalo je '+km(cap-sp)+'. Pripremi Go / No-Go odluku na vrijeme.',hzBtn('limit'));
+  if(o.sp>0&&!gok){const g=G.find(x=>!x.ok);add('bad','gate','Oglasi troše, a kapija nije otvorena','Nedostaje: '+g.t+'. Pauziraj oglase dok se ovo ne riješi.',lnk(g.tab,'Riješi','sm'));}
+  if(o.od>=5&&isFinite(o.cpa)&&o.cpa>b.be)add('bad','cpa','CPA '+km(o.cpa,1)+' je iznad break-evena '+km(b.be,1),'Svaka nova narudžba sada gubi novac. Ugasi oglase koje pravila označe i ne povećavaj budžet.',lnk('marketing','Oglasi','sm')+hzBtn('cpa','Šta da radim','ghost sm'));
+  else if(o.od===0&&b.be>0&&o.sp>=1.5*b.be)add('bad','cpa','Potrošeno '+km(o.sp)+' bez ijedne narudžbe','Prvo provjeri prima li shop narudžbe, pa oglase.',hzBtn('shop','Provjeri shop')+hzBtn('cpa','Oglasi','ghost sm'));
+  else if(o.od>0&&o.od<5&&isFinite(o.cpa)&&o.cpa>b.be)add('warn','cpa','CPA '+km(o.cpa,1)+' je iznad break-evena','Još je malo narudžbi za zaključak. Prati oglase po pravilima.',lnk('marketing','Oglasi','sm'));
+  const vk=(S.tests.rows||[]).filter(r=>r).map(r=>verdict(r,b)[0]),nK=vk.filter(v=>v==='UGASI').length,nS=vk.filter(v=>v==='SKALIRAJ').length;
+  if(nK)add('warn','kill',pl(nK,'oglas','oglasa','oglasa')+' treba ugasiti','Tako kažu pravila određena prije testa.',lnk('marketing','Otvori Marketing','sm'));
+  if(o.pend>0)add('warn','pend',pl(o.pend,'narudžba čeka','narudžbe čekaju','narudžbi čeka')+' potvrdu','Pozovi u roku 2 sata; ako se kupac ne javi, pošalji Viber poruku. Nepotvrđene narudžbe se najčešće odbiju.',tplBtn('call','Skripta poziva')+A('dayjump','Upiši potvrde','ghost sm'));
+  if(o.ship>0)add('info','ship',pl(o.ship,'potvrđena narudžba čeka','potvrđene narudžbe čekaju','potvrđenih narudžbi čeka')+' slanje','Predaj ih kuriru danas.',A('dayjump','Upiši poslane','ghost sm'));
+  const expRef=Math.max(0,100-b.f.del);
+  if(o.res>=5&&o.refR>expRef+10)add('bad','refuse','Odbijeno '+pc(o.refR)+' pošiljki','Kalkulator pretpostavlja '+pc(expRef)+'. Ne šalji ništa bez potvrde.',hzBtn('refuse'));
+  else if(o.res>=5&&o.refR>expRef)add('warn','refuse','Odbijeno '+pc(o.refR)+' pošiljki','Malo iznad pretpostavke od '+pc(expRef)+'. Provjeri potvrde i podsjetnik dan prije dostave.',hzBtn('refuse'));
+  const old=dayTot(ymdAdd(-10)),due=old.dl*b.f.price-o.t.cash;
+  if(old.dl>0&&due>1)add('warn','cash','Kurir duguje oko '+km(due)+' duže od 10 dana','Uporedi izvještaj kurira s uplatama i traži datum isplate pisano.',hzBtn('cash')+tplBtn('courier','Šablon za kurira'));
+  const last=Ld[Ld.length-1],yd=ymdAdd(-1);
+  if(Ld.length&&last<yd)add('warn','entry','Nedostaje dnevni unos','Posljednji unos je od '+fdate(dOf(last))+'. Bez brojki upozorenja ne vide problem na vrijeme.',A('dayjump','Unesi brojke','sm',{d:ymdAdd(1,last)}));
+  else if(!Ld.length&&gok&&ads()===0)add('info','entry','Kapija je otvorena','Kad uključiš oglase, svako veče upiši dnevne brojke (2 minute). Iz njih se računaju upozorenja.',A('dayjump','Otvori unos','ghost sm'));
+  const late=allTasks().filter(isLate);
+  if(late.length){const t0=late.slice().sort((a,c)=>a.d-c.d)[0];add(late.length>=3?'bad':'warn','late',pl(late.length,'zadatak kasni','zadatka kasne','zadataka kasni'),'Najstariji: '+t0.x+' (rok '+fdate(dueOf(t0))+').',A('lateGo','Pokaži','sm'));}
+  const blk=openDecs().map(d=>({d:d,n:allTasks().filter(t=>tst(t)!=='done'&&(t.dep||[]).includes(d.id)).length})).sort((a,c)=>c.n-a.n)[0];
+  if(blk&&blk.n>=3)add('warn','block','Odluka „'+blk.d.t+'“ blokira '+pl(blk.n,'zadatak','zadatka','zadataka'),'Kad je doneseš, ti zadaci se otključavaju.',`<a class="btn sm" href="#odluke" data-a="goto" data-tab="odluke" data-id="dec-${blk.d.id}">Odluči</a>`);
+  if(nS)add('info','scale',pl(nS,'oglas ispunjava','oglasa ispunjavaju','oglasa ispunjava')+' uslov za skaliranje','Povećavaj budžet postepeno, do 20% dnevno, i prati CPA.',lnk('marketing','Otvori Marketing','ghost sm'));
+  const R={bad:0,warn:1,info:2};
+  return L.map((x,i)=>[x,i]).sort((a,c)=>R[a[0].lv]-R[c[0].lv]||a[1]-c[1]).map(x=>x[0]);
 }
 
 /* ===================== domen: provjera tvrdnji ===================== */
@@ -409,7 +482,15 @@ function ctx(){
   const nxt=T.filter(t=>tst(t)!=='done'&&!isLate(t)).sort((a,c)=>a.d-c.d).slice(0,5);if(nxt.length)L.push('SLJEDEĆE: '+nxt.map(t=>`[${t.o}] ${t.x} (rok ${fdate(dueOf(t))})`).join('; '));
   L.push(`FINANSIJE (KM): cijena ${b.f.price}, nabavna ${b.f.cogs}, dostava ${b.f.ship}, naknada pouzeća ${b.f.codfee}, povrat ${b.f.ret}; potvrda ${b.f.conf}%, preuzimanje ${b.f.del}%; CPM ${b.f.cpm}, CTR ${b.f.ctr}%, CVR ${b.f.cvr}%.`);
   L.push(`IZRAČUN: doprinos po isporučenoj narudžbi ${fmt(b.contrib,2)} KM; break-even CPA ${fmt(b.be,2)} KM; ciljni CPA ${fmt(b.target,2)} KM; modelirani CPA ${fmt(b.cpa,2)} KM.`);
-  L.push(`NOVAC: potrošeno ${fmt(spentAll(),0)} KM od limita ${fmt(capKM(),0)} KM (reklame ${fmt(ads(),0)}, ostalo ${fmt(fixed(),0)}).`);
+  L.push(`NOVAC: potrošeno ${fmt(spentAll(),0)} KM od limita ${fmt(capKM(),0)} KM (reklame ${fmt(adSpend(),0)}, ostalo ${fmt(fixed(),0)}).`);
+  const O=ops();
+  if(O.n||O.od){
+    L.push(`OPERATIVA (od starta): reklame ${fmt(O.sp,0)} KM, narudžbe ${O.od}, potvrđene ${O.cf}, otkazane ${O.t.cx}, poslane ${O.t.sh}, isporučene ${O.dl}, odbijene ${O.rf}; čeka potvrdu ${O.pend}, za slanje ${O.ship}, u dostavi ${O.trans}; CPA ${fmt(O.cpa,1)} KM; preuzimanje ${fmt(O.delR,0)}%; kurir uplatio ${fmt(O.t.cash,0)} KM, kod kurira oko ${fmt(O.owed,0)} KM; procjena rezultata ${fmt(O.result,0)} KM.`);
+    const DD=S.tests.days||{},l7=daysList().slice(-7);
+    if(l7.length)L.push('DNEVNI UNOS (zadnjih 7 dana): '+l7.map(k=>{const x=DD[k];return `${k}: reklame ${num(x.sp)}, narudžbe ${num(x.od)}, potvrđene ${num(x.cf)}, otkazane ${num(x.cx)}, poslane ${num(x.sh)}, isporučene ${num(x.dl)}, odbijene ${num(x.rf)}, uplata ${num(x.cash)}${String(x.nt||'').trim()?' ('+String(x.nt).trim().slice(0,120)+')':''}`;}).join('; '));
+  }
+  const io=incOpen();if(io.length)L.push('OTVORENI PROBLEMI: '+io.map(x=>{const h=HZ(x.k)||{t:x.k};const pr=incProg(x);return `${h.t} (od ${ftime(x.at)}, urađeno ${pr[0]} od ${pr[1]} koraka)`;}).join('; '));
+  const alx=alerts().filter(a=>a.lv!=='info'&&!/^inc-/.test(a.k));if(alx.length)L.push('UPOZORENJA: '+alx.map(a=>a.t).join('; '));
   const bs=bmStats(),rm=retMetrics();
   L.push(`PRILIKA (PDF): avatar ${decided('d_avatar')?dlabel('d_avatar'):'NIJE ODLUČEN'}; format ${decided('d_format')?dlabel('d_format'):'NIJE ODLUČEN'}; Unique Mechanism ${umDone()?'odgovoren':'NIJE ODGOVOREN'}; domaće ponude ${bs.n} (medijan cijene 1 pakovanja ${isFinite(bs.med1)?fmt(bs.med1,0)+' KM':'?'}, ${bs.flag} s tvrdnjama koje mi ne smijemo koristiti); potvrda domaćeg tržišta ${S.opp.bmok?'da':'ne'}.`);
   L.push(`RETENTION: model ${fmt(fv('reorder'),0)}% ponovne kupovine, izmjereno ${rm.ok?fmt(rm.rate,0)+'% (kohorta '+rm.n+')':'još nema kohorte od 20'}; LTV 6 mj. po zaprimljenoj prvoj narudžbi ${fmt(ltv(b,retRate()/100,6),1)} KM.`);
@@ -501,6 +582,8 @@ function taskRow(t,o){
 }
 ACT.ttoggle=el=>{const id=el.dataset.id,t=allTasks().find(x=>x.id===id);if(!t)return;const n=tst(t)==='done'?'todo':'done';setp('tasks.st.'+id,n);toast(n==='done'?'Gotovo: '+t.x.slice(0,64):'Vraćeno u plan.');render();const f=$('[data-a="ttoggle"][data-id="'+id+'"]');if(f)f.focus({preventScroll:true});};
 function nextStep(){
+  const al=alerts(),top=al.find(a=>a.lv==='bad'&&a.k!=='late')||al.find(a=>a.k==='pend');
+  if(top)return {k:top.lv==='bad'?'bad':'warn',i:'alert',lab:'Sljedeći korak · '+(top.lv==='bad'?'hitno':'danas'),t:top.t,s:top.s,cta:top.act,key:top.k};
   const T=allTasks();
   const mine=T.filter(t=>t.o!=='claude'&&tst(t)!=='done'&&!waiting(t).length).sort((a,b)=>a.d-b.d);
   const late=mine.filter(isLate),decs=openDecs();
@@ -510,46 +593,168 @@ function nextStep(){
   if(mine.length){const t=mine[0];return {k:'task',i:'plan',lab:'Sljedeći korak',t:t.x,s:'Rok '+fdate(dueOf(t))+'.'+(t.n?' '+t.n:''),cta:tcta(t)};}
   return {k:'done',i:'check',lab:'Sljedeći korak',t:'Na tebi nema otvorenih stavki',s:'Claude može dalje: „Šta danas?“ iz stanja sistema odredi prioritete.',cta:pbBtn('today','Šta danas?','pri')};
 }
+/* ---------- Danas: dnevni pregled, upozorenja, rutina, dnevni unos ---------- */
+const WDS=['ned','pon','uto','sri','čet','pet','sub'];
+function dayName(k,short){const d=dOf(k),t=ymd(new Date()),y=ymdAdd(-1);const dd=d.getDate()+'. '+(d.getMonth()+1)+'.';if(k===t)return short?'Danas':'Danas, '+dd;if(k===y)return short?'Jučer':'Jučer, '+dd;return WDS[d.getDay()]+', '+dd;}
+function dtiles(){
+  const o=ops(),b=o.b,cap=capKM(),sp=spentAll(),p=cap?sp/cap:0,G=gates(),gok=G.filter(g=>g.ok).length,decs=openDecs(),T=allTasks(),t0=today0();
+  const mine=T.filter(t=>t.o!=='claude'&&tst(t)!=='done'&&!waiting(t).length),due=mine.filter(t=>dueOf(t)<=t0).length,late=mine.filter(isLate).length;
+  const nxt=mine.filter(t=>dueOf(t)>t0).sort((a,c)=>a.d-c.d)[0],blockN=T.filter(t=>tst(t)!=='done'&&waiting(t).length).length;
+  const tl=(c,l,v,d,href,x)=>`<a class="dt${c?' '+c:''}" href="${href}"${x||''}><span class="dt-l">${c==='bad'||c==='warn'?ic('alert'):c==='ok'?ic('check'):''}<span>${esc(l)}</span>${c==='bad'?'<span class="sr">, problem</span>':c==='warn'?'<span class="sr">, pažnja</span>':''}</span><b class="dt-v tn">${esc(v)}</b><span class="dt-d">${esc(d)}</span></a>`;
+  const goD=id=>` data-a="goto" data-tab="danas" data-id="${id}"`;
+  const money=tl(p>=0.9?'bad':p>=0.75?'warn':'','Potrošeno',km(sp),'od '+km(cap)+' · ostalo '+km(Math.max(0,cap-sp)),'#finansije');
+  const work=tl(late?'bad':'','Na tebi danas',String(due),late?late+' kasni':due?'rok je danas':nxt?'sljedeći rok '+fdate(dueOf(nxt)):'nema otvorenih zadataka','#plan');
+  if(!isLive())return [work,
+    tl(decs.length?'warn':'ok','Odluke',String(decs.length),decs.length?(blockN?'blokiraju '+pl(blockN,'zadatak','zadatka','zadataka'):'otvorene'):'sve su donesene','#odluke'),
+    tl(gok===G.length?'ok':'','Kapija za novac',gok+'/'+G.length,gok===G.length?'otvorena: smiješ trošiti':'zatvorena: ne troši na oglase','#danas',goD('g-card')),
+    money].join('');
+  const td=(S.tests.days||{})[ymd(new Date())]||{};
+  const cc=!isFinite(o.cpa)?'':o.cpa>b.be?(o.od>=5?'bad':'warn'):(o.cpa<=b.target&&o.od>=3?'ok':'');
+  return [money,
+    tl(o.pend?'warn':'','Narudžbe',String(o.od),'danas '+num(td.od)+' · čeka potvrdu '+o.pend,'#danas',goD('day-card')),
+    tl(cc,'CPA',isFinite(o.cpa)?km(o.cpa,1):'—','break-even '+km(b.be,1)+' · cilj '+km(b.target,1),'#marketing'),
+    tl(o.result>0?'ok':'','Rezultat',km(o.result),'procjena · isporučeno '+o.dl+' · odbijeno '+o.rf,'#finansije'),
+    tl('','Kod kurira',km(o.owed),'u dostavi '+o.trans+' · za slanje '+o.ship,'#danas',goD('day-card')),
+    work].join('');
+}
+const alRow=a=>`<div class="al ${a.lv}"><span class="al-i">${ic(a.lv==='info'?'info':'alert')}</span><div class="al-b"><b><span class="sr">${a.lv==='bad'?'Hitno: ':a.lv==='warn'?'Pažnja: ':'Informacija: '}</span>${esc(a.t)}</b><span>${esc(a.s)}</span></div>${a.act?`<div class="al-a">${a.act}</div>`:''}</div>`;
+function rutState(){const r=S.chk.rut||{};return r.d===ymd(new Date())&&r.x&&typeof r.x==='object'?r.x:{};}
+const rutItems=()=>[].concat.apply([],(isLive()?C.RUT.live:C.RUT.prep).map(g=>g[1]));
+function rutCard(){
+  const st=rutState(),G=isLive()?C.RUT.live:C.RUT.prep,all=rutItems(),dn=all.filter(x=>st[x[0]]).length;
+  return `<section class="card o2" id="rut-card" aria-labelledby="ru-t"><div class="ch"><h2 id="ru-t">Dnevna rutina</h2><span class="sm mut" id="rut-n"><b class="tn">${dn}/${all.length}</b></span></div><p class="sub">${isLive()?'Test uživo: isti redoslijed svaki dan.':'Priprema: mali koraci svaki dan.'} Kvačice se poništavaju svaki dan.</p>
+   ${G.map(g=>`<div class="rg"><div class="rgt">${esc(g[0])}</div>${g[1].map(x=>`<label class="rut"><input type="checkbox" data-a="rut" data-id="${x[0]}"${st[x[0]]?' checked':''}><span>${esc(x[1])}</span></label>`).join('')}</div>`).join('')}</section>`;
+}
+ACT.rut=el=>{const x=Object.assign({},rutState());if(el.checked)x[el.dataset.id]=1;else delete x[el.dataset.id];setp('chk.rut',{d:ymd(new Date()),x:x});const all=rutItems(),n=$('#rut-n');if(n)n.innerHTML='<b class="tn">'+all.filter(y=>x[y[0]]).length+'/'+all.length+'</b>';};
+const minDay=()=>{const a=ymdAdd(-60);return a<C.START?a:C.START;};
+function dayOut(k){
+  const x=(S.tests.days||{})[k]||{},od=num(x.od),cf=num(x.cf),cx=num(x.cx),dl=num(x.dl),rf=num(x.rf),sp=num(x.sp),O=ops(),bits=[];
+  if(od>0&&sp>0)bits.push('CPA dana '+km(sp/od,1));
+  if(cf+cx>0)bits.push('potvrđeno '+pc(cf/(cf+cx)*100));
+  if(dl+rf>0)bits.push('preuzeto '+pc(dl/(dl+rf)*100));
+  const pp=(c,n,l)=>`<div class="pp${c&&n?' '+c:''}"><b class="tn">${n}</b><span>${esc(l)}</span></div>`;
+  return `${bits.length?`<p class="sm"><b>Ovaj dan:</b> ${esc(bits.join(' · '))}</p>`:''}
+   <div class="pipe" role="group" aria-label="Narudžbe od starta">${pp('warn',O.pend,'čeka potvrdu')}${pp('',O.ship,'za slanje')}${pp('',O.trans,'u dostavi')}${pp('ok',O.dl,'isporučeno')}${pp('bad',O.rf,'odbijeno')}</div>
+   <p class="sm mut">Od starta: ${pl(O.od,'narudžba','narudžbe','narudžbi')}, potvrda ${isFinite(O.confR)?pc(O.confR):'—'}, preuzimanje ${isFinite(O.delR)?pc(O.delR):'—'} (kalkulator pretpostavlja ${pc(O.b.f.conf)} i ${pc(O.b.f.del)}). Kurir je uplatio ${km(O.t.cash)}.</p>`;
+}
+function dayHist(cur){
+  const L=daysList().slice().reverse(),DD=S.tests.days||{};if(!L.length)return '';
+  const rows=L.slice(0,UI.dayAll?400:10).map(k=>{const x=DD[k],od=num(x.od),sp=num(x.sp);return `<tr${k===cur?' class="on"':''}><td><button type="button" class="dlnk" data-a="dayset" data-d="${k}" aria-label="Uredi: ${esc(dayName(k))}">${esc(dayName(k,1))}</button></td><td class="num">${fmt(sp,0)}</td><td class="num">${od}</td><td class="num">${num(x.cf)}</td><td class="num">${num(x.sh)}</td><td class="num">${num(x.dl)}</td><td class="num">${num(x.rf)}</td><td class="num">${fmt(num(x.cash),0)}</td><td class="num">${od>0&&sp>0?fmt(sp/od,1):'—'}</td></tr>`;}).join('');
+  return `<details class="dh"${UI.dayHist?' open':''}><summary>Prethodni dani (${L.length})</summary><div class="tw"><table class="dtab"><thead><tr><th>Dan</th><th class="num">Reklame KM</th><th class="num">Narudžbe</th><th class="num">Potvrđene</th><th class="num">Poslane</th><th class="num">Isporučene</th><th class="num">Odbijene</th><th class="num">Uplata KM</th><th class="num">CPA</th></tr></thead><tbody>${rows}</tbody></table></div>${L.length>10&&!UI.dayAll?A('dayall','Pokaži sve dane','ghost sm'):''}</details>`;
+}
+function dayCard(){
+  const k=UI.day||ymd(new Date()),x=(S.tests.days||{})[k]||{},isT=k===ymd(new Date());
+  if(!isLive()&&!UI.dayOpen)return `<section class="card o3" id="day-card" aria-labelledby="dy-t"><div class="ch"><h2 id="dy-t">Dnevni unos</h2></div><p class="sub">Počinje kad uključiš oglase. Svako veče 2 minute: potrošnja, narudžbe, potvrde, isporuke i uplate kurira. Iz toga se računaju pregled i upozorenja.</p><div class="btns">${A('dayopen','Otvori unos','ghost sm')}</div></section>`;
+  const f=DK.map(d=>`<div class="df"><label for="dy-${d[0]}">${esc(d[1])}</label><input id="dy-${d[0]}" data-f="tests.days.${k}.${d[0]}" data-n inputmode="${d[2]}" data-live="day" value="${esc(x[d[0]]===undefined?'':x[d[0]])}" autocomplete="off"></div>`).join('');
+  return `<section class="card o3" id="day-card" aria-labelledby="dy-t">
+   <div class="ch"><h2 id="dy-t">Dnevni unos</h2><div class="dsw" role="group" aria-label="Dan za unos"><button type="button" class="ibtn" data-a="dayprev" aria-label="Prethodni dan"${k<=minDay()?' disabled':''}>${ic('back')}</button><b>${esc(dayName(k))}</b><button type="button" class="ibtn" data-a="daynext" aria-label="Sljedeći dan"${isT?' disabled':''}>${ic('arrow')}</button></div></div>
+   <p class="sub">Uveče, 2 minute: Ads Manager, Shopify i kurir. Prazno polje znači nula.</p>
+   <div class="dform">${f}<div class="df w"><label for="dy-nt">Bilješka dana</label><input id="dy-nt" data-f="tests.days.${k}.nt" data-live="day" value="${esc(x.nt||'')}" placeholder="Šta se desilo: odbijen oglas, kurir kasni, komentar kupca…" autocomplete="off"></div></div>
+   <p class="sm mut dkey"><b>Potvrđene:</b> kupac je potvrdio pozivom ili Viberom. <b>Isporučene:</b> preuzeo je i platio kuriru. <b>Odbijene:</b> nije preuzeo ili je paket vraćen. <b>Uplata kurira:</b> novac koji je stigao na račun.</p>
+   <div id="dy-out">${dayOut(k)}</div>${dayHist(k)}</section>`;
+}
+LIVE.day=()=>{const o=$('#dy-out');if(o)o.innerHTML=dayOut(UI.day||ymd(new Date()));const t=$('#dts');if(t){t.innerHTML=dtiles();t.className='dts'+(isLive()?' live':'');}vitalsDraw();pendingRender=true;};
+const refocus=sel=>{const f=$(sel);if(f&&!f.disabled)f.focus({preventScroll:true});};
+ACT.dayopen=()=>{UI.dayOpen=true;render();refocus('#dy-sp');};
+ACT.dayprev=()=>{UI.day=ymdAdd(-1,UI.day||ymd(new Date()));render();refocus('[data-a="dayprev"]');};
+ACT.daynext=()=>{const n=ymdAdd(1,UI.day||ymd(new Date())),t=ymd(new Date());UI.day=n>t?t:n;render();refocus(UI.day===t?'[data-a="dayprev"]':'[data-a="daynext"]');};
+ACT.dayjump=(el,e)=>{if(e&&e.preventDefault)e.preventDefault();UI.day=(el.dataset&&el.dataset.d)||ymd(new Date());UI.dayOpen=true;gotoId('danas','day-card');};
+ACT.dayset=el=>{UI.day=el.dataset.d;UI.dayHist=true;gotoId('danas','day-card');};
+ACT.dayall=()=>{UI.dayAll=true;UI.dayHist=true;render();};
+ACT.lateGo=()=>{UI.filt='late';go('plan');};
+
 VIEWS.danas=()=>{
   const dn=dayNo(),T=allTasks(),done=T.filter(t=>tst(t)==='done').length,pct=T.length?done/T.length*100:0;
   const mine=T.filter(t=>t.o!=='claude'&&tst(t)!=='done'&&!waiting(t).length).sort((a,b)=>a.d-b.d).slice(0,6);
   const waitN=T.filter(t=>t.o!=='claude'&&tst(t)!=='done'&&waiting(t).length).length;
-  const decs=openDecs();
+  const decs=openDecs(),live=isLive();
   const cl=T.filter(t=>t.o!=='ti'&&t.pb&&tst(t)!=='done'&&!waiting(t).length).sort((a,b)=>a.d-b.d).slice(0,5);
   const G=gates(),gok=G.filter(g=>g.ok).length,sp=spentAll(),cap=capKM(),b=calc(),nx=nextStep(),PM=phaseMap(),cur=PM.findIndex(p=>!p.ok);
+  const al=alerts().filter(a=>a.k!==nx.key&&!(nx.k==='late'&&a.k==='late'));
   const phases=C.PH.map(p=>{const ts=T.filter(t=>t.ph===p.id);const d=ts.filter(t=>tst(t)==='done').length;const q=ts.length?d/ts.length*100:0;return `<div class="pbar"><div class="n">${esc(p.n)}<div class="sm mut">${esc(p.d)}</div></div>${bar(q)}<div class="p">${d}/${ts.length}</div></div>`;}).join('');
   const auto=S.chk.ad||{};
   const aut=[['gmail','Gmail nacrti (dobavljač, kuriri, Agencija)','Napravljeno: nacrti čekaju u tvom Gmailu. Ništa nije poslano.'],['weekly','Sedmični pregled, ponedjeljkom ujutro','Podešeno: svakog ponedjeljka čita ovo stanje i priprema plan.'],['shop','Shopify probna prodavnica','Napravljeno: prazan predložak, bez objave i bez plaćanja.']].map(a=>`<div class="gate ${auto[a[0]]?'ok':'no'}"><div class="mk">${auto[a[0]]?ic('check'):ic('circle')}</div><div><b>${esc(a[1])}</b><div class="sm mut">${esc(auto[a[0]]||'Još nije urađeno.')}</div></div></div>`).join('');
   const gateRows=G.map(g=>`<div class="gate ${g.ok?'ok':'no'}"><div class="mk">${g.ok?ic('check'):ic('lock')}</div><div class="gt">${esc(g.t)}</div>${g.ok?'':lnk(g.tab,'Riješi')}</div>`).join('');
   const sub=longDate(new Date())+' · '+(dn<1?'start za '+(1-dn)+(1-dn===1?' dan':' dana'):'dan '+dn+(dn<=30?' od 30':', retention test do dana 75'))+' · faza: '+phaseName();
-  return `${page('Danas',sub,`<button type="button" class="btn ghost sm" data-a="ctxcopy">${ic('copy')}Kopiraj stanje za Claudea</button>`)}
+  const nBad=al.filter(a=>a.lv==='bad').length;
+  return `${page('Danas',sub,`<a class="btn sm hzb" href="#hitno">${ic('alert')}Hitno</a><button type="button" class="btn ghost sm" data-a="ctxcopy">${ic('copy')}Kopiraj stanje za Claudea</button>`)}
+  <section class="dts${live?' live':''}" id="dts" aria-label="Dnevni pregled">${dtiles()}</section>
   <section class="next ${nx.k}" aria-labelledby="nx-t"><div class="nx-i">${ic(nx.i)}</div><div class="nx-b"><div class="eyebrow">${esc(nx.lab)}</div><h2 id="nx-t">${esc(nx.t)}</h2><p>${esc(nx.s)}</p></div><div class="nx-a">${nx.cta}</div></section>
-  <div class="note"><b>Pravilo igre.</b> Plaćeni test traje 30 dana, a retention test do dana 75. Maksimalni gubitak je ${km(cap)} (500 €). Novac se troši tek kad su svi uslovi kapije ispunjeni. Claude priprema, ti odlučuješ i odobravaš.</div>
-  ${sec('Gdje smo u strategiji','Pet faza iz PDF-a: veliko tržište, ulazna prilika, privlačenje, zadržavanje, skaliranje.')}
-  <div class="strip">${PM.map((p,i)=>`<a class="stp${p.ok?' ok':''}${i===cur?' cur':''}" href="#${p.tab}"><span class="sn">${p.ok?ic('check'):esc(p.n.slice(0,2))}</span><b>${esc(p.n.slice(3))}</b><span class="ev">${esc(p.ev)}</span><span class="st">${p.ok?'gotovo':i===cur?'sada':'čeka'}</span></a>`).join('')}</div>
   <div class="dgrid mt">
   <div class="dl">
-   <section class="card o1" aria-labelledby="r-t"><div class="ch"><h2 id="r-t">Tvoj red</h2><a class="more" href="#plan">Cijeli plan →</a></div><p class="sub">Ono što samo ti možeš uraditi, po roku.</p>
-    <div class="list">${mine.length?mine.map(t=>taskRow(t,{clamp:1})).join(''):`<div class="empty">${ic('check')}Sve što je na tebi je urađeno.</div>`}</div>${waitN?`<p class="sm mut mt">${waitN} zadataka čeka tvoje odluke.</p>`:''}</section>
-   <section class="card o2" aria-labelledby="d-t"><div class="ch"><h2 id="d-t">Čeka tvoju odluku</h2><a class="more" href="#odluke">Sve odluke →</a></div><p class="sub">${decs.length} otvorenih odluka</p>
+   <section class="card o1" id="al-card" aria-labelledby="al-t"><div class="ch"><h2 id="al-t">Upozorenja${al.length?` <span class="chip ${nBad?'r':'w'}">${al.length}</span>`:''}</h2><a class="more" href="#hitno">Hitno →</a></div>
+    <div class="list" id="alerts">${al.length?al.map(alRow).join(''):`<div class="empty ok">${ic('check')}<span>${live?'Nema upozorenja. Brojke su u granicama.':'Nema upozorenja. Kad krenu oglasi, ovdje se javlja sve što traži reakciju: limit, CPA, potvrde, odbijene pošiljke i kurir.'}</span></div>`}</div></section>
+   ${dayCard()}
+   <section class="card o4" aria-labelledby="r-t"><div class="ch"><h2 id="r-t">Tvoj red</h2><a class="more" href="#plan">Cijeli plan →</a></div><p class="sub">Ono što samo ti možeš uraditi, po roku.</p>
+    <div class="list">${mine.length?mine.map(t=>taskRow(t,{clamp:1})).join(''):`<div class="empty">${ic('check')}Sve što je na tebi je urađeno.</div>`}</div>${waitN?`<p class="sm mut mt">${pl(waitN,'zadatak čeka','zadatka čekaju','zadataka čeka')} tvoje odluke.</p>`:''}</section>
+   <section class="card o6" aria-labelledby="d-t"><div class="ch"><h2 id="d-t">Čeka tvoju odluku</h2><a class="more" href="#odluke">Sve odluke →</a></div><p class="sub">${pl(decs.length,'otvorena odluka','otvorene odluke','otvorenih odluka')}</p>
     <div class="list">${decs.length?decs.slice(0,6).map(d=>`<a class="drow" href="#odluke" data-a="goto" data-tab="odluke" data-id="dec-${d.id}"><span class="dk">${d.kind==='approve'?'Odobri':'Odluči'}</span><span class="dx"><b>${esc(d.t)}</b><small>${esc(d.q)}</small></span>${ic('chev')}</a>`).join(''):`<div class="empty">${ic('check')}Sve odluke su donesene.</div>`}</div></section>
-   <section class="card o5" aria-labelledby="c-t"><div class="ch"><h2 id="c-t">Claude može odmah</h2><a class="more" href="#ai">Svi playbooki →</a></div><p class="sub">Zadaci koje Claude radi iz stanja sistema. Jedan klik pokreće playbook.</p>
+   <section class="card o8" aria-labelledby="c-t"><div class="ch"><h2 id="c-t">Claude može odmah</h2><a class="more" href="#ai">Svi playbooki →</a></div><p class="sub">Zadaci koje Claude radi iz stanja sistema. Jedan klik pokreće playbook.</p>
     <div class="list">${cl.length?cl.map(t=>taskRow(t,{clamp:1})).join(''):`<div class="empty">${ic('check')}Nema zadataka za Claudea koji ne čekaju tvoju odluku.</div>`}</div>
     <div class="btns">${pbBtn('today','Šta danas? (Claude odredi prioritete)','pri')}${pbBtn('weekly','Sedmični izvještaj','ghost')}</div></section>
   </div>
   <div class="dr">
-   <section class="card o3" aria-labelledby="g-t"><div class="ch"><h2 id="g-t">Kapija za novac</h2></div>
+   ${rutCard()}
+   <section class="card o5" id="g-card" aria-labelledby="g-t"><div class="ch"><h2 id="g-t">Kapija za novac</h2></div>
     <div class="gwrap">${ring(G)}<div><b class="gs">${gok===G.length?'Kapija je otvorena':'Kapija je zatvorena'}</b><p class="sm mut">${gok} od ${G.length} uslova ispunjeno. Dok nije svih ${G.length}, ne troši novac na reklame.</p></div></div>
     <div class="list">${gateRows}</div></section>
-   <section class="card o4 money" aria-labelledby="m-t"><div class="ch"><h2 id="m-t">Novac</h2><a class="more" href="#finansije">Finansije →</a></div>
+   <section class="card o7 money" aria-labelledby="m-t"><div class="ch"><h2 id="m-t">Novac</h2><a class="more" href="#finansije">Finansije →</a></div>
     <div class="mn"><b>${km(sp)}</b><span>potrošeno do sada od ${km(cap)}</span></div>${bar(cap?sp/cap*100:0,sp/cap>0.8?'bad':'')}
     <div class="m3"><div><span>preostalo do limita</span><b>${km(cap-sp)}</b></div><div><span>break-even CPA</span><b>${fmt(b.be,1)} KM</b></div><div class="${b.cpa>b.be?'bad':''}"><span>modelirani CPA</span><b>${isFinite(b.cpa)?fmt(b.cpa,1)+' KM':'—'}</b></div></div>
-    <p class="sm mut mt">Limit ${km(cap)} ≈ 500 €. Model pokazuje koliko oglasi smiju koštati po narudžbi, a stvarne brojke dolaze iz testa.</p></section>
-   <section class="card o6" aria-labelledby="a-t"><div class="ch"><h2 id="a-t">Šta je automatizirano</h2></div><p class="sub">Dozvole koje si dao i šta je urađeno po njima.</p>${aut}
+    <p class="sm mut mt">Plaćeni test traje 30 dana, a retention test do dana 75. Limit ${km(cap)} ≈ 500 € je maksimalni gubitak. Model pokazuje koliko oglasi smiju koštati po narudžbi; stvarne brojke dolaze iz dnevnog unosa.</p></section>
+   <section class="card o9" aria-labelledby="p-t"><div class="ch"><h2 id="p-t">Plan po fazama</h2><span class="sm mut"><b class="tn">${done}/${T.length}</b> zadataka urađeno</span></div>${bar(pct)}${phases}</section>
+   <section class="card o10" aria-labelledby="a-t"><div class="ch"><h2 id="a-t">Šta je automatizirano</h2></div><p class="sub">Dozvole koje si dao i šta je urađeno po njima. Claude priprema, ti odlučuješ i odobravaš.</p>${aut}
     <p class="sm mut mt">Generisanje kreativa (slike, video, glas) troši kredite na tvojim nalozima. Prije svakog generisanja javljam cijenu i čekam tvoje „da“.</p></section>
-   <section class="card o7" aria-labelledby="p-t"><div class="ch"><h2 id="p-t">Plan po fazama</h2><span class="sm mut"><b class="tn">${done}/${T.length}</b> zadataka urađeno</span></div>${bar(pct)}${phases}</section>
   </div>
-  </div>`;
+  </div>
+  ${sec('Gdje smo u strategiji','Pet faza iz PDF-a: veliko tržište, ulazna prilika, privlačenje, zadržavanje, skaliranje.')}
+  <div class="strip">${PM.map((p,i)=>`<a class="stp${p.ok?' ok':''}${i===cur?' cur':''}" href="#${p.tab}"><span class="sn">${p.ok?ic('check'):esc(p.n.slice(0,2))}</span><b>${esc(p.n.slice(3))}</b><span class="ev">${esc(p.ev)}</span><span class="st">${p.ok?'gotovo':i===cur?'sada':'čeka'}</span></a>`).join('')}</div>`;
+};
+
+/* ===================== prikaz: HITNO ===================== */
+ACT.hz=(el,e)=>{if(e&&e.preventDefault)e.preventDefault();UI.hzOpen=el.dataset.k;gotoId('hitno','hz-'+el.dataset.k);};
+ACT.tplgo=(el,e)=>{if(e&&e.preventDefault)e.preventDefault();gotoId('hitno','tpl-'+el.dataset.id);};
+ACT.tplcopy=el=>{copyText(tplText(el.dataset.id),'Šablon je kopiran. Zamijeni [zagrade] prije slanja.');};
+ACT.incnew=el=>{const k=el.dataset.k;if(!HZ(k))return;if(!incOpen().some(x=>x.k===k)){const a=incAll().slice();a.push({id:'i'+Date.now(),k:k,at:Date.now(),done:0,st:{}});setp('chk.inc',a.slice(-40));toast('Problem je otvoren. Vidi se na ekranu Danas dok ga ne zatvoriš.');}UI.hzOpen=k;gotoId('hitno','hz-'+k);};
+ACT.incdone=el=>{const a=incAll().map(x=>x.id===el.dataset.id?Object.assign({},x,{done:Date.now()}):x);setp('chk.inc',a.slice(-40));toast('Problem je zatvoren.');render();};
+ACT.hzask=()=>{UI.pb='crisis';UI.auto=false;go('ai');};
+ACT.hzai=el=>{const h=HZ(el.dataset.k);if(!h)return;setp('chk.pre',Object.assign({},S.chk.pre||{},{crisis:{sit:h.t,opis:''}}));UI.pb='crisis';UI.auto=false;go('ai');};
+LIVE.inc=el=>{const m=/^chk\.inc\.(\d+)\./.exec(el.dataset.f||'');if(!m)return;const x=(S.chk.inc||[])[+m[1]];if(!x)return;const pr=incProg(x),c=$('#incp-'+x.id);if(c)c.textContent='u toku · '+pr[0]+'/'+pr[1];};
+const telOf=v=>{const m=/(\+?\d[\d\s\/.-]{5,}\d)/.exec(String(v||''));return m?m[1].replace(/[^\d+]/g,''):'';};
+const konCall=k=>{const t=telOf((S.chk.kon||{})[k]);return t?`<a class="btn ghost sm" href="tel:${esc(t)}">Pozovi</a>`:'';};
+LIVE.kon=el=>{const k=(el.dataset.f||'').split('.').pop(),c=$('#konl-'+k);if(c)c.innerHTML=konCall(k);};
+AFTER.hitno=()=>{if(UI.hzOpen){const d=document.getElementById('hz-'+UI.hzOpen);if(d)d.open=true;UI.hzOpen='';}};
+function hzCard(h){
+  const all=incAll(),x=incOpen().find(i=>i.k===h.k),idx=x?(S.chk.inc||[]).indexOf(x):-1,pr=x?incProg(x):null;
+  const li=(arr,off)=>arr.map((s,j)=>{const i=off+j;return x?`<li><input type="checkbox" id="st-${h.k}-${i}" data-f="chk.inc.${idx}.st.${i}" data-live="inc"${x.st&&x.st[i]?' checked':''}><label for="st-${h.k}-${i}">${esc(s)}</label></li>`:`<li><span>${esc(s)}</span></li>`;}).join('');
+  const tp=h.tpl?(C.TPL||[]).find(t=>t.id===h.tpl):null;
+  const past=all.filter(i=>i.k===h.k&&i.done).length;
+  return `<details class="hz${h.sev==='r'?' r':''}${x?' on':''}" id="hz-${h.k}"${x?' open':''}>
+   <summary><span class="hz-i">${ic(h.i)}</span><span class="hz-t"><b>${esc(h.t)}</b><span>${esc(h.sy)}</span></span>${x?`<span class="chip w" id="incp-${x.id}">u toku · ${pr[0]}/${pr[1]}</span>`:h.sev==='r'?chip('ozbiljno','r'):''}</summary>
+   <div class="hz-b">
+    ${x?`<p class="sm mut">Otvoreno ${esc(ftime(x.at))}. Označavaj korake kako ih završavaš.</p>`:''}
+    <div class="hz-cols">
+     <div><h3>Odmah</h3><ol class="hz-s${x?' ck':''}">${li(h.now,0)}</ol></div>
+     <div><h3>Danas i sutra</h3><ol class="hz-s${x?' ck':''}" start="${h.now.length+1}">${li(h.day,h.now.length)}</ol></div>
+     <div class="hz-no"><h3>Ne radi</h3><ul>${h.no.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>
+    </div>
+    ${tp?`<div class="hz-tp"><div class="ch"><h3>${esc(tp.t)}</h3><button type="button" class="btn ghost sm" data-a="tplcopy" data-id="${tp.id}">${ic('copy')}Kopiraj</button></div><p class="tpx">${esc(tplText(tp.id))}</p></div>`:''}
+    <div class="btns">${x?A('incdone','Riješeno, zatvori problem','ok sm',{id:x.id}):A('incnew','Počni: prati korake','pri sm',{k:h.k})}${A('hzai','Pitaj Claudea za ovu situaciju','ghost sm',{k:h.k})}${h.tab?lnk(h.tab,'Otvori: '+TL[h.tab]):''}</div>
+    ${past?`<p class="sm mut">Ranije riješeno: ${past}×.</p>`:''}
+   </div></details>`;
+}
+VIEWS.hitno=()=>{
+  const open=incOpen(),groups=[];(C.HZ||[]).forEach(h=>{if(!groups.includes(h.g))groups.push(h.g);});
+  const done=incAll().filter(x=>x.done).slice(-10).reverse();
+  const kon=S.chk.kon||{};
+  return `${page('Hitno','Kad nešto krene po zlu: šta odmah, šta danas, šta nikako. Prvo zaustavi trošak ili rizik, pa rješavaj redom.',A('hzask','Opiši problem Claudeu','ghost sm'))}
+  ${open.length?`<div class="note w"><b>U toku: ${pl(open.length,'problem','problema','problema')}.</b> Koraci su označeni u situaciji ispod. Problem se vidi na ekranu Danas dok ga ne zatvoriš.</div>`:`<div class="note ok"><b>Sada nema otvorenih problema.</b> Kad se nešto desi, otvori situaciju i klikni „Počni: prati korake“: koraci se pamte i problem ostaje na ekranu Danas dok ga ne zatvoriš.</div>`}
+  ${groups.map(g=>`<h2>${esc(g)}</h2><div class="hzl">${C.HZ.filter(h=>h.g===g).map(hzCard).join('')}</div>`).join('')}
+  ${sec('Šabloni poruka','Kopiraj, zamijeni [zagrade] i pošalji. Bez obećanja o učinku i bez zdravstvenih tvrdnji.')}
+  <div class="tpls">${(C.TPL||[]).map(t=>`<section class="tpl" id="tpl-${t.id}" aria-labelledby="tpl-${t.id}-h"><div class="ch"><h3 id="tpl-${t.id}-h">${esc(t.t)}</h3><button type="button" class="btn ghost sm" data-a="tplcopy" data-id="${t.id}" aria-label="Kopiraj šablon: ${esc(t.t)}">${ic('copy')}Kopiraj</button></div><p class="sm mut">${esc(t.w)}</p><p class="tpx">${esc(tplText(t.id))}</p></section>`).join('')}</div>
+  ${sec('Važni kontakti','Upiši jednom, da ih u stresu ne tražiš po telefonu. Broj telefona dobija dugme za poziv.')}
+  <div class="kon">${(C.KON||[]).map(k=>`<div class="kn"><label for="kon-${k[0]}">${esc(k[1])}</label><div class="kn-r"><input id="kon-${k[0]}" data-f="chk.kon.${k[0]}" data-live="kon" value="${esc(kon[k[0]]||'')}" placeholder="${esc(k[2])}" autocomplete="off"><span id="konl-${k[0]}">${konCall(k[0])}</span></div></div>`).join('')}</div>
+  ${done.length?`<details class="dh mt"><summary>Riješeni problemi (${done.length})</summary><div class="list">${done.map(x=>{const h=HZ(x.k)||{t:x.k};return `<div class="li"><span class="when">${esc(fdate(new Date(x.at)))}</span><span class="txt">${esc(h.t)}</span><span class="sm mut">zatvoreno ${esc(ftime(x.done))}</span></div>`;}).join('')}</div></details>`:''}`;
 };
 
 /* ===================== prikaz: ODLUKE ===================== */
@@ -777,7 +982,7 @@ VIEWS.marketing=()=>{
   <div class="note"><b>Pravila gašenja i skaliranja (unaprijed).</b> UGASI ako oglas ima 0 narudžbi i potrošnju ≥ ${km(1.5*Math.max(b.be,0),0)} (1,5× break-even CPA) ili ≥ 150 klikova. SKALIRAJ ako ima ≥ 3 narudžbe i CPA ≤ ${km(b.target,1)} (70% break-evena ${km(b.be,1)}). Zaključke izvodi tek poslije 20 narudžbi.</div>
   ${sec('Banka angleova','Isti proizvod, različiti razlozi za kupovinu (PDF). Svaki angle mora imati stvarnu osnovu: odobrenu tvrdnju ili dokument. Valovito podcrtana riječ znači visok rizik, a točkasto podcrtana srednji: provjeri je u tabu Usklađenost.')}
   <div class="angs">${angs}</div>
-  ${sec('Test: dnevni unos','Unesi brojke iz Meta Ads Managera i Shopifyja jednom dnevno. Potvrđeno i isporučeno upisuješ iz svoje evidencije narudžbi.')}
+  ${sec('Test: rezultati po oglasu','Zbirne brojke po oglasu iz Ads Managera, od starta oglasa: iz njih ide verdikt. Dnevne brojke cijelog shopa upisuješ na ekranu Danas.')}
   <div id="testsum">${testSummary()}</div>
   ${rows.length?`<div class="tw edw"><table class="ed ed-test"><thead><tr><th>Oglas</th><th>Angle</th><th>Potrošeno KM</th><th>Klikovi</th><th>Narudžbe</th><th>Potvrđeno</th><th>Isporučeno</th><th>Verdikt</th><th></th></tr></thead><tbody>${tr}</tbody></table></div>`:'<div class="empty">Još nema oglasa. Dodaj prvi red kad kampanja krene.</div>'}
   <div class="btns">${A('rowadd','Dodaj oglas')}</div>
@@ -838,8 +1043,8 @@ VIEWS.finansije=()=>{
   <div class="f2"><div><label for="fi-rc">Isporučenih kupaca u kohorti (prošlo 45+ dana)</label><input id="fi-rc" data-f="fin.rc" data-n data-live="fin" inputmode="numeric" value="${esc(S.fin.rc===undefined?'':S.fin.rc)}"></div><div><label for="fi-rr">Od njih ponovo naručilo</label><input id="fi-rr" data-f="fin.rr" data-n data-live="fin" inputmode="numeric" value="${esc(S.fin.rr===undefined?'':S.fin.rr)}"></div></div>
   <div id="retout">${retOut()}</div>
   <div class="btns">${pbBtn('retention_review','Claude: retention analiza','sm')}</div>
-  ${sec('Potrošeno i limit','Reklame se računaju iz taba Marketing, ostalo upisuješ ovdje.')}
-  <div class="grid g4">${kpi(km(ads()),'reklame')}${kpi(km(fixed()),'ostali troškovi')}${kpi(km(sp),'ukupno',sp>cap*0.8?'bad':'')}${kpi(km(cap-sp),'do limita od '+km(cap))}</div>${bar(cap?sp/cap*100:0,sp>cap*0.8?'bad':'')}
+  ${sec('Potrošeno i limit','Reklame se računaju iz dnevnog unosa (Danas) ili iz tabele oglasa (Marketing); uzima se veći zbir, da limit ne bude potcijenjen. Ostale troškove upisuješ ovdje.')}
+  <div class="grid g4">${kpi(km(adSpend()),'reklame')}${kpi(km(fixed()),'ostali troškovi')}${kpi(km(sp),'ukupno',sp>cap*0.8?'bad':'')}${kpi(km(cap-sp),'do limita od '+km(cap))}</div>${bar(cap?sp/cap*100:0,sp>cap*0.8?'bad':'')}
   ${(S.fin.costs||[]).length?`<div class="tw"><table class="stack"><thead><tr><th>Trošak</th><th>Iznos KM</th><th></th></tr></thead><tbody>${costs}</tbody></table></div>`:''}
   <div class="btns">${A('costadd','Dodaj trošak','ghost sm')}</div>
   ${sec('Go / No-Go','Provjera prema stvarnim brojkama iz testa. Odluka ide tek poslije 20 narudžbi.')}

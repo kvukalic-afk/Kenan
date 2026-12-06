@@ -96,7 +96,7 @@ C.TASKS=[
  {id:'t30',ph:3,o:'ti',d:14,x:'ODOBRENJE: uplata reklamnog budžeta (do 300 €)',dep:['d_spend'],n:'Tvoj novac i tvoja odluka. Uplati tek kad su zeleni: tvrdnje, shop, potvrda narudžbi, kurir.'},
  {id:'t31',ph:3,o:'claude',d:14,x:'6 reklama (3 angle × 2 kreative), UTM linkovi i pravila gašenja',pb:'ads_pack',tab:'marketing'},
  {id:'t32',ph:3,o:'ti',d:15,x:'Pokreni kampanju prema vodiču',n:'Cilj: prodaja/narudžbe, jedan skup oglasa po angleu, 10–15 KM dnevno po oglasu, BiH, muškarci 30–55.'},
- {id:'t33',ph:3,o:'zajedno',d:28,x:'Dnevni unos brojki u tab Marketing; Claude daje preporuku (ugasi/skaliraj)',pb:'test_review',tab:'marketing'},
+ {id:'t33',ph:3,o:'zajedno',d:28,x:'Dnevni unos brojki (ekran Danas) i rezultati po oglasu (Marketing); Claude daje preporuku (ugasi/skaliraj)',pb:'test_review',tab:'marketing'},
  {id:'t34',ph:3,o:'claude',d:28,x:'Sedmični izvještaj svakog ponedjeljka (automatski)',pb:'weekly'},
  {id:'t40',ph:4,o:'zajedno',d:29,x:'Go/No-Go: pragovi iz taba Finansije (CPA, potvrda, preuzimanje)',pb:'go_nogo',tab:'finansije'},
  {id:'t41',ph:4,o:'claude',d:30,x:'Plan skaliranja ili gašenja (ukupni gubitak do 500 €)'},
@@ -362,3 +362,82 @@ C.PB.unshift({id:'today',n:'Šta danas?',d:'Prioriteti za danas iz stanja sistem
  p:()=>`Zadatak: iz stanja sistema odredi šta je danas najvažnije. Format: 1) tri stvari koje vlasnik mora uraditi danas, svaka s jednom rečenicom zašto i koliko minuta traje; 2) šta Claude može uraditi odmah (konkretno, navedi koji playbook); 3) jedna odluka koja blokira najviše posla; 4) jedan rizik koji se vidi u podacima. Najviše 200 riječi. Ne izmišljaj podatke kojih nema u stanju.`});
 C.PB.push({id:'ask',n:'Pitaj menadžera',d:'Slobodno pitanje uz kontekst sistema.',in:[{k:'q',l:'Pitanje',ph:'Šta te zanima?',rows:4}],
  p:v=>`Pitanje vlasnika: """${v.q||''}"""\nOdgovori konkretno i kratko. Ako treba odluka, ponudi 2 opcije i preporuku. Ako ne znaš ili podatak nije u stanju, reci to.`});
+
+/* ===================== Hitno: krizne situacije, šabloni, rutina ===================== */
+/* Svaka situacija: odmah (now), danas i sutra (day), ne radi (no). Koraci se mogu pratiti kao otvoren problem. */
+C.HZ=[
+ {k:'shop',g:'Novac i oglasi',i:'bag',t:'Narudžbe ne stižu ili shop ne radi',sy:'Reklame troše, a narudžbi nema satima; stranica se ne otvara ili narudžba ne prolazi.',kw:'shopify stranica korpa checkout ne radi pao nema narudzbi',
+  now:['Napravi probnu narudžbu s mobitela, kao kupac, s plaćanjem pri dostavi.','Ako ne prolazi: pauziraj sve oglase. Klik na pokvarenu stranicu je bačen novac.','Provjeri status Shopifyja (status.shopify.com), pretplatu i karticu na nalogu.'],
+  day:['Kad probna narudžba prođe, uključi oglase na isti budžet kao prije.','Otkaži probnu narudžbu da ne ode kuriru.','U bilješku dana upiši koliko dugo shop nije radio.'],
+  no:['Ne povećavaj budžet da nadoknadiš izgubljene sate.','Ne mijenjaj više stvari odjednom (temu, aplikacije, cijenu) dok tražiš grešku.'],tab:'shop'},
+ {k:'ads',g:'Novac i oglasi',i:'mega',t:'Oglas odbijen ili nalog za oglase ograničen',sy:'Meta je odbila oglas, ograničila nalog ili odbila karticu.',kw:'meta facebook instagram ads manager blokiran zabranjen odbijen nalog kartica',
+  now:['Otvori razlog u Ads Manageru (Kvalitet naloga) i prepiši ga tačno u bilješku dana.','Provjeri tekst i kreativu alatom u tabu Usklađenost: zdravstvene tvrdnje, slike „prije i poslije“, seksualni fokus.','Provjeri da se oglas ne obraća čitaocu kroz lično stanje („Imaš li problem s…?“). Meta to ne dozvoljava.','Ispravi i ostale oglase sa sličnim tekstom prije nego ih Meta sama odbije.'],
+  day:['Ako misliš da je odbijanje greška, zatraži ponovni pregled jednom, kratko i tačno.','Ako je nalog ograničen, slijedi korake u Kvalitetu naloga (npr. potvrda identiteta) i čekaj odgovor.','Claude: playbook „Ispravi tvrdnje“ za novu verziju teksta.'],
+  no:['Ne otvaraj novi nalog, stranicu ili karticu da zaobiđeš ograničenje: to vodi do trajne blokade svih naloga.','Ne kupuj tuđe naloge i ne objavljuj isti oglas pod drugim imenom.','Ne dodaji jače tvrdnje da podigneš prodaju.'],tab:'uskladjenost'},
+ {k:'cpa',g:'Novac i oglasi',i:'calc',t:'CPA iznad break-evena ili nema narudžbi',sy:'Narudžba košta više nego što zaradiš, ili ima potrošnje bez narudžbi.',kw:'skupo gubitak cpa oglasi ne prodaju konverzija',
+  now:['Ugasi oglase s verdiktom UGASI u tabu Marketing. Pravila su određena unaprijed; ne mijenjaj ih u stresu.','Nađi gdje puca: CTR ispod 1% znači slab hook ili kreativu; klikovi bez narudžbi znače stranicu, ponudu ili cijenu; narudžbe bez preuzimanja znače potvrdu.','Oglase koji su ispod break-evena ne diraj.'],
+  day:['Claude: playbook „Analiza testa“ za preraspodjelu budžeta.','Testiraj jednu promjenu (novi hook ili kreativu) na istom budžetu.','Zaključke izvodi tek poslije 20 narudžbi.'],
+  no:['Ne povećavaj budžet „da se algoritam nauči“.','Ne mijenjaj kampanje svaki dan: mjerenje svaki put kreće ispočetka.','Ne dodaji zabranjene tvrdnje da podigneš konverziju.'],tab:'marketing'},
+ {k:'limit',g:'Novac i oglasi',i:'lock',t:'Blizu limita gubitka',sy:'Potrošeno je 75% ili više od 978 KM (500 €).',kw:'limit budzet novac gubitak potroseno stop',
+  now:['Na 90% limita: ugasi sve oglase koji nisu ispod break-evena.','Na 100% limita: pauziraj sve oglase. Limit se ne pomjera usred testa.','Pošalji i naplati narudžbe koje već imaš: to je novac koji se vraća.'],
+  day:['Claude: playbook „Go / No-Go odluka“.','Ako želiš nastaviti, to je nova, pisana odluka u tabu Odluke, s novim limitom.'],
+  no:['Ne „vraćaj“ gubitak većim budžetom.','Ne troši preko limita „samo još danas“.'],tab:'finansije'},
+ {k:'refuse',g:'Kupci i dostava',i:'back',t:'Mnogo odbijenih pošiljki',sy:'Kupci ne preuzimaju pakete; odbijeno je više nego što kalkulator pretpostavlja.',kw:'pouzece odbijeno vraceno nije preuzeo povrat paket',
+  now:['Provjeri jesu li odbijene narudžbe bile potvrđene pozivom i koliko su dana čekale dostavu.','Ne šalji nijednu narudžbu bez potvrde pozivom ili Viberom.','Dan prije dostave pošalji podsjetnik s tačnim iznosom za plaćanje (šablon ispod).'],
+  day:['Pozovi dvoje ili troje koji su odbili i ljubazno pitaj zašto. Zapiši razloge.','Ako je razlog cijena ili iznenađenje: na stranici i u potvrdi napiši ukupan iznos s dostavom.','Ako su narudžbe lažne (nepostojeći broj, isto ime više puta), uvedi obaveznu potvrdu prije slanja.','Ako se odbijanja vežu za jedan oglas, pauziraj ga.'],
+  no:['Ne prijeti kupcima i ne objavljuj njihove podatke („lista neplatiša“).','Ne šalji ponovo kupcu koji je odbio bez novog razgovora.'],tpl:'remind'},
+ {k:'cash',g:'Kupci i dostava',i:'clock',t:'Kurir kasni s isplatom pouzeća',sy:'Paketi su isporučeni, a novac nije stigao na račun u dogovorenom roku.',kw:'kurir isplata uplata novac pouzece kasni racun',
+  now:['Uporedi izvještaj kurira o isporučenim pošiljkama s uplatama na računu.','Pošalji kuriru pisani upit sa spiskom pošiljki (broj, datum, iznos) i traži datum uplate (šablon ispod).','Ako je gotovina tijesna, ne povećavaj budžet za oglase dok novac ne stigne.'],
+  day:['Ako nema odgovora 2 radna dana: pozovi komercijalistu i provjeri rok isplate u ugovoru.','Svaku uplatu upiši u dnevni unos (Uplata kurira), da aplikacija računa koliko je još kod kurira.'],
+  no:['Ne zaustavljaj slanje već potvrđenih narudžbi bez poruke kupcima.'],tpl:'courier'},
+ {k:'lost',g:'Kupci i dostava',i:'search',t:'Izgubljena ili oštećena pošiljka',sy:'Kupac javlja da paket nije stigao ili je stigao oštećen.',kw:'paket izgubljen ostecen nije stigao reklamacija kurir',
+  now:['Uzmi broj pošiljke i traži od kurira status i pisanu reklamaciju. Rokovi za reklamaciju su kratki: provjeri ugovor.','Zamoli kupca za fotografije oštećenja i sačuvaj ih.','Javi kupcu šta se dešava i kada dobija zamjenu ili povrat novca.'],
+  day:['Pošalji zamjenu čim kurir potvrdi gubitak ili oštećenje.','Upiši broj pošiljke u bilješku dana.'],
+  no:['Ne traži od kupca da drugi put plati isti paket.','Ne obećavaj rok koji kurir nije potvrdio.']},
+ {k:'neg',g:'Kupci i dostava',i:'users',t:'Negativni komentari ili javna kritika',sy:'Ljuti komentari ispod oglasa ili objave, loša recenzija.',kw:'komentar kritika recenzija prevara ljut kupac',
+  now:['Ne briši kritiku i ne svađaj se. Sakrij samo uvrede, spam i tuđe lične podatke.','Odgovori kratko, javno i ljubazno, pa razgovor prebaci u privatne poruke (šablon ispod).','Ako komentar spominje zdravstveni problem, slijedi „Kupac prijavi neželjenu reakciju“.'],
+  day:['Ako komentari tvrde da je oglas lažan, provjeri tekst alatom u tabu Usklađenost.','Zapiši šta se ponavlja: to je informacija za stranicu proizvoda ili ponudu.'],
+  no:['Ne obećavaj učinak u odgovoru.','Ne objavljuj javno podatke o narudžbi kupca.'],tpl:'neg'},
+ {k:'health',g:'Sigurnost i propisi',i:'alert',sev:'r',t:'Kupac prijavi neželjenu reakciju',sy:'Kupac javi tegobe, alergiju ili drugi zdravstveni problem poslije upotrebe.',kw:'nuspojava alergija reakcija zdravlje ljekar doktor bolnica',
+  now:['Savjetuj kupcu da prestane uzimati proizvod i javi se ljekaru ili farmaceutu. Kod ozbiljnih simptoma (otežano disanje, oticanje lica ili grla, bol u grudima): hitna pomoć, 124.','Ne postavljaj dijagnozu i ne tvrdi da proizvod to ne može izazvati.','U internu evidenciju zapiši: datum narudžbe, seriju (lot) i rok s pakovanja, koliko je uzimao, simptome i kada su počeli.','Ponudi povrat novca, bez rasprave.'],
+  day:['Pisano obavijesti dobavljača (serija i opis) i traži njihov postupak i certifikat analize (CoA) za tu seriju.','Ako je reakcija ozbiljna ili se javi više kupaca s iste serije: zaustavi prodaju te serije, obavijesti nadležni organ (Agencija za sigurnost hrane BiH ili inspekcija) i postupi po njihovim uputama.','Ako ima više slučajeva, pauziraj oglase dok se ne razjasni.'],
+  no:['Ne briši poruke ni komentare o reakciji.','Ne nudi drugi proizvod kao „rješenje“ i ne daj zdravstvene savjete.','Ne traži od kupca da povuče prijavu ili recenziju.'],tpl:'health'},
+ {k:'insp',g:'Sigurnost i propisi',i:'shield',sev:'r',t:'Inspekcija ili upit nadležnog organa',sy:'Poziv, dopis ili posjeta inspekcije, Agencije ili drugog organa.',kw:'inspekcija agencija dopis kazna organ zabrana',
+  now:['Budi kooperativan i miran. Zapiši ime, organ, broj predmeta i rok; traži da zahtjev stigne pisano.','Ne potpisuj izjavu koju ne razumiješ. Smiješ tražiti rok za dostavu dokumenata.','Skupi dokumente: registracija subjekta, prijava proizvoda, deklaracija, CoA po seriji, izjava dobavljača bez PDE-5, fakture nabavke, tekstovi oglasa i stranice.'],
+  day:['Konsultuj pravnika ili knjigovođu prije odgovora.','Ako se traži uklanjanje oglasa ili proizvoda: uradi to odmah, sačuvaj kopije i zabilježi datum.','Odgovori u roku, uz listu tvrdnji i izvor za svaku (EU registar).'],
+  no:['Ne briši dokumentaciju, poruke ni stare verzije oglasa.','Ne nastavljaj prodaju proizvoda za koji je izrečena zabrana.'],tab:'uskladjenost'},
+ {k:'sup',g:'Sigurnost i propisi',i:'pill',t:'Dobavljač kasni ili je problem sa serijom',sy:'Roba kasni, stigla je pogrešna ili oštećena, ili nema certifikata analize za seriju.',kw:'dobavljac roba zalihe serija lot coa kasni pogresno',
+  now:['Ne šalji kupcima robu koja ne odgovara deklaraciji, nema CoA za seriju ili je oštećena.','Fotografiši (serija, rok, količina) i pošalji dobavljaču pisanu reklamaciju (šablon ispod).','Izračunaj za koliko dana ima robe. Ako za manje od 7: smanji budžet oglasa da ne skupljaš narudžbe koje ne možeš poslati.'],
+  day:['Kupcima čije narudžbe kasne javi novi rok prije nego pitaju.','Traži od dobavljača novi rok pisano; provjeri rezervnog dobavljača u tabu Proizvod.'],
+  no:['Ne obećavaj kupcima rok koji ne znaš.','Ne prodaj robu bez certifikata analize za tu seriju.'],tpl:'supplier',tab:'proizvod'}];
+
+/* Šabloni poruka: [zagrade] se mijenjaju prije slanja; [Brend] se popuni iz odluke o nazivu. */
+C.TPL=[
+ {id:'call',t:'Potvrda narudžbe: telefonski poziv',w:'U roku 2 sata od narudžbe, do 60 sekundi. Ako kupac odustane, zahvali se i otkaži, bez nagovaranja.',
+  x:'Dobar dan, [ime kupca]? Ovdje [vaše ime] iz [Brend]. Zovem zbog Vaše narudžbe: [proizvod], [količina], ukupno [iznos] KM s dostavom, plaćanje pri preuzimanju. Da li je adresa [ulica i broj, grad] tačna? Paket stiže za [1–3] radna dana i kurir Vas zove prije dostave. Hvala Vam, ugodan dan!'},
+ {id:'viber',t:'Potvrda: Viber ili SMS ako se kupac ne javi',w:'Pošalji odmah poslije neuspjelog poziva.',
+  x:'Poštovani [ime], hvala na narudžbi u [Brend]: [proizvod] × [količina], ukupno [iznos] KM s dostavom, plaćanje pri preuzimanju. Molimo potvrdite odgovorom „DA“ i provjerite adresu: [adresa]. Bez potvrde ne šaljemo paket.'},
+ {id:'remind',t:'Dan prije dostave: podsjetnik',w:'Smanjuje broj odbijenih pošiljki.',
+  x:'Poštovani [ime], sutra Vam kurir donosi paket iz [Brend]. Za plaćanje pripremite [iznos] KM. Ako Vam termin ne odgovara, javite nam se danas na ovaj broj. Hvala!'},
+ {id:'refused',t:'Odbijena pošiljka: poruka kupcu',w:'Ljubazno, bez pritiska. Jedna poruka.',
+  x:'Poštovani [ime], kurir nam je javio da paket iz [Brend] nije preuzet. Ako je u pitanju termin, rado ćemo ga poslati ponovo kad Vama odgovara. Ako ste se predomislili, samo nam javite. Hvala!'},
+ {id:'neg',t:'Odgovor na negativan komentar (javno)',w:'Kratko, pa razgovor u privatne poruke.',
+  x:'Žao nam je što ste nezadovoljni i želimo to riješiti. Poslali smo Vam privatnu poruku, a možete nas dobiti i na [telefon ili e-mail].'},
+ {id:'health',t:'Kupac prijavi reakciju: prva poruka',w:'Bez dijagnoze i bez rasprave. Sve zapiši.',
+  x:'Poštovani [ime], hvala što ste nam javili. Molimo Vas da odmah prestanete uzimati proizvod i obratite se ljekaru ili farmaceutu. Ako su simptomi ozbiljni, pozovite hitnu pomoć (124). Da bismo provjerili seriju, pošaljite nam broj serije (lot) i rok trajanja s pakovanja. Novac Vam vraćamo u cijelosti. Javite nam kako ste.'},
+ {id:'courier',t:'Kuriru: upit o isplati pouzeća (e-mail)',w:'Pisano, sa spiskom pošiljki.',
+  x:'Poštovani, za pošiljke isporučene u periodu [od–do] nije nam stigla uplata pouzeća. Spisak: [broj pošiljke, datum, iznos]. Molimo Vas da potvrdite datum uplate na naš račun. Hvala, [ime], [firma].'},
+ {id:'supplier',t:'Dobavljaču: reklamacija serije (engleski)',w:'Za dobavljača iz inostranstva. Fotografije u prilogu.',
+  x:'Hello [name], we received batch [lot number] (expiry [date]) on [date]. Issue: [wrong product / damaged / missing CoA / delay]. Photos are attached. Please confirm by [date] how you will resolve it (replacement, credit or the CoA for this batch). We are holding this batch and not selling it until this is resolved. Best regards, [name], [company]'}];
+
+/* Važni kontakti (upisuje vlasnik) */
+C.KON=[['kurir','Kurir (komercijalista)','Ime i broj telefona'],['dob','Dobavljač','Ime, e-mail, telefon'],['knj','Knjigovođa','Ime i broj telefona'],['prav','Pravnik','Ime i broj telefona'],['ag','Agencija ili inspekcija','Kontakt iz njihovog odgovora']];
+
+/* Dnevna rutina: priprema (prije oglasa) i test uživo */
+C.RUT={
+ prep:[['Jutro',[['p1','Pogledaj upozorenja i sljedeći korak'],['p2','Završi bar jedan zadatak iz „Tvoj red“']]],['Tokom dana',[['p3','Donesi ili odobri jednu otvorenu odluku'],['p4','Provjeri mail: dobavljač, kurir, Agencija']]],['Uveče',[['p5','Označi urađeno i kopiraj stanje Claudeu ako je bilo promjena']]]],
+ live:[['Jutro',[['l1','Pogledaj upozorenja i otvorene probleme'],['l2','Ads Manager: jučerašnja potrošnja, odbijeni oglasi, stanje naloga'],['l3','Nove narudžbe: potvrdi pozivom ili Viberom u roku 2 sata'],['l4','Predaj potvrđene narudžbe kuriru']]],['Tokom dana',[['l5','Odgovori na poruke i komentare (šabloni u Hitno)']]],['Uveče',[['l6','Unesi dnevne brojke'],['l7','Ugasi oglase s verdiktom UGASI'],['l8','Provjeri pošiljke i uplate kurira']]]]};
+
+/* Playbook za krizu: plan iz stanja sistema */
+C.PB.push({id:'crisis',n:'Kriza: plan iz stanja',d:'Opiši šta se desilo: dobiješ korake za danas, šablon poruke i šta ne raditi.',in:[{k:'sit',l:'Situacija',ph:'npr. Mnogo odbijenih pošiljki'},{k:'opis',l:'Šta se tačno desilo',ph:'Činjenice: šta, kada, koliko, ko je javio',rows:5}],tier:'complex',
+ p:v=>`Zadatak: vlasnik je u stresnoj situaciji: ${v.sit||'(nije navedeno)'}. Opis: """${v.opis||'(nije opisano)'}"""\nNa osnovu stanja sistema i pravila odgovori mirno i konkretno: 1) šta odmah zaustaviti da se ne gubi novac ili ne poveća rizik (ili napiši da ništa ne treba zaustaviti); 2) koraci za sljedeća 2 sata, pa za danas i sutra, svaki s jednom rečenicom zašto; 3) šablon poruke za onoga kome treba pisati (kupac, kurir, dobavljač, Meta podrška ili nadležni organ), bez zdravstvenih tvrdnji i bez obećanja koja ne možemo ispuniti; 4) šta nikako ne raditi; 5) koje informacije nedostaju. Ako je u pitanju zdravlje kupca: savjetuj prestanak upotrebe i obraćanje ljekaru, a kod ozbiljnih simptoma hitnu pomoć (124); ne postavljaj dijagnozu. Ako je u pitanju Meta nalog: nikad ne predlaži nove naloge ni zaobilaženje pravila. Najviše 300 riječi.`});
