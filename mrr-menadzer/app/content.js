@@ -58,7 +58,7 @@ C.DEC=[
   {id:'woo',l:'WooCommerce (WordPress)',d:'Jeftiniji hosting, više tehničkog posla.'},
   {id:'landing',l:'Jedna stranica + forma narudžbe',d:'Najbrže za test, slabije za rast.'}]},
  {id:'d_supplier',t:'Dobavljač',q:'Koji dobavljač ide u test?',why:'Odlučuje se poslije ponuda, certifikata analize i uzorka. Tab Proizvod → Dobavljači.',kind:'text',ph:'Naziv dobavljača'},
- {id:'d_price',t:'Cijena i ponuda',q:'Cijena 1 / 2 / 3 kutije (KM)?',why:'Odlučuje se poslije nabavne cijene i kalkulacije u tabu Finansije.',kind:'text',ph:'npr. 59 / 99 / 139'},
+ {id:'d_price',t:'Cijena i ponuda',q:'Cijena 1 / 2 / 3 kutije (KM)?',why:'Odlučuje se poslije nabavne cijene i kalkulacije u tabu Finansije. Uporedi s domaćim ponudama u tabu Prilike (OLX, 6. 12. 2026: dva oglasa imaju 55 / 85 / 100 KM s besplatnom dostavom i pouzećem).',kind:'text',ph:'npr. 59 / 99 / 139'},
  {id:'d_spend',t:'ODOBRENJE: reklamni budžet',q:'Odobravaš li potrošnju do 300 € (oko 587 KM) na plaćene reklame u 14 dana?',why:'Novac uplaćuješ ti, na svom Meta nalogu. Ništa ne pokrećem bez tvog „da“. Prije toga moraju biti gotovi: provjera tvrdnji, shop, potvrda narudžbi i kurir.',kind:'approve',gate:'novac'},
  {id:'d_p_gmail',t:'Dozvola: Gmail nacrti',q:'Smijem praviti nacrte mailova (dobavljači, kuriri, Agencija). Ništa ne šaljem.',kind:'approve',perm:1},
  {id:'d_p_weekly',t:'Dozvola: sedmični pregled',q:'Smijem svakog ponedjeljka pročitati stanje aplikacije i pripremiti plan sedmice.',kind:'approve',perm:1},

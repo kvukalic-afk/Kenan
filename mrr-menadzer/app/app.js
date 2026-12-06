@@ -483,9 +483,11 @@ function oppGate(){
 }
 function bmSum(){
   const b=bmStats(),mine=fv('price');
+  const w=isFinite(b.med1)&&b.med1>0?calc({price:b.med1}):null;
+  const wi=w&&isFinite(w.cpa)?' Pri cijeni od '+km(b.med1,1)+' (domaći medijan) i ostalim pretpostavkama iz Finansija break-even CPA je '+km(w.be,2)+', a modelirani CPA '+km(w.cpa,2)+', pa je prva narudžba '+(w.profit>=0?'u plusu '+km(w.profit,2):'u minusu '+km(-w.profit,2))+' prije fiksnih troškova.':'';
   const cmp=isFinite(b.med1)&&b.med1>0?(mine>=b.med1?' To je '+fmt((mine/b.med1-1)*100,0)+'% iznad domaćeg medijana.':' To je '+fmt((1-mine/b.med1)*100,0)+'% ispod domaćeg medijana.'):'';
   return `<div class="grid g4">${kpi(String(b.n),'ponuda u tabeli ('+b.ver+' provjereno na oglasu)')}${kpi(isFinite(b.med1)?km(b.med1,0):'—','medijan cijene za 1 pakovanje (raspon '+(isFinite(b.min1)?fmt(b.min1,0)+'–'+fmt(b.max1,0):'—')+' KM)')}${kpi(isFinite(b.med3)?km(b.med3,1):'—','medijan cijene po komadu u paketu od 3')}${kpi(b.flag+' od '+b.n,'ponuda s izrazima koje skener tvrdnji označava (ostale mogu imati neodobrene tvrdnje koje skener ne zna)',b.n&&b.flag>b.n/2?'red':'')}</div>
-  <p class="sm mut">Naša pretpostavka u Finansijama je ${km(mine,0)} za jedno pakovanje.${cmp} Pouzeće nudi ${b.cod} od ${b.n} ponuda, pa je plaćanje pri dostavi ovdje očekivano, a ne prednost. Rizik: ponude koje obećavaju potenciju mogu bolje konvertovati od naše usklađene poruke, pa CVR iz Finansija (${pc(fv('cvr'),1)}) treba tretirati kao pretpostavku dok je test ne izmjeri.</p>`;
+  <p class="sm mut">Naša pretpostavka u Finansijama je ${km(mine,0)} za jedno pakovanje.${cmp}${wi} Pouzeće nudi ${b.cod} od ${b.n} ponuda, pa je plaćanje pri dostavi ovdje očekivano, a ne prednost. Rizik: ponude koje obećavaju potenciju mogu bolje konvertovati od naše usklađene poruke, pa CVR iz Finansija (${pc(fv('cvr'),1)}) treba tretirati kao pretpostavku dok je test ne izmjeri.</p>`;
 }
 function umStatus(){
   const n=['q1','q2','q3'].filter(k=>umv(k).length>=20).length;
