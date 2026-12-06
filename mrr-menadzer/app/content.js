@@ -1,0 +1,319 @@
+/* Sadržaj sistema: odluke, plan, blueprint, pravila, playbooki. Stanje (odluke, statusi, brojke) živi u bazi, ne ovdje. */
+const C={START:'2026-12-06',CEIL:500,KM:1.95583};
+
+C.PH=[
+ {id:0,n:'Temelji',d:'Dan 0–3'},{id:1,n:'Dobavljač i usklađenost',d:'Dan 1–10'},{id:2,n:'Shop i kreative',d:'Dan 5–14'},
+ {id:3,n:'Plaćeni test',d:'Dan 14–28'},{id:4,n:'Go / No-Go',d:'Dan 28–30'}];
+
+/* ODLUKE: kind = one | many | text | approve. rec = preporuka (Claude). */
+C.DEC=[
+ {id:'d_market',t:'Tržište za start',q:'Gdje prodajemo prvo?',kind:'one',opts:[
+  {id:'bih_cod',l:'BiH, plaćanje pri dostavi (COD), dostava na adresu',d:'Domaći teren: jezik, navika COD-a (46,4% online plaćanja u BiH u 2024.), jeftini oglasi.',rec:1},
+  {id:'region',l:'BiH + Srbija + Hrvatska',d:'Isti jezik, oko 13 mil. ljudi; više pravnog posla (Hrvatska je u EU).'},
+  {id:'eu',l:'EU zemlja (PL/IT/ES/AT)',d:'Veće tržište, ali treba EU operator, notifikacija, lokalni jezik i skuplji oglasi.'}]},
+ {id:'d_country',t:'Zemlja za dropshipping (poslije BiH)',q:'Koju drugu zemlju testiramo kad BiH prođe validaciju?',why:'Tab Zemlje pokazuje bodove i mijenja se s tvojim prioritetima. Uz budžet do 500 € i bez EU firme, druga zemlja ima smisla tek nakon BiH testa.',kind:'one',opts:[
+  {id:'rs_hr',l:'Srbija / Hrvatska',d:'Isti jezik, COD navika, Srbija ima najniži CPM (oko $2,77).',rec:1},
+  {id:'pl',l:'Poljska',d:'Najbolji niskobudžetni EU kandidat: oko 17,4 mil. muškaraca, CPM oko $5,55. Plaćanje: BLIK i bankovni prijenos dominiraju.'},
+  {id:'it',l:'Italija',d:'Oko 28,7 mil. muškaraca; u studiji 8 zemalja ima najvišu prijavljenu učestalost ED (48,6%). Jaka konkurencija.'},
+  {id:'es',l:'Španija',d:'Oko 24 mil. muškaraca; CPM oko $6,65.'},
+  {id:'at',l:'Austrija',d:'Malo tržište (oko 4,5 mil. muškaraca), najskuplji oglasi (CPM oko $8,63).'}]},
+ {id:'d_model',t:'Model realizacije u BiH',q:'Kako roba stiže do kupca u BiH?',why:'Proizvod mora biti prijavljen za tržište BiH (nacrt novog pravilnika bio je u javnim konsultacijama; starija pravila traže prijavu). Direktna dostava iz EU kupcu zaobilazi prijavu i nosi carinu, PDV i dug rok.',kind:'one',opts:[
+  {id:'local_dropship',l:'Regionalni/lokalni dobavljač s prijavljenim proizvodom + COD kurir',d:'Bez zaliha i bez uvoza: dobavljač pakuje, kurir naplaćuje pouzeće.',rec:1},
+  {id:'import_pl',l:'Uvoz serije preko BiH firme (private label)',d:'Bolja marža i vlastiti brend, ali minimalna količina, uvoz (PDV 17%) i prijava proizvoda. Ne stane u 500 €.'},
+  {id:'direct_eu',l:'Dobavljač iz EU šalje direktno kupcu u BiH',d:'Rizik: neprijavljen proizvod, carina i PDV, rok 7–14 dana, povrati. Ne preporučujem.'}]},
+ {id:'d_cat',t:'Kategorija',q:'Koja je glavna kategorija?',kind:'one',opts:[
+  {id:'men_vitality',l:'Muška vitalnost i zdravlje (usklađeno s propisima)',d:'Pozicioniranje: energija, normalna plodnost i nivo testosterona uz odobrene tvrdnje. Ne „potencija“.',rec:1},
+  {id:'sleep_mg',l:'Magnezij: san i stres',d:'Niži regulatorni rizik, šira publika.'},
+  {id:'creatine',l:'Kreatin',d:'Odobrena EU tvrdnja (3 g/dan); manje se poklapa s tvojim fokusom.'},
+  {id:'body_care',l:'Njega tijela (kozmetika)',d:'Lakša regulativa, slabiji retention.'}]},
+ {id:'d_hero',t:'Hero proizvod (prvi SKU)',q:'Koji proizvod vodi shop?',why:'Hero nosi većinu reklamnog budžeta. Biram ga prema odobrenim tvrdnjama, a ne prema onome što konkurenti obećavaju.',kind:'one',opts:[
+  {id:'zn_se_d3',l:'Cink + selen + vitamin D3 + B6 (60 kapsula)',d:'Odobreno: normalna plodnost i reprodukcija, održavanje normalnog nivoa testosterona (cink), normalna spermatogeneza (selen), regulacija hormonske aktivnosti (B6).',rec:1},
+  {id:'mg_sleep',l:'Magnezij bisglicinat (san, umor)',d:'Odobreno: smanjenje umora i malaksalosti, normalna psihološka funkcija.'},
+  {id:'b_complex',l:'B-kompleks (energija)',d:'Odobreno: smanjenje umora i malaksalosti (B6, B12, folat).'},
+  {id:'creatine_gummy',l:'Kreatin (gummy)',d:'3 g/dan; format kao diferencijacija.'}]},
+ {id:'d_range',t:'Asortiman na startu (do 3 SKU)',q:'Šta ulazi u shop na početku?',why:'Budžet do 500 € ne trpi više od 3 SKU: jedan hero i dvije pratnje.',kind:'many',opts:[
+  {id:'zn_se_d3',l:'Muška vitalnost (cink + selen + D3 + B6)',rec:1},
+  {id:'mg_sleep',l:'Magnezij: san i smirenje',rec:1},
+  {id:'b_complex',l:'B-kompleks: energija',rec:1},
+  {id:'hair',l:'Kosa i nokti (cink + selen)'},
+  {id:'creatine_gummy',l:'Kreatin gummy'}]},
+ {id:'d_budget',t:'Maksimalni gubitak',q:'Koliko smijemo izgubiti na testu?',kind:'one',opts:[
+  {id:'b500',l:'Do 500 € (oko 978 KM)',d:'Samo validacija, bez zaliha.',rec:1},{id:'b2000',l:'500–2.000 €'},{id:'b5000',l:'2.000–5.000 €'}]},
+ {id:'d_entity',t:'Pravni subjekt',q:'Imaš li registrovan obrt ili firmu za trgovinu?',why:'Bez registrovanog subjekta nema legalne prodaje, računa ni ugovora s kurirom.',kind:'one',opts:[
+  {id:'have',l:'Imam s.p. ili d.o.o.'},
+  {id:'open_sp',l:'Otvaram s.p. (obrt)',d:'Obično najbrže i najjeftinije; potvrdi s knjigovođom.',rec:1},
+  {id:'none_test',l:'Test bez firme (samo lista čekanja, bez naplate)',d:'Možeš mjeriti interes, ali ne smiješ naplaćivati.'}]},
+ {id:'d_name',t:'Naziv branda',q:'Kako se zove brend?',why:'Pokreni playbook „Imena branda“ u tabu AI i upiši izabrani naziv.',kind:'text',ph:'Izabrani naziv'},
+ {id:'d_platform',t:'Platforma shopa',q:'Gdje gradimo shop?',kind:'one',opts:[
+  {id:'shopify',l:'Shopify',d:'Probna prodavnica je odobrena. COD ide kao ručni način plaćanja. Provjeri aktuelni mjesečni plan.',rec:1},
+  {id:'woo',l:'WooCommerce (WordPress)',d:'Jeftiniji hosting, više tehničkog posla.'},
+  {id:'landing',l:'Jedna stranica + forma narudžbe',d:'Najbrže za test, slabije za rast.'}]},
+ {id:'d_supplier',t:'Dobavljač',q:'Koji dobavljač ide u test?',why:'Odlučuje se poslije ponuda, certifikata analize i uzorka. Tab Proizvod → Dobavljači.',kind:'text',ph:'Naziv dobavljača'},
+ {id:'d_price',t:'Cijena i ponuda',q:'Cijena 1 / 2 / 3 kutije (KM)?',why:'Odlučuje se poslije nabavne cijene i kalkulacije u tabu Finansije.',kind:'text',ph:'npr. 59 / 99 / 139'},
+ {id:'d_spend',t:'ODOBRENJE: reklamni budžet',q:'Odobravaš li potrošnju do 300 € (oko 587 KM) na plaćene reklame u 14 dana?',why:'Novac uplaćuješ ti, na svom Meta nalogu. Ništa ne pokrećem bez tvog „da“. Prije toga moraju biti gotovi: provjera tvrdnji, shop, potvrda narudžbi i kurir.',kind:'approve',gate:'novac'},
+ {id:'d_p_gmail',t:'Dozvola: Gmail nacrti',q:'Smijem praviti nacrte mailova (dobavljači, kuriri, Agencija). Ništa ne šaljem.',kind:'approve',perm:1},
+ {id:'d_p_weekly',t:'Dozvola: sedmični pregled',q:'Smijem svakog ponedjeljka pročitati stanje aplikacije i pripremiti plan sedmice.',kind:'approve',perm:1},
+ {id:'d_p_shop',t:'Dozvola: Shopify probna prodavnica',q:'Smijem napraviti probnu (preview) prodavnicu, bez objave i bez plaćanja.',kind:'approve',perm:1},
+ {id:'d_p_creative',t:'Dozvola: generisanje kreativa',q:'Smijem generisati slike/video/glas za reklame (troši kredite); prije svakog javljam cijenu.',kind:'approve',perm:1}];
+
+/* PLAN: o = ti | claude | zajedno; d = dan roka; dep = odluke koje moraju biti donesene; pb = playbook; tab = povezani tab */
+C.TASKS=[
+ {id:'t01',ph:0,o:'claude',d:0,pre:1,x:'Istraživanje: zemlje, zakon o suplementima, pravila Meta reklama',n:'Završeno. Izvori su u tabovima Zemlje i Usklađenost.'},
+ {id:'t02',ph:0,o:'claude',d:0,pre:1,x:'Aplikacija + baza 61 konkurenta + blueprint',n:'Gotovo.'},
+ {id:'t03',ph:0,o:'claude',d:0,x:'Gmail nacrti: dobavljači, kuriri, Agencija za sigurnost hrane, laboratorija',n:'Nacrti su u tvom Gmailu (Nacrti). Ništa nije poslano.'},
+ {id:'t04',ph:0,o:'ti',d:1,x:'Pregledaj tab Odluke: potvrdi ili promijeni preporuke (model, zemlja, hero, asortiman)',tab:'odluke',n:'Svaka kartica ima preporuku i razlog. „Prihvati preporuku“ je jedan klik.'},
+ {id:'t05',ph:0,o:'ti',d:3,x:'Status firme: ako nemaš s.p./d.o.o., pokreni registraciju',dep:['d_entity'],n:'Pitaj knjigovođu ili općinu za obrt (trgovina na malo putem interneta): troškovi i rok. Trebaju ti lična karta, adresa i poslovni račun u banci.'},
+ {id:'t06',ph:0,o:'claude',d:2,x:'10 prijedloga imena branda',dep:['d_hero'],pb:'names',n:'Pokreni playbook „Imena branda“.'},
+ {id:'t07',ph:0,o:'ti',d:3,x:'Izaberi ime, kupi domen (oko 12 €) i poslovni email',dep:['d_name'],n:'Provjeri slobodan .ba i .com domen kod registrara. Ne kupuj dok nisi siguran u ime.'},
+ {id:'t10',ph:1,o:'ti',d:2,x:'Pregledaj i pošalji Gmail nacrte (dodaj adrese primalaca i potpis)',n:'Gmail → Nacrti. Odgovore kopiraj u tab Proizvod → Dobavljači.'},
+ {id:'t11',ph:1,o:'ti',d:3,x:'Pošalji upit Agenciji za sigurnost hrane BiH i traži pisani odgovor',n:'Sačuvaj odgovor: to je dokaz da si pitao nadležnog i šta ti je rekao.'},
+ {id:'t12',ph:1,o:'ti',d:6,x:'Pozovi 2 kurirske službe: cijena, otkupnina (COD), rok isplate, povrat',n:'Pitaj: cijena pošiljke do 1 kg u BiH, naknada za otkupninu, rok isplate novca, cijena povrata, broj pokušaja dostave, integracija sa Shopify ili CSV, SMS obavijest kupcu.'},
+ {id:'t13',ph:1,o:'zajedno',d:8,x:'Unesi ponude dobavljača; Claude ih ocjenjuje po scorecardu',tab:'proizvod',pb:'supplier_score'},
+ {id:'t14',ph:1,o:'ti',d:8,x:'Zatraži uzorak i certifikat analize (CoA) uz izjavu da nema nedeklarisanih lijekova',n:'Cilj: dokument po seriji (sastav, mikrobiologija, teški metali) + izjava da nema sildenafila, tadalafila, vardenafila i analoga. Bez toga ne idemo dalje.'},
+ {id:'t15',ph:1,o:'zajedno',d:9,x:'Odredi cijenu i ponudu (1/2/3 kutije) u tabu Finansije',dep:['d_supplier'],tab:'finansije'},
+ {id:'t16',ph:1,o:'claude',d:9,x:'Provjera usklađenosti sastava i deklaracije prije objave',pb:'compliance_fix',tab:'uskladjenost'},
+ {id:'t20',ph:2,o:'claude',d:5,x:'Shopify probna prodavnica (preview): struktura i tema',dep:['d_platform'],n:'Probna prodavnica bez objave; poslije ovog koraka dodajem proizvode kad su cijena i dobavljač potvrđeni.'},
+ {id:'t21',ph:2,o:'claude',d:7,x:'Stranica proizvoda + advertorial (uz provjeru tvrdnji)',dep:['d_hero'],pb:'product_page'},
+ {id:'t22',ph:2,o:'claude',d:8,x:'10 angleova + 6 skripti za video + 3 statične reklame',pb:'angles'},
+ {id:'t23',ph:2,o:'ti',d:9,x:'Odobri tekstove (samo one koji su prošli provjeru tvrdnji)',tab:'uskladjenost'},
+ {id:'t24',ph:2,o:'claude',d:9,x:'Nacrt pravnih stranica: uslovi, povrat, privatnost',pb:'legal_pages',n:'Nacrt mora pregledati pravnik prije objave.'},
+ {id:'t25',ph:2,o:'ti',d:12,x:'Shopify plan + plaćanje pri dostavi + dostava + domen',dep:['d_platform','d_entity'],n:'Postavke → Plaćanja → ručni način plaćanja „Plaćanje pri dostavi“. Provjeri aktuelnu cijenu plana.'},
+ {id:'t26',ph:2,o:'ti',d:10,x:'Meta Business nalog, Facebook stranica, verifikacija domena, Pixel',n:'Potrebna je tvoja identifikacija i kartica. Nikad nikome ne daj lozinku.'},
+ {id:'t27',ph:2,o:'zajedno',d:12,x:'Proces potvrde narudžbe (poziv ili Viber u roku 2 h) i šabloni poruka',pb:'cod_flow',n:'Potvrda narudžbi značajno smanjuje odbijene pošiljke. Brojku mjerimo u testu.'},
+ {id:'t28',ph:2,o:'ti',d:13,x:'Snimi 2–3 kratka UGC videa ili odobri AI kreative (troši kredite)',n:'Prije generisanja javljam cijenu u kreditima.'},
+ {id:'t30',ph:3,o:'ti',d:14,x:'ODOBRENJE: uplata reklamnog budžeta (do 300 €)',dep:['d_spend'],n:'Tvoj novac i tvoja odluka. Uplati tek kad su zeleni: tvrdnje, shop, potvrda narudžbi, kurir.'},
+ {id:'t31',ph:3,o:'claude',d:14,x:'6 reklama (3 angle × 2 kreative), UTM linkovi i pravila gašenja',pb:'ads_pack',tab:'marketing'},
+ {id:'t32',ph:3,o:'ti',d:15,x:'Pokreni kampanju prema vodiču',n:'Cilj: prodaja/narudžbe, jedan skup oglasa po angleu, 10–15 KM dnevno po oglasu, BiH, muškarci 30–55.'},
+ {id:'t33',ph:3,o:'zajedno',d:28,x:'Dnevni unos brojki u tab Marketing; Claude daje preporuku (ugasi/skaliraj)',pb:'test_review',tab:'marketing'},
+ {id:'t34',ph:3,o:'claude',d:28,x:'Sedmični izvještaj svakog ponedjeljka (automatski)',pb:'weekly'},
+ {id:'t40',ph:4,o:'zajedno',d:29,x:'Go/No-Go: pragovi iz taba Finansije (CPA, potvrda, preuzimanje)',pb:'go_nogo',tab:'finansije'},
+ {id:'t41',ph:4,o:'claude',d:30,x:'Plan skaliranja ili gašenja (ukupni gubitak do 500 €)'},
+ {id:'t42',ph:4,o:'zajedno',d:30,x:'Ako Go: retention (podsjetnik 25. dan), drugi proizvod, druga zemlja',tab:'zemlje'}];
+
+/* BLUEPRINT: [ključ, naslov, uputa, prijedlog Claudea] */
+C.BP=[
+ {n:'Proizvod',s:[
+  ['trziste','Tržište i problem','Veliki, hronični problem koji se ponavlja.','Muško zdravlje i vitalnost 35–55 u BiH i regiji: umor, pad energije, stres. Tržište validiramo testom, ne pretpostavkom.'],
+  ['avatar','Avatar','Uska ulazna grupa: dob, spol, situacija.','Muškarci 35–55, zaposleni, često s porodicom, na mobitelu. Sekundarni avatar: žene koje kupuju za partnera.'],
+  ['zelja','Želja kupca','Šta zapravo kupuje.','Osjećati se snažno i prisutno: energija za posao, porodicu i sebe. Ne prodajemo „potenciju“, nego osjećaj vitalnosti.'],
+  ['sastojak','Sastojak i dokazi','Poznat sastojak s dokazima.','Cink, selen, vitamin D3, B6 (+ magnezij): sastojci s odobrenim EU tvrdnjama. Bez biljnih „boostera“ i bez ikakvih lijekova.'],
+  ['mehanizam','Unique Mechanism','Zašto djeluje drugačije od onoga što je kupac probao.','Jedna kapsula dnevno u jutarnjoj rutini, transparentan sastav (doze u % NRV), certifikat analize po seriji. Mehanizam je jednostavnost + transparentnost, ne tajna formula.'],
+  ['format','Format','Kapsula, gummy, ulje, kapi…','Start: kapsule (stabilne doze, jeftinije). Gummy u fazi 2 kao diferencijacija.'],
+  ['doza','Doza i kvalitet','Stvarna doza, testovi, certifikati.','Doze unutar EFSA gornjih granica (provjeriti aktuelne vrijednosti sa stručnjakom). Svaka serija: CoA, mikrobiologija, teški metali.'],
+  ['linija','Linija proizvoda','Hero + dopune.','Start: 1 hero (vitalnost) + 2 pratnje (magnezij, B-kompleks). Zatim paketi od 3 mjeseca.'],
+  ['dobavljac','Dobavljač','Proizvođač/distributer.','Regionalni dobavljač s prijavljenim proizvodom i COD dostavom; najmanje 3 ponude; CoA obavezan.']]},
+ {n:'Shop',s:[
+  ['platforma','Platforma','Shopify, plaćanje, jezici.','Shopify (probna prodavnica) s plaćanjem pri dostavi kao ručnom metodom.'],
+  ['advertorial','Advertorial','Članak koji vodi na proizvod.','„Šta muškarci poslije 35 najčešće propuste u dnevnoj rutini“ → proizvod. Bez medicinskih tvrdnji.'],
+  ['prodajna','Prodajna stranica','Naslov, koristi, dokazi, garancija.','Naslov = želja (energija), 3 koristi uz odobrene tvrdnje, sastav i doze, garancija povrata, FAQ, „Plaćanje pri dostavi“ istaknuto.'],
+  ['ponuda','Ponuda','Paketi, popusti, garancija.','1 kutija / 2 + 1 gratis / 3 mjeseca; besplatna dostava iznad praga; podsjetnik za dopunu umjesto pretplate u startu.'],
+  ['cijena','Cijena i AOV','Cijena po mjesecu, prosječna narudžba.','Ciljana bruto marža od najmanje 60%; AOV od najmanje 80 KM kroz paket.'],
+  ['upsell','Upsell','Dodatna ponuda.','Pri telefonskoj potvrdi ponuditi dodatni proizvod (magnezij) u istoj pošiljci.'],
+  ['povjerenje','Povjerenje','Garancija, recenzije, priča.','Povrat novca 30 dana, lokalna kontakt adresa, CoA kao PDF. Nikakvih izmišljenih recenzija.'],
+  ['lokalizacija','Lokalizacija','Jezici i valute.','Bosanski/hrvatski/srpski, cijene u KM, dostava BiH; kasnije Srbija/Hrvatska.']]},
+ {n:'Marketing',s:[
+  ['angles','Lista angleova','5–10 razloga za kupovinu.','Pad energije poslije 35; jutarnja rutina; mikronutrijenti koje muškarci zaboravljaju; poklon za muža; transparentna formula; zimski imunitet (D, cink, selen).'],
+  ['kanali','Kanali','Meta, TikTok, Google…','Meta (FB/IG) za test; TikTok organski; Viber/WhatsApp za retention.'],
+  ['kreative','Kreative','UGC, edukacija, statične.','UGC video 20–30 s bez zdravstvenih tvrdnji u govoru + 3 statične reklame s odobrenim formulacijama.'],
+  ['hook','Hookovi','Prve 3 sekunde.','„Šta muškarci 35+ najčešće propuste u dnevnoj rutini?“; „Cink: mineral koji doprinosi održavanju normalnog nivoa testosterona u krvi.“'],
+  ['volumen','Volumen reklama','Koliko reklama, koliko često.','6 reklama na startu (3 angle × 2 kreative); novi set sedmično; ukupno do 300 € u 14 dana.'],
+  ['testiranje','Plan testiranja','Šta testiramo i kojim redom.','Prvo angle, pa kreativa. Pragovi gašenja unaprijed (tab Marketing).'],
+  ['organski','Organski sadržaj','Društvene mreže, zajednica.','TikTok/Instagram 3 objave sedmično poslije prvih narudžbi; edukacija o mikronutrijentima.']]},
+ {n:'Retention',s:[
+  ['pretplata','Pretplata','Ritam isporuke.','Faza 1: „mjesečni paket“ bez automatske naplate; podsjetnik Viberom 25. dana, isti COD. Faza 2: kartična pretplata kad postoji procesor.'],
+  ['onboarding','Onboarding','Prvih 30 dana.','Dan 0 potvrda; dan 2 dostava; dan 7 „kako ide“; dan 14 savjeti o rutini; dan 25 dopuna.'],
+  ['email','Viber / SMS / email','Šabloni.','Potvrda, dostava, savjeti, dopuna, povratak neaktivnih (playbook „Proces potvrde i retention“).'],
+  ['otkaz','Spašavanje otkaza','Prije odlaska kupca.','Opcije „pauziraj“ i „manji paket“; razlog nezadovoljstva ide u podršku.'],
+  ['lojalnost','Lojalnost','Nagrade i preporuke.','10% popusta na 3. kutiju; preporuka prijatelju poslije prvih 30 narudžbi.']]},
+ {n:'Operacije',s:[
+  ['zalihe','Zalihe','Ko drži robu.','Dobavljač drži zalihe; mi ne držimo robu u fazi testa.'],
+  ['dostava','Dostava i kurir','COD kurir.','2 ponude kurira; rok 1–3 radna dana; isplata otkupnine najviše 7 dana.'],
+  ['podrska','Podrška','Kanali i vrijeme odgovora.','Viber/WhatsApp Business + email; odgovor unutar 2 h u radno vrijeme; šabloni.'],
+  ['alati','Alati','Softver.','Shopify, Viber Business, ova aplikacija, Claude.'],
+  ['tim','Tim','Ko šta radi.','Ti: odluke, novac, pozivi. Claude: analiza, tekstovi, planovi. Freelancer za video po potrebi.']]},
+ {n:'Finansije i pravo',s:[
+  ['unit','Unit economics','Marža po narudžbi.','Vidi tab Finansije: break-even CPA za COD model (potvrda i preuzimanje).'],
+  ['ciljevi','Ciljevi metrika','Pragovi uspjeha.','CPA najviše 70% break-eva; potvrda narudžbi najmanje 65%; preuzimanje najmanje 80%.'],
+  ['budzet','Budžet','Početni kapital.','Najviše 500 € (oko 978 KM): reklame do 300 €, uzorci, domen i shop do 150 €, rezerva.'],
+  ['regulativa','Regulativa','Registracija, tvrdnje.','Prije prodaje: pisani odgovor Agencije za sigurnost hrane BiH; sastav bez lijekova (CoA); samo odobrene tvrdnje.'],
+  ['gdpr','Privatnost i uslovi','Pravne stranice.','Politika privatnosti, uslovi, povrat za kupovinu na daljinu (provjeriti rok u BiH), podaci kupaca samo za narudžbe.']]}];
+
+/* ZEMLJE: men u milionima (procjena), cpm u USD (Lebesgue 2026), s = bodovi 1–5 (size i ad se računaju ako nisu upisani) */
+C.CRIT=[
+ {k:'size',n:'Veličina tržišta (muškarci)',w:15,h:'Računa se iz broja muškaraca (log skala).'},
+ {k:'demand',n:'Potražnja (prijavljene tegobe)',w:5,h:'Studije nisu uporedive među zemljama; zato mala težina.'},
+ {k:'ad',n:'Cijena reklama (CPM)',w:20,h:'Niži CPM = više bodova.'},
+ {k:'cod',n:'Plaćanje pri dostavi / navike plaćanja',w:20,h:'Koliko kupci prihvataju COD.'},
+ {k:'reg',n:'Regulatorna lakoća',w:20,h:'Za prodavca izvan EU; EU zemlje traže EU operatora i notifikaciju.'},
+ {k:'lang',n:'Jezik i podrška',w:20,h:'Možeš li sam voditi oglase i podršku.'}];
+C.CTRY=[
+ {id:'ba',n:'BiH',men:1.6,cpm:null,cpmEst:3,s:{demand:3,cod:5,reg:3,lang:5},why:'COD 46,4% online plaćanja (2024), kartice 43,1%. CPM nije u izvorima, procjena. Pravila o dodacima prehrani u izmjeni (nacrt pravilnika).'},
+ {id:'rs',n:'Srbija',men:3.2,cpm:2.77,s:{demand:3,cod:5,reg:3,lang:4.5},why:'Najniži CPM u uzorku (Lebesgue: $2,77). COD navika je procjena, nije potvrđena u ovoj sesiji.'},
+ {id:'hr',n:'Hrvatska',men:1.9,cpm:5.39,s:{demand:3,cod:3.5,reg:2.5,lang:4.5},why:'EU zemlja: notifikacija proizvoda u Hrvatskoj i EU operator. Isti jezik.'},
+ {id:'pl',n:'Poljska',men:17.4,cpm:5.55,s:{demand:3.5,cod:3,reg:2,lang:1.5},why:'Studija: ED 30,1–61,1% zavisno od definicije. Plaćanje: BLIK/prijenos dominiraju (A2A 70%), COD opada; stariji izvor 48% online kupaca.'},
+ {id:'it',n:'Italija',men:28.7,cpm:6.06,s:{demand:4,cod:3,reg:2,lang:1},why:'Studija 8 zemalja: ED 48,6%, najviše u uzorku. COD tradicija postoji, podaci o udjelu su kontradiktorni.'},
+ {id:'es',n:'Španija',men:24,cpm:6.65,s:{demand:3,cod:2.5,reg:2,lang:1},why:'Nacionalna ED studija nije nađena u ovom istraživanju. Najveći medijan broja spermatozoida u starijoj evropskoj studiji.'},
+ {id:'at',n:'Austrija',men:4.5,cpm:8.63,s:{demand:3,cod:1.5,reg:2,lang:2},why:'Nema austrijskog COD ni ED podatka u izvorima. Skupi oglasi.'}];
+
+/* MARKETING: bank angleova (svi predloženi u okviru odobrenih tvrdnji) */
+C.ANG=[
+ {id:'a1',t:'Pad energije poslije 35',av:'Muškarci 35–50, radno aktivni',hook:'Šta muškarci poslije 35 najčešće propuste u dnevnoj rutini?',cl:'B6, B12, folat: smanjenje umora i malaksalosti',r:'nizak'},
+ {id:'a2',t:'Jutarnja rutina',av:'Muškarci 30–50',hook:'Jedna kapsula uz doručak. To je cijela rutina.',cl:'Cink: normalna kognitivna funkcija',r:'nizak'},
+ {id:'a3',t:'Mikronutrijenti koje muškarci zaboravljaju',av:'Muškarci 30–55',hook:'Cink i selen: dva minerala o kojima se rijetko govori.',cl:'Cink: održavanje normalnog nivoa testosterona u krvi; selen: normalna spermatogeneza',r:'srednji'},
+ {id:'a4',t:'Poklon za muža/partnera',av:'Žene 30–50',hook:'Poklon koji govori: brinem o tebi.',cl:'Opšte, bez tvrdnji u naslovu',r:'nizak'},
+ {id:'a5',t:'Planiranje porodice (normalna plodnost)',av:'Muškarci 28–40',hook:'Za muškarce koji o zdravlju razmišljaju unaprijed.',cl:'Cink: normalna plodnost i reprodukcija; selen: normalna spermatogeneza',r:'visok (Meta, zdravlje reprodukcije, samo 18+)'},
+ {id:'a6',t:'Transparentna formula',av:'Skeptični kupci',hook:'Sve doze na etiketi. Certifikat analize za svaku seriju.',cl:'Bez tvrdnji; dokaz je dokument',r:'nizak'},
+ {id:'a7',t:'Rekreacija 35+',av:'Muškarci koji treniraju',hook:'Rekreacija ne prestaje s godinama.',cl:'Magnezij i D: normalna funkcija mišića',r:'nizak'},
+ {id:'a8',t:'Kosa i nokti',av:'Muškarci 30–50',hook:'Rutina za kosu počinje iznutra.',cl:'Cink i selen: održavanje normalne kose',r:'srednji'},
+ {id:'a9',t:'Zimski imunitet (sezonski, decembar)',av:'Odrasli 30–55',hook:'Zima traži rutinu. Počni s vitaminom D i cinkom.',cl:'D, cink, selen: normalna funkcija imunološkog sistema',r:'nizak'},
+ {id:'a10',t:'Kancelarijski umor',av:'Muškarci 30–50, uredski posao',hook:'Poslije 15 sati glava ne radi isto?',cl:'Magnezij i B vitamini: smanjenje umora i malaksalosti',r:'srednji (pitanje o stanju)'}];
+
+C.RED=[
+ 'Nudi „prirodnu Viagru“, „booster testosterona“ ili „garantovano povećanje“.',
+ 'Neće dati certifikat analize (CoA) po seriji ili nudi samo „opšti certifikat“.',
+ '„Proprietary blend“: nema pojedinačnih doza sastojaka.',
+ 'Cijena nenormalno niska u odnosu na ostale ponude.',
+ 'Traži da u reklamama koristiš medicinske tvrdnje ili „kliničke studije“ koje ne možeš provjeriti.',
+ 'Ne zna odgovoriti o prijavi/notifikaciji proizvoda za BiH ili EU.',
+ 'Šalje robu bez deklaracije na jeziku tržišta.'];
+
+/* PROVJERA TVRDNJI: re se kompajlira kao /re/iu; \p{L} umjesto \b zbog č, ć, š, ž, đ */
+const L='(?<![\\p{L}])';
+C.BAN=[
+ {id:'ed',sev:'visok',re:L+'(impotenc\\p{L}*|erektiln\\p{L}*|erekcij\\p{L}*|disfunkcij\\p{L}*|erectile|erection|impoten\\p{L}*)',why:'Tvrdnja o erekciji/impotenciji je medicinska (liječenje poremećaja). Za dodatke prehrani nije dozvoljena.',alt:'„Cink doprinosi održavanju normalnog nivoa testosterona u krvi.“ ili „Cink doprinosi normalnoj plodnosti i reprodukciji.“'},
+ {id:'drug',sev:'visok',re:L+'(viagr\\p{L}*|cialis|sildenafil|tadalafil|vardenafil)',why:'Spominjanje lijekova za potenciju. Nikad.',alt:'Ukloni cijelu rečenicu.'},
+ {id:'pot',sev:'visok',re:L+'(potencij\\p{L}*|libid\\p{L}*|penis\\p{L}*|male enhancement|enlarg\\p{L}*|erekt\\p{L}*|seksualn\\p{L}*\\s+(moć|performans\\p{L}*|snag\\p{L}*|poboljšanj\\p{L}*|izdržljivost))',why:'„Potencija“, libido i veličina nisu odobrene tvrdnje; Meta zabranjuje fokus na seksualno poboljšanje.',alt:'Piši o energiji, rutini i odobrenim tvrdnjama o plodnosti/testosteronu.'},
+ {id:'cure',sev:'visok',re:L+'(liječ\\p{L}*|izliječ\\p{L}*|lijek\\p{L}*|terapij\\p{L}*|cure[sd]?|treat(s|ment)?)',why:'Obećanje liječenja. Dodatak prehrani ne liječi bolesti.',alt:'„Doprinosi normalnom…“ (formulacija iz registra).'},
+ {id:'dis',sev:'visok',re:L+'(dijabet\\p{L}*|karcinom\\p{L}*|tumor\\p{L}*|hipertenzij\\p{L}*|prostat\\p{L}*|neplodn\\p{L}*|depresij\\p{L}*|anksiozn\\p{L}*|nesanic\\p{L}*|diabet\\p{L}*|prostate|infertil\\p{L}*)',why:'Naziv bolesti ili poremećaja u tvrdnji.',alt:'Opiši rutinu ili sastav, ne bolest.'},
+ {id:'tboost',sev:'visok',re:L+'((povećava|podiže|diže|pojačava|boost\\p{L}*)\\s+(\\p{L}+\\s+){0,2}testosteron\\p{L}*|testosteron\\p{L}*\\s+booster|booster\\s+testosteron\\p{L}*|testosterone booster)',why:'Dozvoljeno je samo „održavanje normalnog nivoa testosterona u krvi“ (cink). „Povećanje“ i „booster“ nisu odobreni.',alt:'„Cink doprinosi održavanju normalnog nivoa testosterona u krvi.“'},
+ {id:'guar',sev:'visok',re:L+'(garantovan\\p{L}*|garantuje\\p{L}*|100\\s*%\\s*(efikasn\\p{L}*|rezultat\\p{L}*|uspješn\\p{L}*|siguran|sigurn\\p{L}*)|trajn\\p{L}*\\s+(rješenj\\p{L}*|rezultat\\p{L}*)|čud\\p{L}*|bez nuspojav\\p{L}*)',why:'Garancija rezultata ili sigurnosti nije dokaziva.',alt:'Opiši sastav, dozu i jasno navedi šta tvrdnja kaže.'},
+ {id:'time',sev:'srednji',re:L+'(za|već za|u roku od)\\s+\\d+\\s*(dan\\p{L}*|sat\\p{L}*|sedmic\\p{L}*)',why:'Vremenski specifično obećanje rezultata.',alt:'Ukloni vremenski okvir.'},
+ {id:'tst',sev:'srednji',re:L+'testosteron\\p{L}*',why:'Testosteron smije stajati samo u formulaciji „održavanje normalnog nivoa testosterona u krvi“ (cink).',alt:'„Cink doprinosi održavanju normalnog nivoa testosterona u krvi.“'},
+ {id:'attr',sev:'srednji',re:L+'(imaš|imate|patiš|patite|muči li te|mučite li se|da li imaš|da li imate)\\s+(li\\s+)?(problem\\p{L}*|poteškoć\\p{L}*|tegob\\p{L}*)',why:'Pitanje koje pretpostavlja zdravstveno stanje čitaoca (pravila Meta reklama o ličnim atributima).',alt:'Piši o rutini ili informaciji, ne o stanju čitaoca.'},
+ {id:'ba',sev:'srednji',re:L+'(prije i poslije|before and after|before\\/after)',why:'Prikaz „prije/poslije“ za zdravlje je restriktivan u reklamama.',alt:'Ukloni.'},
+ {id:'auth',sev:'srednji',re:L+'((ljekari|doktori|urolozi|stručnjaci)\\s+(preporučuju|savjetuju)|klinički\\s+(dokazan\\p{L}*|testiran\\p{L}*)|naučno\\s+dokazan\\p{L}*)',why:'Autoritet ili studija koje moraš moći dokazati dokumentom.',alt:'Navedi samo ono što imaš u dokumentu; ili ukloni.'}];
+
+/* Rečenice koje se ne smatraju tvrdnjom (odricanja) */
+C.OKPH=['nije lijek','ne liječi','nije namijenjen liječenju','nije zamjena za','dodatak prehrani nije'];
+
+/* OSNOVNE ODOBRENE TVRDNJE: [nutrijent u registru, ključna riječ, radni prijevod] */
+C.CORE=[
+ ['Zinc','fertility','Cink doprinosi normalnoj plodnosti i reprodukciji.'],
+ ['Zinc','testosterone','Cink doprinosi održavanju normalnog nivoa testosterona u krvi.'],
+ ['Zinc','cognitive','Cink doprinosi normalnoj kognitivnoj funkciji.'],
+ ['Zinc','immune','Cink doprinosi normalnom funkcionisanju imunološkog sistema.'],
+ ['Zinc','oxidative','Cink doprinosi zaštiti ćelija od oksidativnog stresa.'],
+ ['Selenium','spermatogenesis','Selen doprinosi normalnoj spermatogenezi.'],
+ ['Selenium','immune','Selen doprinosi normalnom funkcionisanju imunološkog sistema.'],
+ ['Selenium','thyroid','Selen doprinosi normalnoj funkciji štitne žlijezde.'],
+ ['Selenium','oxidative','Selen doprinosi zaštiti ćelija od oksidativnog stresa.'],
+ ['Vitamin B6','hormonal','Vitamin B6 doprinosi regulaciji hormonske aktivnosti.'],
+ ['Vitamin B6','tiredness','Vitamin B6 doprinosi smanjenju umora i malaksalosti.'],
+ ['Vitamin B6','energy-yielding','Vitamin B6 doprinosi normalnom energetskom metabolizmu.'],
+ ['Vitamin B12','tiredness','Vitamin B12 doprinosi smanjenju umora i malaksalosti.'],
+ ['Vitamin B12','energy-yielding','Vitamin B12 doprinosi normalnom energetskom metabolizmu.'],
+ ['Vitamin D','muscle','Vitamin D doprinosi održavanju normalne funkcije mišića.'],
+ ['Vitamin D','immune','Vitamin D doprinosi normalnom funkcionisanju imunološkog sistema.'],
+ ['Vitamin D','bones','Vitamin D doprinosi održavanju normalnih kostiju.'],
+ ['Magnesium','tiredness','Magnezij doprinosi smanjenju umora i malaksalosti.'],
+ ['Magnesium','nervous','Magnezij doprinosi normalnom funkcionisanju nervnog sistema.'],
+ ['Magnesium','psychological','Magnezij doprinosi normalnoj psihološkoj funkciji.'],
+ ['Magnesium','muscle','Magnezij doprinosi normalnoj funkciji mišića.'],
+ ['Vitamin C','tiredness','Vitamin C doprinosi smanjenju umora i malaksalosti.'],
+ ['Folate','tiredness','Folat doprinosi smanjenju umora i malaksalosti.'],
+ ['Creatine','successive','Kreatin povećava fizičku učinkovitost pri uzastopnim kratkim naporima visokog intenziteta (3 g/dan; odrasli s treningom visokog intenziteta).']];
+
+C.RULES=`PRAVILA (obavezna za sav tekst koji pišeš):
+1) Proizvod je dodatak prehrani, ne lijek. Nikad ne obećavaj liječenje, prevenciju ni ublažavanje bolesti ili poremećaja.
+2) Zdravstvene tvrdnje samo iz popisa odobrenih tvrdnji (EU Uredba 432/2012) ispod, bez promjene značenja i samo uz uslov da proizvod ispunjava uslov (npr. mora biti izvor tog nutrijenta).
+3) ZABRANJENO: impotencija, erekcija, potencija, libido, povećanje/veličina, „booster“ testosterona, viagra/cialis/sildenafil/tadalafil, liječenje, garancije, vremenska obećanja („za 7 dana“), „prije/poslije“, imena bolesti.
+4) Ne pretpostavljaj da čitalac ima zdravstveni problem (pravila Meta reklama): piši o rutini, informaciji i sastavu, ne „Imaš li problem sa…?“.
+5) Ništa izmišljeno: bez lažnih recenzija, certifikata, ljekara, studija i brojki. Šta ne znaš, označi [PROVJERITI].
+6) Jezik: bosanski (ijekavica), jasno i konkretno; cijene u KM.`;
+
+/* PLAYBOOKI: in = polja forme; p(v) = tekst zadatka; tier = default | complex */
+C.PB=[
+ {id:'names',n:'Imena branda',d:'10 imena s tagline-om i rizikom zabune.',in:[{k:'stil',l:'Stil (opcionalno)',ph:'npr. snažno, jednostavno, nordijski'}],
+  p:v=>`Zadatak: predloži 10 imena branda za muški wellness/vitalnost (hero proizvod prema odlukama) za BiH i region. Kriteriji: kratko (do 10 slova), lako za izgovor na bosanskom/hrvatskom/srpskom, bez medicinskih ili seksualnih asocijacija, ne smije ličiti na postojeće brendove (izbjegni imena iz liste konkurenata). ${v.stil?'Stil: '+v.stil+'.':''} Za svako ime: značenje, tagline bez zdravstvenih tvrdnji i rizik od zabune (nisko/srednje/visoko). Na kraju top 3 i zašto. Ne tvrdi da je domen slobodan, napiši da treba provjeriti.`},
+ {id:'angles',n:'Angleovi + skripte reklama',d:'10 angleova, 6 video skripti, 3 statične reklame.',in:[{k:'fokus',l:'Fokus (opcionalno)',ph:'npr. zimski imunitet'}],
+  p:v=>`Zadatak: 1) tabela od 10 marketing angleova za naš hero (angle, avatar, želja, hook u jednoj rečenici, koja odobrena tvrdnja ga podržava). 2) 6 skripti za video reklame (20–30 s, UGC stil) za 3 najbolja angle: hook u prvih 3 sekunde, scena, govor (bez zdravstvenih tvrdnji u govoru), CTA „Naruči, plaćanje pri dostavi“. 3) 3 statične reklame (naslov do 40 znakova, tekst do 125 znakova, CTA). ${v.fokus?'Fokus: '+v.fokus+'.':''} Svaku tvrdnju prepiši doslovno iz popisa odobrenih.`},
+ {id:'product_page',n:'Stranica proizvoda + advertorial',d:'Kompletan tekst stranice i kratki advertorial.',in:[],tier:'complex',
+  p:()=>`Zadatak: napiši 1) stranicu proizvoda za hero: naslov, podnaslov, 3 koristi (svaka uz doslovnu odobrenu tvrdnju), tabela sastava s dozama [DOZA: PROVJERITI sa dobavljačem], kako se koristi, 6 pitanja i odgovora, garancija povrata, informacija „plaćanje pri dostavi“, obavezna napomena (dodatak prehrani, ne zamjenjuje raznovrsnu prehranu). 2) advertorial od oko 350 riječi: edukativan članak o dnevnoj rutini i mikronutrijentima koji vodi na proizvod, bez bolesti i bez „prije/poslije“.`},
+ {id:'legal_pages',n:'Pravne stranice (nacrt)',d:'Uslovi, povrat, privatnost.',in:[],
+  p:()=>`Zadatak: nacrt tri stranice za online prodavnicu u BiH: uslovi prodaje (plaćanje pri dostavi, dostava, rokovi), povrat i reklamacije (kupovina na daljinu; rok za odustanak označi [PROVJERITI sa pravnikom]), politika privatnosti (koje podatke prikupljamo: ime, adresa, telefon; svrha; čuvanje). Označi sva mjesta koja pravnik mora potvrditi. Ne izmišljaj podatke o firmi: koristi [NAZIV FIRME], [ADRESA], [JIB/PDV].`},
+ {id:'cod_flow',n:'Proces potvrde i retention',d:'Šabloni za poziv i Viber poruke.',in:[],
+  p:()=>`Zadatak: napiši proces za narudžbe s plaćanjem pri dostavi: 1) skripta telefonskog poziva potvrde (do 60 s) i poruka za Viber ako se kupac ne javi; 2) poruke: potvrda narudžbe, kurir je krenuo, dan 7 „kako ide“, dan 14 savjeti o rutini (bez tvrdnji o bolestima), dan 25 podsjetnik za dopunu s ponudom paketa, povratak neaktivnih (dan 45), reakcija na odbijenu pošiljku. Svaka poruka do 300 znakova.`},
+ {id:'ads_pack',n:'Paket reklama + UTM + pravila gašenja',d:'6 reklama, nazivi, UTM, targeting, pragovi.',in:[{k:'url',l:'Adresa stranice (za UTM)',ph:'https://…'}],tier:'complex',
+  p:v=>`Zadatak: pripremi paket za plaćeni test u BiH (budžet prema odlukama). 1) 6 reklama = 3 angle × 2 kreative, svaka s nazivom po konvenciji [angle]_[kreativa]_[datum], primarnim tekstom (do 125 znakova), naslovom i CTA. 2) UTM parametri za svaku (${v.url||'[URL]'}). 3) targeting: BiH, muškarci 30–55, bez interesa vezanih za zdravstvena stanja. 4) dnevni budžet po oglasu u KM. 5) pravila gašenja i skaliranja s brojkama iz stanja (break-even CPA, ciljni CPA). Svaka tvrdnja doslovno iz popisa odobrenih.`},
+ {id:'test_review',n:'Analiza testa',d:'Šta ugasiti, šta skalirati, šta testirati dalje.',in:[],tier:'complex',
+  p:()=>`Zadatak: analiziraj tabelu testova iz stanja. Za svaki oglas: verdikt (UGASI/DRŽI/SKALIRAJ/ČEKAJ) s brojkama (CPA naspram break-eva i cilja). Zatim: preraspodjela preostalog budžeta, 3 hipoteze za sljedeći krug i da li je uzorak dovoljan za zaključak (najmanje 20 narudžbi ukupno). Budi strog: ako podaci ne dozvoljavaju zaključak, reci to.`},
+ {id:'go_nogo',n:'Go / No-Go odluka',d:'Odluka na kraju 30 dana.',in:[],tier:'complex',
+  p:()=>`Zadatak: pripremi Go/No-Go odluku iz stanja (Finansije, testovi, budžet). Format: odluka (GO / ITERIRAJ / NO-GO) u prvoj liniji; 5 brojki koje je odredile (CPA, potvrda, preuzimanje, marža, potrošeno naspram limita); scenarij za sljedećih 30 dana ako je GO (budžet, cilj); šta tačno ugasiti ako je NO-GO; najveći rizici. Ako je uzorak premalen, reci da nema dovoljno podataka.`},
+ {id:'weekly',n:'Sedmični izvještaj',d:'Jedna strana: šta je rađeno, šta kasni, plan sedmice.',in:[],
+  p:()=>`Zadatak: sedmični izvještaj iz stanja: 1) gdje smo (dan od 30, faza); 2) urađeno; 3) kasni (zadaci iza roka); 4) novac (potrošeno naspram limita, CPA naspram cilja); 5) čeka tvoju odluku/odobrenje; 6) plan sljedeće sedmice kao linije „ZADATAK: [Stub] opis“. Kratko, bez općih savjeta.`},
+ {id:'rfq',n:'Upit dobavljaču (EN email)',d:'Email za private label ili dropship partnera.',in:[{k:'tip',l:'Tip partnera',ph:'private label / dropship distributer'},{k:'zemlja',l:'Zemlja dobavljača',ph:'npr. Poland'}],
+  p:v=>`Zadatak: napiši kratak profesionalan email NA ENGLESKOM dobavljaču (${v.tip||'private label / dropship'}, ${v.zemlja||'EU'}). Traži: pojedinačne doze sastojaka (bez proprietary blendova), CoA po seriji, pisanu potvrdu da proizvod ne sadrži PDE-5 inhibitore i druge farmaceutske tvari, minimalnu količinu i cijenu po komadu, opciju dropshippinga (naknada po narudžbi, dostava u BiH, rok, COD), da li je proizvod prijavljen/notificiran za BiH, certifikate (GMP/HACCP/ISO 22000), uzorak, uslove plaćanja. Potpis [Ime], [Firma]. Do 200 riječi.`},
+ {id:'supplier_score',n:'Ocjena dobavljača',d:'Zalijepi ponudu: dobiješ scorecard i pitanja.',in:[{k:'ponuda',l:'Tekst ponude',ph:'Zalijepi odgovor dobavljača',rows:6}],tier:'complex',
+  p:v=>`Zadatak: ocijeni ponudu dobavljača po scorecardu: CoA po seriji, izjava o odsustvu farmaceutskih tvari, prijava za BiH, COD/dostava, minimalna količina, cijena, rok, deklaracija na jeziku. Za svaku stavku DA/NE/NEJASNO uz citat iz ponude. Zatim crveni alarmi, 5 pitanja koja treba postaviti i preporuka (nastaviti/odustati). Ponuda:\n"""${v.ponuda||'(nije zalijepljeno)'}"""`},
+ {id:'competitor',n:'Analiza konkurenta',d:'Šta kopiramo kao obrazac, šta nikako.',in:[{k:'brend',l:'Brend iz liste',ph:'npr. Noverly'}],
+  p:v=>`Zadatak: analiziraj konkurenta „${v.brend||'(upiši brend)'}“ iz liste konkurenata (koristi podatke iz priloga). Odgovori u 3 dijela: KOPIRAMO OBRAZAC (struktura ponude, format, tok stranice, kanal, tip kreative), NE KOPIRAMO (medicinske tvrdnje, imena, tekstovi, slike), KAKO SE RAZLIKUJEMO (iskreno, uz naš hero i odobrene tvrdnje). Navedi koje njihove tvrdnje bi kod nas bile nedozvoljene.`},
+ {id:'compliance_fix',n:'Ispravi tvrdnje',d:'Zalijepi tekst: dobiješ usklađenu verziju.',in:[{k:'tekst',l:'Tekst',ph:'Zalijepi tekst reklame ili stranice',rows:6}],
+  p:v=>`Zadatak: prepravi tekst tako da bude u potpunosti usklađen s pravilima i popisom odobrenih tvrdnji. Zadrži namjeru i ton. Ispod teksta nabroji šta si promijenio i zašto. Tekst:\n"""${v.tekst||'(nije zalijepljeno)'}"""`},
+ {id:'country_deep',n:'Dubinska analiza zemlje',d:'Pravni put, plaćanje, logistika, test.',in:[{k:'zemlja',l:'Zemlja',ph:'npr. Poljska'}],tier:'complex',
+  p:v=>`Zadatak: dubinska analiza zemlje „${v.zemlja||'(upiši)'}“ za naš biznis: pravni put za prodavca iz BiH (EU operator, notifikacija, deklaracija), plaćanje (COD ili lokalne metode), logistika i kuriri, očekivani trošak oglasa, regulatorni i reklamni rizici, šta tačno testirati za 300 €. Koristi podatke iz taba Zemlje. Ono što nije potvrđeno označi [PROVJERITI]. Završi preporukom: ulazimo / čekamo / ne ulazimo i zašto.`},
+ {id:'hero_brief',n:'Specifikacija hero proizvoda',d:'Okvir za razgovor s dobavljačem i stručnjakom.',in:[],tier:'complex',
+  p:()=>`Zadatak: pripremi okvir specifikacije za hero proizvod (cink + selen + vitamin D3 + B6, kapsule, 60 komada): oblik svakog sastojka (npr. koji oblik cinka), predloženi opseg doza izražen u % NRV i napomena o EFSA gornjim granicama koje treba provjeriti, uslov „izvor“ za svaku tvrdnju, popis upozorenja za etiketu, lista pitanja za dobavljača i za kvalifikovanog nutricionistu. Ne daj konačne doze kao savjet: označi da konačnu specifikaciju potvrđuje stručnjak i dobavljač.`}];
+
+C.CHK={
+ bih:[
+  ['b1','Registrovan subjekt (s.p./d.o.o.) i poslovni račun','ti','Bez toga nema legalne prodaje, računa ni ugovora s kurirom.'],
+  ['b2','Pisani upit Agenciji za sigurnost hrane BiH (i nadležnom entitetskom ministarstvu zdravlja/inspektoratu) o proceduri za dodatke prehrani','ti','Nacrt novog pravilnika bio je u javnim konsultacijama; starija pravila traže prijavu proizvoda. Potvrdi šta je na snazi danas.'],
+  ['b3','Proizvod je prijavljen/notificiran za BiH (prijavu radi uvoznik/proizvođač/distributer)','ti','Ne prodaj proizvod koji nije prijavljen.'],
+  ['b4','Deklaracija na jeziku u upotrebi: naziv, sastojci, doze, upozorenja, rok trajanja, serija, proizvođač/uvoznik','zajedno',''],
+  ['b5','CoA po seriji + izjava da NEMA sildenafila, tadalafila, vardenafila i analoga','ti','Nulta tolerancija. Vidi sigurnosno upozorenje ispod.'],
+  ['b6','Sve tvrdnje samo iz EU registra (Uredba 432/2012), provjereno alatom iznad','claude',''],
+  ['b7','Uslovi prodaje, povrat (kupovina na daljinu; provjeri rok), kontakt prodavca na stranici','claude','Pravnik mora pregledati.'],
+  ['b8','Politika privatnosti i zaštita ličnih podataka kupaca','claude',''],
+  ['b9','Knjigovodstvo i porezi: PDV obaveza (prag provjeri s knjigovođom), račun/otpremnica za pouzeće','ti',''],
+  ['b10','Ugovor s kurirom: otkupnina (COD), rok isplate, povrat','ti','']],
+ eu:[
+  ['e1','EU operator (odgovorno lice) u zemlji prodaje','ti','Kao prodavac izvan EU obično trebaš partnera koji je operator i radi notifikaciju (provjeri s lokalnim konsultantom).'],
+  ['e2','Notifikacija dodatka prehrani nadležnom organu zemlje (npr. PL: GIS; IT: Ministero della Salute; ES: AESAN; AT: nadležno ministarstvo; HR: ministarstvo zdravstva)','ti','Opšte poznato, nije potvrđeno u ovoj sesiji: potvrdi u svakoj zemlji.'],
+  ['e3','Etiketa na jeziku zemlje (Uredba 1169/2011) i tvrdnje samo iz registra (1924/2006, 432/2012)','zajedno',''],
+  ['e4','GDPR (politika privatnosti, saglasnosti) i PDV za prodaju potrošačima u EU','ti','Savjet knjigovođe/poreznog savjetnika.'],
+  ['e5','Plaćanje: lokalne metode (PL: BLIK/prijenos; IT: kartice, PayPal; ES/AT: kartice, lokalni načini)','zajedno','COD-only prodavnica u EU gubi dio kupaca.']],
+ meta:[
+  'Meta dozvoljava proizvode za seksualno i reproduktivno zdravlje samo ako je fokus na zdravlju, a ne na seksualnom zadovoljstvu ili poboljšanju, i samo za 18+.',
+  'Proizvodi usmjereni na seksualno zadovoljstvo ili poboljšanje (enhancement) nisu dozvoljeni u reklamama.',
+  'Lijekovi na recept idu pod posebna pravila (Drugs and Pharmaceuticals). „Nesigurni suplementi“ su zabranjeni.',
+  'U praksi odlučuju riječi i okvir: isti proizvod prolazi ili pada zavisno od formulacije.',
+  'Opšte poznato (nije potvrđeno u ovoj sesiji): reklama ne smije tvrditi ni nagovještavati da čitalac ima zdravstveno stanje, a prikazi „prije/poslije“ za zdravlje su restriktivni.'],
+ safe:[
+  'FDA je više puta objavila da proizvodi za „mušku potenciju“ sadrže skrivene lijekove (npr. sildenafil, tadalafil) koji nisu navedeni na etiketi.',
+  'Pravilo: nijedan proizvod bez CoA po seriji i bez pisane izjave dobavljača o odsustvu farmaceutskih tvari. Nema izuzetaka i nema „provjerenih“ prodavača.',
+  'Prvi test: nezavisna laboratorijska analiza uzorka prije prve prodaje (nacrt upita je u Gmailu).']};
+
+C.SRC=[
+ ['EU registar tvrdnji: Uredba 432/2012 (tekst)','https://www.legislation.gov.uk/eur/2012/432/data.html'],
+ ['EUR-Lex: Uredba 432/2012, konsolidovana verzija 2025-08-20','https://eur-lex.europa.eu/eli/reg/2012/432/2025-08-20/eng/pdf'],
+ ['Agencija za sigurnost hrane BiH: javne konsultacije o prednacrtu pravilnika o dodacima prehrani','https://fsa.gov.ba/bs/javne-konsultacije-o-prednacrtu-pravilnika-o-dodacima-prehrani/'],
+ ['USDA FAS: uvozni propisi za hranu u BiH','https://www.fas.usda.gov/data/bosnia-and-herzegovina-food-and-agricultural-import-regulations-and-standards-export'],
+ ['UIO BiH: carinski postupak u poštanskom prometu','https://www.uino.gov.ba/portal/wp-content/uploads/PROPISI/3_Carina/3_Uputstva/4_Carinski_postupci/B/B-11-Uputstvo-o-carinskom-postupku-u-postanskom-prometu-Sluzbeni-glasnik-BiH-broj-5709.pdf'],
+ ['Meta: pravila za zdravlje i wellness u reklamama','https://transparency.meta.com/policies/ad-standards/restricted-goods-services/health-wellness'],
+ ['Meta: adult products or services','https://transparency.meta.com/policies/ad-standards/content-specific-restrictions/adult-products-or-services'],
+ ['FDA: javno upozorenje o skrivenim lijekovima u proizvodima za mušku potenciju','https://www.fda.gov/drugs/medication-health-fraud/public-notification-hard-af-contains-hidden-drug-ingredients'],
+ ['Poljska studija o ED u općoj populaciji (Scientific Reports, 2023)','https://www.nature.com/articles/s41598-023-39968-9'],
+ ['Epidemiologija ED u 8 zemalja (2019)','https://pubmed.ncbi.nlm.nih.gov/31416758/'],
+ ['Muška neplodnost: globalni pregled (2015)','https://pubmed.ncbi.nlm.nih.gov/25928197/'],
+ ['Eurostat: demografija Evrope','https://ec.europa.eu/eurostat/web/interactive-publications/demography-2026'],
+ ['E-trgovina u BiH: COD 46,4% (2024), kartice 43,1%','https://ecommercenews.eu/card-payments-getting-more-popular-in-bosnia-and-herzegovina/'],
+ ['Plaćanje u Poljskoj: stariji izvor, 48% online kupaca gotovina','https://www.mind.eu.com/retail/en/article/48-of-online-shoppers-still-pay-in-cash-in-poland'],
+ ['Načini plaćanja u Evropi (Worldpay/Payments CMI)','https://paymentscmi.com/insights/most-common-europe-payment-methods/'],
+ ['CPM po zemljama (Lebesgue, 2026)','https://lebesgue.io/facebook-ads/facebook-cpm-by-country'],
+ ['Shopify Payments: podržane zemlje','https://help.shopify.com/en/manual/payments/shopify-payments/supported-countries']];
+
+/* Dodatni playbooki: dnevni prioriteti i slobodno pitanje */
+C.PB.unshift({id:'today',n:'Šta danas?',d:'Prioriteti za danas iz stanja sistema.',in:[],
+ p:()=>`Zadatak: iz stanja sistema odredi šta je danas najvažnije. Format: 1) tri stvari koje vlasnik mora uraditi danas, svaka s jednom rečenicom zašto i koliko minuta traje; 2) šta Claude može uraditi odmah (konkretno, navedi koji playbook); 3) jedna odluka koja blokira najviše posla; 4) jedan rizik koji se vidi u podacima. Najviše 200 riječi. Ne izmišljaj podatke kojih nema u stanju.`});
+C.PB.push({id:'ask',n:'Pitaj menadžera',d:'Slobodno pitanje uz kontekst sistema.',in:[{k:'q',l:'Pitanje',ph:'Šta te zanima?',rows:4}],
+ p:v=>`Pitanje vlasnika: """${v.q||''}"""\nOdgovori konkretno i kratko. Ako treba odluka, ponudi 2 opcije i preporuku. Ako ne znaš ili podatak nije u stanju, reci to.`});

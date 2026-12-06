@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MRR Menadžer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Preskoči na sadržaj</a>
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="brand"><span class="logo">MRR</span>Menadžer<small>muška vitalnost · BiH · pouzeće (COD) · test do 500 €</small></div>
+    <div class="day" id="day" aria-live="polite"></div>
+    <div class="tools"><button class="sync" id="sync" type="button" data-a="resync" aria-live="polite">učitavam</button><button class="ibtn" type="button" data-a="theme" aria-label="Promijeni svijetlu i tamnu temu">Tema</button></div>
+  </div>
+  <nav id="nav" aria-label="Glavni meni"></nav>
+</header>
+<main id="main" tabindex="-1"><p class="mut">Učitavam aplikaciju…</p></main>
+<footer>Ovo je radni alat, a ne pravni, medicinski ni porezni savjet. Prije prodaje provjeri pravila s nadležnim institucijama i stručnjacima. Brojke u kalkulatoru su pretpostavke dok ih ne zamijene stvarni podaci iz testa.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="claims.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
