@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MRR Menadžer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: radni štab, jasan i odlučan, bez ukrasa
+   IDEA: švicarski vozni red – stubovi biznisa kao linije, napredak kao polasci
+   PICTURE: velika traka napretka 6 stubova na vrhu, brojevi vise u lijevoj koloni
+   COLOUR and TYPE: bijela, crna, signalno crvena #e4002b, jedna siva; Archivo široki 800
+   LAYOUT: stroga lijeva ivica, debela gornja linija, kartice-tabovi */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f4f4f4,#181818);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;font-stretch:112%;margin:0;border-top:8px solid var(--ink);padding-top:14px}
+h2{font-size:24px;font-weight:800;font-stretch:112%;margin:28px 0 10px}
+.sub{color:var(--mut);margin:6px 0 0}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink);margin-top:20px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:none;border:0;background:none;font:600 16px Archivo;padding:12px 14px;min-height:44px;color:var(--mut);cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px}
+nav button.on{color:var(--ink);border-color:var(--red)}
+button,select,input,textarea{font:inherit;font-size:16px}
+.btn{background:var(--ink);color:var(--bg);border:0;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:none;color:var(--ink);border:2px solid var(--ink)}
+.btn:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:10px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+.rows{display:grid;gap:0}
+.pil{display:grid;grid-template-columns:72px minmax(0,1fr) 70px;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.pil .n{font-size:44px;font-weight:900;font-stretch:125%;line-height:1}
+.bar{height:14px;background:var(--soft);margin-top:6px}.bar i{display:block;height:100%;background:var(--red)}
+.pct{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px}
+.kpi{border-top:3px solid var(--ink);padding-top:8px}.kpi b{display:block;font-size:30px;font-weight:900;font-stretch:112%}
+.kpi span{color:var(--mut);font-size:14px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.filters>*{flex:1 1 180px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;border-bottom:2px solid var(--ink);padding:8px 6px;cursor:pointer;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:#0a7a3a;font-weight:700}.dn{color:var(--red);font-weight:700}
+.tag{display:inline-block;background:var(--soft);padding:2px 8px;font-size:13px;margin:2px 2px 0 0}
+.sc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:16px 0;border-bottom:1px solid var(--line)}
+.sc h3{margin:0 0 4px;font-size:17px}.hint{color:var(--mut);font-size:14px;margin:0 0 8px}
+.ai{white-space:pre-wrap;background:var(--soft);padding:12px;font-size:15px;border-left:4px solid var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chips button{border:1px solid var(--ink);background:none;color:var(--ink);padding:8px 12px;min-height:44px;cursor:pointer}
+.msg{padding:12px 0;border-bottom:1px solid var(--line);white-space:pre-wrap}.msg b{display:block;font-size:13px;color:var(--mut)}
+.task{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.task.done span{text-decoration:line-through;color:var(--mut)}
+.task input[type=checkbox]{width:22px;height:22px;min-height:0}
+.savebar{position:fixed;bottom:16px;right:16px;display:flex;gap:8px;align-items:center;background:var(--bg);border:2px solid var(--ink);padding:8px 12px;z-index:9}
+.note{font-size:13px;color:var(--mut)}
+.hide{display:none!important}
+pre,.scroll{overflow-x:auto}
+@media(max-width:700px){.sc{grid-template-columns:1fr}.pil{grid-template-columns:52px minmax(0,1fr) 56px}.pil .n{font-size:32px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .6s}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="band">
+<h1>MRR Menadžer</h1>
+<p class="sub">Sistem za izgradnju pretplatničkog DTC branda: 61 konkurent, 6 stubova, AI menadžer.</p>
+<nav id="nav"><button data-v="pregled" class="on">Pregled</button><button data-v="blueprint">Blueprint</button><button data-v="konkurenti">Konkurenti</button><button data-v="ai">AI menadžer</button><button data-v="zadaci">Zadaci</button><button data-v="metrike">Metrike</button></nav>
+<section id="v-pregled"></section>
+<section id="v-blueprint" class="hide"></section>
+<section id="v-konkurenti" class="hide"></section>
+<section id="v-ai" class="hide"></section>
+<section id="v-zadaci" class="hide"></section>
+<section id="v-metrike" class="hide"></section>
+</div>
+<div class="savebar hide" id="savebar"><span class="note" id="savemsg">Nesačuvane promjene</span><button class="btn red" id="savebtn">Sačuvaj</button></div>
+<script type="application/json" id="data">__DATA__</script>
+<script type="application/json" id="state">{"bp":{},"tasks":[],"chat":[],"m":{}}</script>
+<script>
+{
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('bs-BA');
+const D=JSON.parse($('#data').textContent);
+let S=JSON.parse($('#state').textContent);
+try{const d=JSON.parse(localStorage.getItem('mrr-draft')||'null');if(d&&d.t>(S.t||0))S=d}catch(e){}
+S.bp??={};S.tasks??=[];S.chat??=[];S.m??={};
+const P=[
+{n:'Proizvod',s:[['trziste','Tržište i problem','Veliki, hronični problem koji traje mjesecima. Npr. šećer u krvi (Metabolae, 3 mil. posjeta).'],['avatar','Avatar','Uska ulazna grupa: dob, spol, situacija. Npr. Kakiyu: žene 60+; Ascend: crni muškarci.'],['zelja','Želja kupca','Šta zapravo kupuje: samostalnost, privlačnost, mir, energiju.'],['sastojak','Sastojak i dokazi','Poznat sastojak sa studijama: cimet, magnezij, astaksantin, kreatin.'],['mehanizam','Unique Mechanism','Zašto djeluje drugačije. Npr. Gold Seal: oblik magnezija koji ide do mozga.'],['format','Format','Gummy, softgel, body butter, kapi, sapun. Grüns: greens u gummy formatu.'],['doza','Doza i kvalitet','Stvarna doza, laboratorijski test, certifikati (OMNI: testirane bombone).'],['linija','Linija proizvoda','Hero proizvod, pa dodatni proizvodi i paketi.'],['dobavljac','Dobavljač','White label proizvođač, minimalna količina, rokovi, cijena po komadu.']]},
+{n:'Shop',s:[['platforma','Platforma','Shopify, plaćanje, jezici, valute.'],['advertorial','Advertorial','Stranica u stilu članka: problem prije proizvoda.'],['prodajna','Prodajna stranica','Naslov, mehanizam, dokazi, recenzije, garancija, FAQ.'],['ponuda','Ponuda','Pretplata vs jednokratno, popust na prvu narudžbu (Factor Form: 40%), paketi 3/6 mj.'],['cijena','Cijena i AOV','Cijena po mjesecu, prosječna narudžba, sidro cijene.'],['upsell','Upsell i cross-sell','Dodatna ponuda u checkoutu i nakon kupovine.'],['povjerenje','Povjerenje','Garancija povrata, recenzije, priča osnivača.'],['lokalizacija','Lokalizacija','Više jezika (Rovina, Uvola: španski).']]},
+{n:'Marketing',s:[['angles','Lista angleova','5–10 razloga za kupovinu po proizvodu, kao Bone Health.'],['kanali','Kanali','Meta, TikTok, YouTube, Google, native, influenceri.'],['kreative','Kreative','UGC, priča stručnjaka, problem→rješenje, video i statične.'],['hook','Hookovi i poruke','Prve 3 sekunde, emocija, strah ili želja.'],['volumen','Volumen reklama','Metabolae: 19.433 aktivnih reklama. Koliko novih sedmično?'],['testiranje','Plan testiranja','Angle × avatar × kreativa, sedmični ritam.'],['organski','Organski sadržaj','TikTok i Instagram, zajednica.']]},
+{n:'Retention',s:[['pretplata','Pretplata','Isporuka 30/60/90 dana, preskakanje, pauza.'],['onboarding','Onboarding','Prvih 30 dana: upotreba, kada očekivati rezultat.'],['email','Email i SMS','Dobrodošlica, edukacija, podsjetnici, vraćanje kupaca.'],['otkaz','Spašavanje otkaza','Pauza, popust, manja doza prije otkaza.'],['lojalnost','Lojalnost','Bodovi, preporuke, pokloni na 3. i 6. mjesecu.']]},
+{n:'Operacije',s:[['zalihe','Zalihe i nabavka','Minimalne zalihe, vrijeme dopune.'],['dostava','Skladište i dostava','3PL, rokovi, cijena po paketu.'],['podrska','Korisnička podrška','Kanali, vrijeme odgovora, šabloni.'],['alati','Alati i automatizacija','Shopify, Klaviyo, Recharge, Zapier, Claude.'],['tim','Tim','Ko radi šta, freelanceri, agencija.']]},
+{n:'Finansije i pravo',s:[['unit','Unit economics','Proizvod + dostava + naknade + reklame po narudžbi.'],['ciljevi','Ciljevi metrika','CAC, LTV, LTV/CAC > 3, marža > 70%, churn < 10%/mj.'],['budzet','Budžet','Početni kapital, mjesečni budžet za reklame.'],['regulativa','Regulativa','Registracija suplementa, dozvoljene zdravstvene tvrdnje (EU registar), deklaracija.'],['gdpr','GDPR i uslovi','Privatnost, uslovi pretplate, povrat.']]}];
+const filled=p=>p.s.filter(x=>(S.bp[x[0]]||'').trim()).length;
+let dirty=false;
+function touch(){dirty=true;S.t=Date.now();try{localStorage.setItem('mrr-draft',JSON.stringify(S))}catch(e){};$('#savebar').classList.remove('hide');$('#savemsg').textContent='Nesačuvane promjene';}
+let art=null;claude?.use?.('artifact').then(a=>art=a).catch(()=>{});
+let ask=null;claude?.use?.('sample').then(s=>{ask=s;document.querySelectorAll('.needai').forEach(e=>e.classList.remove('hide'))}).catch(()=>{});
+$('#savebtn').onclick=async()=>{
+ if(!art){$('#savemsg').textContent='Čuvanje nije dostupno ovdje; nacrt je u pregledniku.';return}
+ $('#savebtn').disabled=true;$('#savemsg').textContent='Čuvam…';
+ const json=JSON.stringify(S).replace(/</g,'\\u003c');
+ const html=SRC.replace(/(<script type="application\/json" id="state">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+ try{await art.publish(html);try{localStorage.removeItem('mrr-draft')}catch(e){}}catch(e){$('#savemsg').textContent=e.code==='conflict'?'Neko je sačuvao u međuvremenu.':'Nije sačuvano: '+(e.message||e.code);$('#savebtn').disabled=false}
+};
+function ctx(){
+ const bp=P.map(p=>p.n+':\n'+p.s.map(x=>`- ${x[1]}: ${(S.bp[x[0]]||'(prazno)').trim()}`).join('\n')).join('\n\n');
+ const top=[...D].sort((a,b)=>b.v-a.v).slice(0,25).map(d=>`${d.b} | ${d.p} | ${d.f} | ${fmt(d.v)} posjeta, rast ${d.g}, ${d.ads} reklama | ${d.a} | avatar: ${d.w}`).join('\n');
+ return `Ti si iskusni menadžer DTC/MRR (pretplatničkog) e-commerce branda suplemenata i njege. Odgovaraj na bosanskom, konkretno, sa brojevima i sljedećim koracima. Nikad ne predlaži zabranjene zdravstvene tvrdnje (liječenje bolesti); koristi formulacije usklađene sa EU registrom zdravstvenih tvrdnji. Ne kopiraj tuđe tekstove ni nazive – preuzimaj obrasce.\n\nNAŠ BLUEPRINT:\n${bp}\n\nMETRIKE: ${JSON.stringify(S.m)}\n\nTOP KONKURENTI (brand | kategorija | format | posjete | angle | avatar):\n${top}`;
+}
+async function run(q,out,btn){
+ if(!ask){out.textContent='AI nije dostupan u ovom prikazu.';return null}
+ btn&&(btn.disabled=true);out.classList.remove('hide');out.textContent='Razmišljam…';
+ try{const r=await ask(ctx()+'\n\nZADATAK:\n'+q,{modelTier:'complex',onText:({text})=>out.textContent=text});return r.text}
+ catch(e){out.textContent=e.code==='rate_limited'?'Previše zahtjeva, pokušaj za minutu.':'Greška: '+(e.message||e.code);return null}
+ finally{btn&&(btn.disabled=false)}
+}
+// PREGLED
+function vPregled(){
+ const tot=P.reduce((a,p)=>a+p.s.length,0),f=P.reduce((a,p)=>a+filled(p),0),open=S.tasks.filter(t=>!t.d).length;
+ $('#v-pregled').innerHTML=`<div class="kpis"><div class="kpi"><b>${Math.round(f/tot*100)}%</b><span>blueprinta popunjeno (${f}/${tot})</span></div><div class="kpi"><b>${open}</b><span>otvorenih zadataka</span></div><div class="kpi"><b>${D.length}</b><span>praćenih konkurenata</span></div><div class="kpi"><b>${S.m.ltv&&S.m.cac?(S.m.ltv/S.m.cac).toFixed(1):'–'}</b><span>LTV / CAC (cilj > 3)</span></div></div>
+ <h2>Stubovi biznisa</h2><div class="rows">${P.map((p,i)=>{const pc=Math.round(filled(p)/p.s.length*100);return `<div class="pil" data-i="${i}" tabindex="0"><div class="n">${i+1}</div><div><b>${p.n}</b> <span class="note">${filled(p)} od ${p.s.length} podkategorija</span><div class="bar"><i style="width:${pc}%"></i></div></div><div class="pct">${pc}%</div></div>`}).join('')}</div>
+ <h2>Sljedeći koraci</h2><div class="rows">${S.tasks.filter(t=>!t.d).slice(0,5).map(t=>`<div class="task"><span></span><span>${esc(t.x)}</span><span class="tag">${esc(t.p)}</span></div>`).join('')||'<p class="note">Nema zadataka. Otvori „AI menadžer“ i klikni „Sedmični plan“.</p>'}</div>`;
+ document.querySelectorAll('.pil').forEach(e=>e.onclick=e.onkeydown=ev=>{if(ev.type==='keydown'&&ev.key!=='Enter')return;show('blueprint');document.getElementById('p'+e.dataset.i)?.scrollIntoView()});
+}
+// BLUEPRINT
+function vBlueprint(){
+ $('#v-blueprint').innerHTML=P.map((p,i)=>`<h2 id="p${i}">${i+1}. ${p.n}</h2>`+p.s.map(x=>`<div class="sc"><div><h3>${x[1]}</h3><p class="hint">${x[2]}</p><button class="btn ghost needai ${ask?'':'hide'}" data-k="${x[0]}">AI prijedlog</button><div class="ai hide" id="ai-${x[0]}"></div></div><div><textarea data-k="${x[0]}" aria-label="${x[1]}" placeholder="Naša odluka…">${esc(S.bp[x[0]]||'')}</textarea></div></div>`).join('')).join('');
+ document.querySelectorAll('#v-blueprint textarea').forEach(t=>t.oninput=()=>{S.bp[t.dataset.k]=t.value;touch()});
+ document.querySelectorAll('#v-blueprint button[data-k]').forEach(b=>b.onclick=async()=>{
+  const k=b.dataset.k,x=P.flatMap(p=>p.s).find(s=>s[0]===k),out=$('#ai-'+k);
+  const r=await run(`Predloži konkretnu odluku za podkategoriju "${x[1]}" (${x[2]}). Uzmi u obzir ostatak blueprinta i šta rade najuspješniji konkurenti. Daj 2–3 opcije, preporuči jednu, maksimalno 150 riječi. Završi linijom "ODLUKA:" i kratkim tekstom za upis.`,out,b);
+  if(r&&r.includes('ODLUKA:')){const u=document.createElement('button');u.className='btn';u.textContent='Upiši odluku';u.style.marginTop='8px';u.onclick=()=>{const t=document.querySelector(`#v-blueprint textarea[data-k="${k}"]`);t.value=r.split('ODLUKA:').pop().trim();t.oninput();u.remove()};out.after(u)}
+ });
+}
+// KONKURENTI
+let sortK='v',sortD=-1;
+function vKonk(){
+ const cats=[...new Set(D.map(d=>d.p))].sort(),forms=[...new Set(D.map(d=>d.f))].sort();
+ $('#v-konkurenti').innerHTML=`<div class="filters"><input id="kq" placeholder="Traži brand, angle, avatar…"><select id="kc"><option value="">Sve kategorije</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select><select id="kf"><option value="">Svi formati</option>${forms.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><p class="note" id="kn"></p><div id="kcat"></div><table class="stack"><thead><tr><th data-s="b">Brand</th><th data-s="p">Kategorija / format</th><th data-s="a">Angle</th><th data-s="v" class="r">Posjete/mj</th><th data-s="gr" class="r">Rast</th><th data-s="ads" class="r">Reklame</th></tr></thead><tbody id="kt"></tbody></table><p class="note">Izvor: tabela „MRR Keno“, posjete i rast jul→okt. Brojke ne pokazuju profit ni zadržavanje kupaca.</p>`;
+ const draw=()=>{
+  const q=$('#kq').value.toLowerCase(),c=$('#kc').value,f=$('#kf').value;
+  const gr=d=>parseFloat(String(d.g).replace(/[+%,]/g,''))||0;
+  let r=D.filter(d=>(!c||d.p===c)&&(!f||d.f===f)&&(!q||(d.b+d.a+d.w).toLowerCase().includes(q)));
+  r.sort((a,b)=>{const A=sortK==='gr'?gr(a):a[sortK],B=sortK==='gr'?gr(b):b[sortK];return (A>B?1:A<B?-1:0)*sortD});
+  $('#kn').textContent=`${r.length} brandova · ukupno ${fmt(r.reduce((a,d)=>a+d.v,0))} posjeta mjesečno`;
+  $('#kt').innerHTML=r.map(d=>`<tr><td><a href="${d.u.startsWith('https://')?esc(d.u):'#'}" target="_blank" rel="noopener"><b>${esc(d.b)}</b></a><br><span class="note">od ${esc(d.l)}</span></td><td>${esc(d.p)}<br><span class="tag">${esc(d.f)}</span></td><td>${esc(d.a)}<br><span class="note">Avatar: ${esc(d.w)}</span></td><td class="r">${fmt(d.v)}</td><td class="r ${String(d.g).startsWith('-')?'dn':'up'}">${esc(d.g)}</td><td class="r">${fmt(d.ads)}</td></tr>`).join('');
+ };
+ ['kq','kc','kf'].forEach(id=>$('#'+id).oninput=draw);
+ document.querySelectorAll('#v-konkurenti th').forEach(th=>th.onclick=()=>{const k=th.dataset.s;sortD=sortK===k?-sortD:-1;sortK=k;draw()});
+ draw();
+}
+// AI
+const QUICK=[['Sedmični plan','Napravi sedmični plan rada (7 dana) za ovu fazu biznisa. Vrati listu od 5–8 zadataka, svaki u formatu "ZADATAK: [stub] opis".'],['Najbolja prilika','Analiziraj konkurente i predloži 3 najbolje ulazne prilike (kategorija + avatar + format + mehanizam) za nov brand na tržištu EU/BiH. Za svaku: zašto, rizik, procjena potražnje.'],['10 angleova','Za naš proizvod (ili najbolju priliku ako je blueprint prazan) napiši 10 marketing angleova u tabeli: angle, avatar, želja, hook u jednoj rečenici.'],['Advertorial','Napiši strukturu i nacrt advertorial stranice za naš proizvod: naslov, priča, problem, mehanizam, dokaz, ponuda, garancija. Usklađeno sa EU pravilima o tvrdnjama.'],['5 reklama','Napiši 5 skripti za video reklame (UGC stil, 30 s): hook, problem, mehanizam, CTA.'],['Retention flow','Dizajniraj email/SMS flow za prvih 90 dana pretplate i flow spašavanja otkaza.'],['Unit economics','Izračunaj unit economics na osnovu metrika i predloži cijenu, ponudu i maksimalni CAC. Ako podataka nema, pretpostavi realne vrijednosti i označi ih.'],['Kritika blueprinta','Budi strog investitor: nađi 5 najvećih slabosti u našem blueprintu i kako ih popraviti.']];
+function vAI(){
+ $('#v-ai').innerHTML=`<h2>AI menadžer</h2><p class="sub">Zna cijeli blueprint, metrike i top 25 konkurenata. Odgovori sa „ZADATAK:“ mogu se dodati u listu zadataka.</p><div class="chips">${QUICK.map((q,i)=>`<button data-q="${i}">${q[0]}</button>`).join('')}</div><form id="af"><textarea id="aq" placeholder="Pitaj menadžera…"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn red" id="ab">Pošalji</button><button type="button" class="btn ghost" id="aclr">Očisti razgovor</button></div></form><div id="alog"></div><p class="note ${ask?'hide':''}" id="anote">AI se uključuje kad stranica dobije dozvolu u Claude prikazu.</p>`;
+ const log=()=>{$('#alog').innerHTML=S.chat.slice().reverse().map((m,i)=>`<div class="msg"><b>${m.r==='u'?'Ti':'Menadžer'}</b>${esc(m.c)}${m.r==='a'&&/ZADATAK:/.test(m.c)?`<br><button class="btn ghost" data-t="${S.chat.length-1-i}">Dodaj zadatke</button>`:''}</div>`).join('');
+  document.querySelectorAll('#alog [data-t]').forEach(b=>b.onclick=()=>{const c=S.chat[b.dataset.t].c;c.split('\n').filter(l=>l.includes('ZADATAK:')).forEach(l=>{const s=l.split('ZADATAK:')[1].trim(),m=s.match(/^\[([^\]]+)\]\s*(.*)/);S.tasks.push({x:m?m[2]:s,p:m?m[1]:'Opšte',d:false})});touch();b.textContent='Dodano';b.disabled=true})};
+ const send=async q=>{if(!q.trim())return;S.chat.push({r:'u',c:q});log();const tmp=document.createElement('div');tmp.className='msg ai';$('#alog').prepend(tmp);
+  const hist=S.chat.slice(-6).map(m=>`${m.r==='u'?'KORISNIK':'MENADŽER'}: ${m.c}`).join('\n\n');
+  const r=await run(`Razgovor do sada:\n${hist}\n\nOdgovori na zadnju poruku korisnika.`,tmp,$('#ab'));if(r){S.chat.push({r:'a',c:r});S.chat=S.chat.slice(-30);touch()}log()};
+ $('#af').onsubmit=e=>{e.preventDefault();const q=$('#aq').value;$('#aq').value='';send(q)};
+ $('#aclr').onclick=()=>{S.chat=[];touch();log()};
+ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>send(QUICK[b.dataset.q][1]));
+ log();
+}
+// ZADACI
+function vZad(){
+ $('#v-zadaci').innerHTML=`<h2>Zadaci</h2><form id="tf" class="filters"><input id="tx" placeholder="Novi zadatak"><select id="tp">${P.map(p=>`<option>${p.n}</option>`).join('')}<option>Opšte</option></select><button class="btn" style="flex:0 0 auto">Dodaj</button></form><div id="tl"></div>`;
+ const draw=()=>{$('#tl').innerHTML=S.tasks.map((t,i)=>`<label class="task ${t.d?'done':''}"><input type="checkbox" data-i="${i}" ${t.d?'checked':''}><span>${esc(t.x)} <span class="tag">${esc(t.p)}</span></span><button type="button" class="btn ghost" data-del="${i}" aria-label="Obriši">×</button></label>`).join('')||'<p class="note">Još nema zadataka.</p>';
+  document.querySelectorAll('#tl input').forEach(c=>c.onchange=()=>{S.tasks[c.dataset.i].d=c.checked;touch();draw()});
+  document.querySelectorAll('#tl [data-del]').forEach(b=>b.onclick=e=>{e.preventDefault();S.tasks.splice(b.dataset.del,1);touch();draw()})};
+ $('#tf').onsubmit=e=>{e.preventDefault();const x=$('#tx').value.trim();if(!x)return;S.tasks.push({x,p:$('#tp').value,d:false});$('#tx').value='';touch();draw()};
+ draw();
+}
+// METRIKE
+const M=[['cijena','Cijena pretplate (€/mj)'],['cogs','Trošak proizvoda (€)'],['dostava','Dostava + naknade (€)'],['cac','CAC – cijena kupca (€)'],['churn','Mjesečni churn (%)'],['kupci','Aktivni pretplatnici']];
+function vMet(){
+ $('#v-metrike').innerHTML=`<h2>Unit economics</h2><div class="kpis">${M.map(m=>`<label class="kpi"><span>${m[1]}</span><input type="number" step="any" data-m="${m[0]}" value="${esc(S.m[m[0]]??'')}"></label>`).join('')}</div><div class="kpis" id="mo"></div><p class="note">LTV = marža po mjesecu ÷ churn. Cilj: LTV/CAC iznad 3, bruto marža iznad 70%.</p>`;
+ const calc=()=>{const g=k=>+S.m[k]||0,marza=g('cijena')-g('cogs')-g('dostava'),ch=g('churn')/100,ltv=ch?marza/ch:0;S.m.ltv=+ltv.toFixed(0);
+  const o=[['Marža po mj.',marza.toFixed(2)+' €'],['Bruto marža',g('cijena')?Math.round(marza/g('cijena')*100)+'%':'–'],['Prosj. trajanje',ch?(1/ch).toFixed(1)+' mj':'–'],['LTV',ltv?ltv.toFixed(0)+' €':'–'],['LTV / CAC',ltv&&g('cac')?(ltv/g('cac')).toFixed(1):'–'],['MRR',fmt((g('cijena')*g('kupci')).toFixed(0))+' €']];
+  $('#mo').innerHTML=o.map(x=>`<div class="kpi"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')};
+ document.querySelectorAll('[data-m]').forEach(i=>i.oninput=()=>{S.m[i.dataset.m]=i.value;calc();touch()});calc();
+}
+const V={pregled:vPregled,blueprint:vBlueprint,konkurenti:vKonk,ai:vAI,zadaci:vZad,metrike:vMet};
+function show(v){if(!V[v])v='pregled';document.querySelectorAll('section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));V[v]();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1)||'pregled');
+if(S.t&&localStorage.getItem('mrr-draft'))$('#savebar').classList.remove('hide');
+}
+</script>
+</body></html>
