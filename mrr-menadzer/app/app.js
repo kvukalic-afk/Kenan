@@ -23,22 +23,39 @@ function lsSave(){try{localStorage.setItem(LSK,JSON.stringify(S));}catch(e){}}
 
 /* ---------- status sinhronizacije ---------- */
 const SY={s:'wait',m:''};
-function setSync(s,m){SY.s=s;SY.m=m||'';const el=$('#sync');if(!el)return;const map={wait:['učitavam',''],local:['samo ovaj preglednik','wr'],ok:['sinhronizovano','ok'],save:['snimam…','wr'],err:['greška: klikni za ponovo','er']};const x=map[s]||map.wait;el.innerHTML='<i class="sd"></i><span>'+esc(x[0])+'</span>';el.className='sync '+x[1];el.title=m||x[0];el.setAttribute('aria-label','Sinhronizacija: '+x[0]+(m?'. '+m:''));}
-function errMsg(e){const c=e&&e.code;const m={quota_exceeded:'Prekoračena kvota baze.',resource_exhausted:'Previše zahtjeva, pokušaj kasnije.',unavailable:'Baza trenutno nije dostupna.',revoked:'Pristup je povučen.',not_granted:'Baza nije odobrena.',invalid_argument:'Neispravni podaci.'};return (m[c]||(e&&e.message)||'Nepoznata greška')+(c?' ('+c+')':'');}
+/* traka „ne čuva se“: role = nalog nije vlasnik, grant = prikaz bez baze, revoked = veza prekinuta, local = bez baze (samo preglednik) */
+const NOSAVE={on:false,why:'',hard:false};
+const NS_TXT={
+  role:['Ne čuva se: aplikacija nije otvorena tvojim vlasničkim nalogom.','Zato ne vidiš sačuvane podatke i ništa što klikneš se ne pamti. Otvori je na claude.ai prijavljen nalogom u kojem radiš sa Claudeom, na telefonu i na računaru.'],
+  grant:['Ne čuva se: ovaj prikaz nema pristup bazi.','Otvori aplikaciju na claude.ai u pregledniku (Chrome ili Safari), prijavljen nalogom u kojem radiš sa Claudeom.'],
+  revoked:['Veza s bazom je prekinuta.','Osvježi stranicu. Ono što si upisao poslije prekida nije sačuvano.'],
+  local:['Čuva se samo u ovom pregledniku.','Nisi prijavljen na claude.ai ili baza nije dostupna. Prijavi se nalogom u kojem radiš sa Claudeom da bi se podaci čuvali i vidjeli na svakom uređaju.']
+};
+function nsBar(){const w=$('#nsbar'),b=$('#nsbox');if(!w||!b)return;const t=NOSAVE.on?NS_TXT[NOSAVE.why]:null;if(!t){w.hidden=true;b.textContent='';return;}b.className='nsbar'+(NOSAVE.why==='local'?' soft':'');b.innerHTML=ic('alert')+'<p><b>'+esc(t[0])+'</b> '+esc(t[1])+'</p>';w.hidden=false;}
+function noSave(why,hard){if(NOSAVE.hard&&!hard)return;NOSAVE.on=true;NOSAVE.why=why;if(hard)NOSAVE.hard=true;nsBar();setSync(why==='local'?'local':'ro');}
+function okSave(){if(NOSAVE.on&&!NOSAVE.hard){NOSAVE.on=false;NOSAVE.why='';nsBar();}}
+/* odbijen upis ili prekinuta veza: true = prestani slati upise */
+function dbStop(e,isWrite){const c=e&&e.code;
+  if(isWrite&&(c==='invalid_argument'||c==='transform_error')){noSave('role',true);return true;}
+  if(c==='not_granted'||c==='capability_disabled'||c==='capability_removed'){noSave('grant',true);return true;}
+  if(c==='revoked'){noSave('revoked',true);return true;}
+  return false;}
+function setSync(s,m){if(NOSAVE.on&&NOSAVE.why!=='local'&&s!=='err')s='ro';SY.s=s;SY.m=m||'';const el=$('#sync');if(!el)return;const map={wait:['učitavam',''],local:['samo ovaj preglednik','wr'],ok:['sinhronizovano','ok'],save:['snimam…','wr'],err:['greška: klikni za ponovo','er'],ro:['ne čuva se','er']};const x=map[s]||map.wait;el.innerHTML='<i class="sd"></i><span>'+esc(x[0])+'</span>';el.className='sync '+x[1];el.title=m||x[0];el.setAttribute('aria-label','Sinhronizacija: '+x[0]+(m?'. '+m:''));}
+function errMsg(e){const c=e&&e.code;const m={quota_exceeded:'Prekoračena kvota baze.',resource_exhausted:'Previše zahtjeva, pokušaj kasnije.',unavailable:'Baza trenutno nije dostupna.',revoked:'Pristup je povučen.',not_granted:'Baza nije odobrena.',invalid_argument:'Ovaj nalog nema pravo upisa ili je dokument prevelik.'};return (m[c]||(e&&e.message)||'Nepoznata greška')+(c?' ('+c+')':'');}
 
 /* ---------- snimanje: jedan upis po dokumentu, tek poslije pauze ---------- */
 const dirty=new Set(),inflight={},timers={};
 const anyBusy=()=>dirty.size>0||Object.keys(inflight).some(k=>inflight[k]);
 function sized(k){const o=JSON.parse(JSON.stringify(S[k]||{}));if(k==='ai'){const enc=new TextEncoder();let n=enc.encode(JSON.stringify(o)).length;if(n>230000){const ids=Object.keys(o).filter(i=>o[i]&&o[i].t).sort((a,b)=>o[a].t-o[b].t);while(n>230000&&ids.length){delete o[ids.shift()];n=enc.encode(JSON.stringify(o)).length;}S.ai=o;}}return o;}
-function save(k){lsSave();if(!DB)return;dirty.add(k);clearTimeout(timers[k]);timers[k]=setTimeout(()=>flush(k),700);}
+function save(k){lsSave();if(!DB||NOSAVE.hard)return;dirty.add(k);clearTimeout(timers[k]);timers[k]=setTimeout(()=>flush(k),700);}
 async function flush(k){
-  if(!DB||!dirty.has(k))return;
+  if(!DB||!dirty.has(k)||NOSAVE.hard)return;
   if(inflight[k]){timers[k]=setTimeout(()=>flush(k),500);return;}
   dirty.delete(k);inflight[k]=true;setSync('save');
-  try{await DB.doc('app/'+k).set(sized(k));inflight[k]=false;if(!anyBusy())setSync('ok');}
-  catch(e){inflight[k]=false;dirty.add(k);setSync('err',errMsg(e));toast('Snimanje nije uspjelo: '+errMsg(e));}
+  try{await DB.doc('app/'+k).set(sized(k));inflight[k]=false;okSave();if(!anyBusy())setSync('ok');}
+  catch(e){inflight[k]=false;dirty.add(k);if(dbStop(e,true)){toast(NS_TXT[NOSAVE.why][0]);return;}setSync('err',errMsg(e));toast('Snimanje nije uspjelo: '+errMsg(e));}
 }
-ACT.resync=()=>{if(!DB){toast('Podaci se čuvaju samo u ovom pregledniku.');return;}if(!dirty.size){toast('Sve je snimljeno.');return;}Array.from(dirty).forEach(k=>flush(k));};
+ACT.resync=()=>{if(NOSAVE.on){const w=$('#nsbar');if(w&&w.scrollIntoView)w.scrollIntoView({block:'nearest'});toast(NS_TXT[NOSAVE.why][0]);return;}if(!DB){toast('Podaci se čuvaju samo u ovom pregledniku.');return;}if(!dirty.size){toast('Sve je snimljeno.');return;}Array.from(dirty).forEach(k=>flush(k));};
 
 const waitClaude=ms=>new Promise(res=>{const t0=Date.now();(function chk(){if(window.claude&&typeof window.claude.use==='function')return res(window.claude);if(Date.now()-t0>ms)return res(null);setTimeout(chk,100);})();});
 async function initDB(){
@@ -47,7 +64,7 @@ async function initDB(){
     const p=cl?cl.use('db'):null;
     DB=await Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(()=>r(null),10000))]);
   }catch(e){DB=null;}
-  if(!DB){setSync('local');return;}
+  if(!DB){setSync('local');noSave('local');return;}
   setSync('wait');
   const tm=setTimeout(()=>{if(SY.s==='wait')setSync('local','Baza nije odgovorila.');},10000);
   KEYS.forEach(k=>{
@@ -59,9 +76,21 @@ async function initDB(){
         if(dirty.has(k)||inflight[k])return;
         if(snap.exists){const d=snap.data();S[k]=(d&&typeof d==='object')?d:{};lsSave();if(!anyBusy())setSync('ok');scheduleRender();}
         else if(!md.fromCache){if(Object.keys(S[k]).length)save(k);if(!anyBusy())setSync('ok');}
-      },err=>{clearTimeout(tm);setSync('err',errMsg(err));});
+      },err=>{clearTimeout(tm);if(dbStop(err,false))return;setSync('err',errMsg(err));});
     }catch(e){setSync('err',errMsg(e));}
   });
+}
+
+/* ko je otvorio aplikaciju: podaci app/* traže vlasnika ili urednika; odbijen upis ima zadnju riječ */
+async function initRole(){
+  try{
+    if(!DB)return;
+    const cl=await waitClaude(3000);if(!cl)return;
+    const u=await Promise.race([Promise.resolve(cl.use('user')),new Promise(r=>setTimeout(()=>r(null),10000))]);
+    if(!u)return;
+    const r=await Promise.all([u.isOwner(),u.canEdit()]);
+    if(r[0]!==true&&r[1]!==true)noSave('role',false);
+  }catch(e){}
 }
 
 /* ---------- putanje u stanju ---------- */
@@ -1220,7 +1249,7 @@ VIEWS.izvori=()=>{
 /* ===================== pokretanje ===================== */
 function boot(){
   applyTheme();lsLoad();RT=curTab();setSync('wait');render();
-  initDB().then(()=>{scheduleRender();});
+  initDB().then(()=>{scheduleRender();initRole();});
   try{waitClaude(3000).then(cl=>Promise.race([Promise.resolve(cl?cl.use('sample'):null),new Promise(r=>setTimeout(()=>r(null),10000))])).then(s=>{if(s){SMP=s;HAS_AI=true;}else if(HAS_AI===null){HAS_AI=false;}if(TAB==='ai')scheduleRender();}).catch(()=>{HAS_AI=false;});}catch(e){HAS_AI=false;}
   setInterval(()=>{if(!typing()&&!(RUN&&RUN.busy)&&document.visibilityState==='visible'&&(TAB==='danas'||TAB==='plan')){const n=dayNo();if(boot.d!==n){boot.d=n;render();}}},60000);
   boot.d=dayNo();

@@ -573,3 +573,13 @@ ol.hz-s.ck input:checked+label{color:var(--mut);text-decoration:line-through}
 .kn-r{display:flex;gap:8px;align-items:center}
 .kn-r input{flex:1;min-width:0}
 .kn-r span:empty{display:none}
+
+/* ===================== traka: ne čuva se ===================== */
+.nsw{width:100%;max-width:1120px;margin:0 auto;padding:clamp(12px,2vw,20px) clamp(14px,3vw,36px) 0}
+.nsw[hidden]{display:none}
+.nsbar{display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border:1px solid color-mix(in srgb,var(--bad) 30%,var(--line));border-left:4px solid var(--bad);border-radius:12px;background:var(--bad-soft);color:var(--ink);font-size:15px;line-height:1.45}
+.nsbar .ic{flex:none;width:20px;height:20px;margin-top:2px;color:var(--bad)}
+.nsbar p{margin:0}
+.nsbar b{font-weight:650}
+.nsbar.soft{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 30%,var(--line));border-left-color:var(--warn)}
+.nsbar.soft .ic{color:var(--warn)}
