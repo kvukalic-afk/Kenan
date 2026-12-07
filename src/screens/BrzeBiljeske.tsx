@@ -61,6 +61,9 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
     setSifra('');
     setOsobe([]);
     toast('Bilješka sačuvana ✓');
+    // ako je ekran otvoren iz kartona (#/biljeske?sifra=…), ukloni šifru iz adrese – inače se
+    // pri sljedećem otvaranju opet automatski upiše isti učenik
+    if (pocetnaSifra) { try { history.replaceState(null, '', '#/biljeske'); } catch { /* */ } }
   };
 
   const danas = danasIso();
@@ -115,7 +118,10 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
                   <button key={k} type="button" className="chip mali" aria-pressed={kategorija === k} onClick={() => setKategorija(k)}>{k}</button>
                 ))}
               </div>
-              <SifraPolje labela="Učenik (nije obavezno)" vrijednost={sifra} onChange={setSifra} ucenici={ucenici} razrednik={(r) => razrednik.get(r)} />
+              <SifraPolje labela="Učenik (nije obavezno – npr. razgovor s razrednikom ostavi prazno)" vrijednost={sifra} onChange={setSifra} ucenici={ucenici} razrednik={(r) => razrednik.get(r)} />
+              {sifra && (
+                <button type="button" className="chip mali" style={{ marginTop: -6, marginBottom: 12 }} onClick={() => setSifra('')}>✕ Bez učenika</button>
+              )}
               <OsobeTagovi vrijednost={osobe} onChange={setOsobe} prijedlozi={prijedloziOsoba} />
               <button type="button" className="dugme primarno blok" disabled={!tekst.trim()} onClick={() => void sacuvaj()}>
                 <Ikona ime="kvacica" /> Sačuvaj bilješku
@@ -286,7 +292,10 @@ function UrediBiljesku({ b, onZatvori }: { b: BrzaBiljeska; onZatvori: () => voi
       <div className="chipovi" style={{ marginBottom: 12 }}>
         {KATEGORIJE_BILJESKI.map((k) => <button key={k} type="button" className="chip mali" aria-pressed={kategorija === k} onClick={() => setKategorija(k)}>{k}</button>)}
       </div>
-      <SifraPolje labela="Učenik" vrijednost={sifra} onChange={setSifra} ucenici={ucenici} />
+      <SifraPolje labela="Učenik (nije obavezno)" vrijednost={sifra} onChange={setSifra} ucenici={ucenici} />
+      {sifra && (
+        <button type="button" className="chip mali" style={{ marginTop: -6, marginBottom: 12 }} onClick={() => setSifra('')}>✕ Bez učenika</button>
+      )}
       <div className="red-dugmadi">
         <button type="button" className="dugme" onClick={onZatvori}>Odustani</button>
         <button type="button" className="dugme primarno" onClick={async () => {
