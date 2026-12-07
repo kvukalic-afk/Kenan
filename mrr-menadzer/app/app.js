@@ -4,7 +4,7 @@
 const KEYS=['dec','tasks','bp','fin','tests','sup','chk','ctry','opp','ai'];
 const S={};KEYS.forEach(k=>S[k]={});
 const LSK='mrr2',LST='mrr2t';
-const UI={day:"",skip:[],hold:"",hz:""};
+const UI={day:"",skip:[],hold:"",hz:"",op:{}};
 const VIEWS={},LIVE={},ACT={},AFTER={};
 let DB=null,RT="danas",TAB="",pendingRender=false;
 
@@ -173,7 +173,7 @@ const manual=id=>(S.tasks.st&&S.tasks.st[id])==='done';
 function steps(){
   return [
    {id:'format',t:'Izaberi format: kapsule ili gumi',h:'Gumi su jača strana većine kineskih proizvođača, kapsule su jeftinije.',ok:decided('d_format'),go:'odluke'},
-   {id:'upit',t:'Pošalji upit na 3 dobavljača',h:'Poruka je spremna na ekranu Dobavljači. Preporučeni prvi: Red Kangaroo, Guangdong Yichao, Anhui Xinshancun i CJ.',ok:supCnt(['upit','odg','uzorak','ok','biran'])>=3,go:'dobavljaci'},
+   {id:'upit',t:'Pošalji upit na 3 dobavljača',h:'Poruke su spremne na ekranu Dobavljači. Preporučeni prvi: Faveda, Galex i Phytonet (lakše za BiH), pa jedan kineski.',ok:supCnt(['upit','odg','uzorak','ok','biran'])>=3,go:'dobavljaci'},
    {id:'odg',t:'Dobij odgovor s certifikatima i izjavom bez lijekova',h:'Bez certifikata analize i pisane izjave dobavljač otpada.',ok:supCnt(['odg','uzorak','ok','biran'])>=1,go:'dobavljaci'},
    {id:'uzorak',t:'Naruči jedan uzorak s tvojim brendom',h:'Samo uzorak. Ništa veće dok ne prođe test.',ok:supCnt(['uzorak','ok','biran'])>=1,go:'dobavljaci'},
    {id:'lab',t:'Testiraj uzorak u laboratoriji na skrivene lijekove',h:'Laboratorija s ISO 17025 akreditacijom, izričit nalog za sildenafil, tadalafil i srodne tvari.',ok:supCnt(['ok','biran'])>=1,go:'dobavljaci'},
@@ -275,20 +275,22 @@ VIEWS.odluke=()=>{
 
 /* ===================== DOBAVLJAČI ===================== */
 ACT.copymsg=el=>{copyText(MSG[el.dataset.k]||'','Poruka je kopirana. Zamijeni [zagrade] prije slanja.');};
+const MSGL={cj:'Kopiraj poruku za CJ',rfq:'Kopiraj upit (engleski)',rfqba:'Kopiraj upit (bosanski)'};
 function scard(s){
   const st=supSt(s),l=SUPST.find(x=>x[0]===st)||SUPST[0];
   return `<article class="card sc st-${st}"><div class="ch"><h3>${esc(s.n)}</h3>${s.top&&st==='nova'?chip('prvi upit','a'):''}</div><p class="sm">${esc(s.d)}</p>
    <label class="sm" for="ss-${s.id}">Status</label><select id="ss-${s.id}" data-f="sup.st.${s.id}" data-r="1">${SUPST.map(o=>`<option value="${o[0]}"${o[0]===st?' selected':''}>${esc(o[1])}</option>`).join('')}</select>
    <label class="sm" for="sn-${s.id}">Bilješka</label><input id="sn-${s.id}" data-f="sup.nt.${s.id}" value="${esc((S.sup.nt&&S.sup.nt[s.id])||'')}" placeholder="Cijena, minimum, rok, certifikati…" autocomplete="off">
-   <div class="btns">${s.msg==='cj'?A('copymsg','Kopiraj poruku za CJ','sm',{k:'cj'},'copy'):A('copymsg','Kopiraj upit (engleski)','sm',{k:'rfq'},'copy')}${supW(s.w)?`${supW(s.w)}${esc(s.wl||'Stranica')} ${ic('ext')}</a>`:''}</div></article>`;
+   <div class="btns">${A('copymsg',MSGL[s.msg||'rfq'],'sm',{k:s.msg||'rfq'},'copy')}${supW(s.w)?`${supW(s.w)}${esc(s.wl||'Stranica')} ${ic('ext')}</a>`:''}</div></article>`;
 }
 VIEWS.dobavljaci=()=>{
-  const cn=SUP.filter(s=>s.g==='cn'),eu=SUP.filter(s=>s.g==='eu');
+  const bh=SUP.filter(s=>s.g==='bih'),cn=SUP.filter(s=>s.g==='cn'),eu=SUP.filter(s=>s.g==='eu');
   return `${head('Dobavljači','Sve su tvrdnje samih firmi i direktorija. Ništa nije provjereno.')}
   <div class="btns"><a class="btn sm" href="#prevod">Prevedi odgovor dobavljača</a></div>
-  <section class="rules"><h2>Prije bilo čega</h2><ul><li>Ne plaćaj ništa dok nemaš sastav s dozama, certifikat analize i pisanu izjavu da nema lijekova (sildenafil, tadalafil).</li><li>Prvo samo uzorak, pa laboratorija. Dobavljač koji odbije certifikate ili izjavu otpada.</li><li>Formule „za potenciju“ i tongkat ali s epimedijem ne naručuj.</li></ul></section>
-  <h2 class="gh">Kina (${cn.length})</h2>${cn.map(scard).join('')}
-  <details class="card dh"><summary>Evropa, rezerva (${eu.length})</summary>${eu.map(scard).join('')}</details>`;
+  <section class="rules"><h2>Prije bilo čega</h2><ul><li>Ne plaćaj ništa dok nemaš sastav s dozama, certifikat analize i pisanu izjavu da nema lijekova (sildenafil, tadalafil).</li><li>Prvo samo uzorak, pa laboratorija. Dobavljač koji odbije certifikate ili izjavu otpada.</li><li>Za prodaju u BiH nosilac odobrenja mora biti firma registrovana u BiH (tvoj obrt ili firma). Pitaj dobavljača za dokumentaciju za prijavu.</li><li>Formule „za potenciju“ s tajnim sastojcima (epimedij, johimbin, sildenafil) ne naručuj.</li></ul></section>
+  <h2 class="gh">Region i BiH (${bh.length})</h2><p class="sm mut">Najbliži, brza dostava i jednostavnija prijava.</p>${bh.map(scard).join('')}
+  <details class="card dh" data-op="cn"${UI.op.cn?' open':''}><summary>Kina (${cn.length})</summary>${cn.map(scard).join('')}</details>
+  <details class="card dh" data-op="eu"${UI.op.eu?' open':''}><summary>Evropa, dropshipping (${eu.length})</summary>${eu.map(scard).join('')}</details>`;
 };
 
 /* ===================== VEZE (stanje, ne živa veza) ===================== */
@@ -367,6 +369,8 @@ document.addEventListener('click',e=>{
 });
 function applyTheme(){let t='';try{t=localStorage.getItem(LST)||'';}catch(e){}if(t)document.documentElement.dataset.theme=t;}
 ACT.theme=()=>{const cur=document.documentElement.dataset.theme||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const n=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem(LST,n);}catch(e){}};
+
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.op)UI.op[d.dataset.op]=d.open;},true);
 
 /* ===================== pokretanje ===================== */
 function boot(){
