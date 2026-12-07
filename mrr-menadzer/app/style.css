@@ -583,3 +583,6 @@ ol.hz-s.ck input:checked+label{color:var(--mut);text-decoration:line-through}
 .nsbar b{font-weight:650}
 .nsbar.soft{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 30%,var(--line));border-left-color:var(--warn)}
 .nsbar.soft .ic{color:var(--warn)}
+
+/* ===================== dijagnostika dodira ===================== */
+.dgp{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--sunken);color:var(--ink-2);font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}

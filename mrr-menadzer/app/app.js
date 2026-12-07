@@ -229,7 +229,24 @@ document.addEventListener('click',e=>{
   if(t.closest('#sheet a'))closeOv(true);
 });
 
-document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(!f)return;if(el.tagName==='A'&&!el.getAttribute('href'))e.preventDefault();f(el,e);});
+/* dijagnostika dodira: brojači događaja koje preglednik zaista šalje (prikazano na tabu Odluke) */
+const DG={td:0,pd:0,pu:0,ck:0,dec:0,fb:0,last:'',err:'',ver:'5.2'};
+const dgEl=x=>{try{return x&&x.tagName?x.tagName.toLowerCase()+(typeof x.className==='string'&&x.className.trim()?'.'+x.className.trim().split(/\s+/)[0]:''):'?';}catch(e){return '?';}};
+function dgText(){
+  const v=window.visualViewport;
+  return ['verzija '+DG.ver,'ekran '+innerWidth+'×'+innerHeight+(v?' (vidljivo '+Math.round(v.width)+'×'+Math.round(v.height)+')':'')+', gustina '+(window.devicePixelRatio||1),
+    'dodir: '+(('ontouchstart' in window)||navigator.maxTouchPoints>0?'da':'ne'),'touchstart '+DG.td+' · pointerdown '+DG.pd+' · pointerup '+DG.pu+' · click '+DG.ck,
+    'izbor odluke pokrenut '+DG.dec+'×, zaštita dodira '+DG.fb+'×','zadnji dodir pogodio: '+(DG.last||'ništa'),'greška: '+(DG.err||'nema'),
+    'baza: '+(DB?'veza postoji':'nema')+', status '+SY.s,(navigator.userAgent||'').slice(0,110)].join('\n');
+}
+function dgDraw(){const o=$('#dg-out');if(o)o.textContent=dgText();}
+['touchstart','pointerdown','pointerup'].forEach(t=>document.addEventListener(t,e=>{if(t==='touchstart')DG.td++;else if(t==='pointerdown'){DG.pd++;DG.last=dgEl(e.target);}else DG.pu++;if(UI.dgOpen)dgDraw();},true));
+window.addEventListener('error',e=>{DG.err=String((e&&e.message)||'greška').slice(0,120);if(UI.dgOpen)dgDraw();});
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='dg'){UI.dgOpen=e.target.open;if(UI.dgOpen)dgDraw();}},true);
+/* ako preglednik ne pošalje click poslije dodira na dugme, radnja se ipak izvrši (jednom) */
+const FB=new WeakMap();let clickN=0;
+document.addEventListener('click',e=>{clickN++;DG.ck++;if(UI.dgOpen)dgDraw();const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(!f)return;if(el.tagName==='A'&&!el.getAttribute('href'))e.preventDefault();const t=FB.get(el);if(t&&Date.now()-t<2000){e.preventDefault();return;}f(el,e);});
+document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;const el=e.target&&e.target.closest?e.target.closest('button[data-a]'):null;if(!el||el.disabled||!ACT[el.dataset.a])return;const n=clickN;setTimeout(()=>{if(clickN!==n||!document.contains(el))return;DG.fb++;FB.set(el,Date.now());try{ACT[el.dataset.a](el,e);}catch(x){DG.err=String((x&&x.message)||x).slice(0,120);}},450);},true);
 function fieldSet(el,commit){
   const f=el.dataset.f;if(!f)return;
   let v;
@@ -787,8 +804,8 @@ VIEWS.hitno=()=>{
 };
 
 /* ===================== prikaz: ODLUKE ===================== */
-ACT.dec=el=>{const id=el.dataset.id,v=el.dataset.v;if(dv(id)===v){delp('dec.'+id);}else{setp('dec.'+id,v);setp('dec.at_'+id,Date.now());}render();};
-ACT.decm=el=>{const id=el.dataset.id,v=el.dataset.v;const a=Array.isArray(dv(id))?dv(id).slice():[];const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);setp('dec.'+id,a);setp('dec.at_'+id,Date.now());render();};
+ACT.dec=el=>{DG.dec++;const id=el.dataset.id,v=el.dataset.v;if(dv(id)===v){delp('dec.'+id);}else{setp('dec.'+id,v);setp('dec.at_'+id,Date.now());}render();};
+ACT.decm=el=>{DG.dec++;const id=el.dataset.id,v=el.dataset.v;const a=Array.isArray(dv(id))?dv(id).slice():[];const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);setp('dec.'+id,a);setp('dec.at_'+id,Date.now());render();};
 ACT.rec=el=>{const d=D(el.dataset.id);if(!d)return;if(d.kind==='many')setp('dec.'+d.id,d.opts.filter(o=>o.rec).map(o=>o.id));else if(d.kind==='one'){const o=d.opts.find(x=>x.rec);if(o)setp('dec.'+d.id,o.id);}setp('dec.at_'+d.id,Date.now());render();};
 ACT.allrec=()=>{C.DEC.filter(d=>(d.kind==='one'||d.kind==='many')&&!decided(d.id)).forEach(d=>ACT.rec({dataset:{id:d.id}}));toast('Preporuke su prihvaćene za sve otvorene odluke.');};
 function dcard(d){
@@ -815,8 +832,10 @@ VIEWS.odluke=()=>{
   return `${page('Odluke','Svaka odluka ima moju preporuku i razlog. Tvoja riječ je konačna i možeš je promijeniti kad god hoćeš. '+open+' otvorenih.')}
   <div class="btns">${A('allrec','Prihvati sve preporuke za otvorene odluke','pri')}</div>${seg}
   ${grp('Poslovne odluke','',g1)}${grp('Odobrenje novca','Ništa ne trošim bez ovog.',g2)}${grp('Dozvole za automatizaciju','Šta smijem raditi sam. Slanje poruka i objava uvijek ostaje na tebi.',g3)}
-  ${f==='open'&&!open?`<div class="empty">${ic('check')}Sve odluke su donesene.</div>`:''}`;
+  ${f==='open'&&!open?`<div class="empty">${ic('check')}Sve odluke su donesene.</div>`:''}
+  <details class="dh mt" id="dg"><summary>Izbor ne radi? Dijagnostika</summary><p class="sm mut">Dodirni neku opciju odluke, pa otvori ovo i pošalji mi šta piše (ili sliku ekrana).</p><pre class="dgp" id="dg-out">${esc(dgText())}</pre></details>`;
 };
+AFTER.odluke=()=>{const d=$('#dg');if(d&&UI.dgOpen)d.open=true;};
 
 /* ===================== prikaz: PLAN ===================== */
 ACT.tadd=()=>{const x=($('#nt-x')||{}).value||'';if(!x.trim()){toast('Upiši naziv zadatka.');return;}const o=$('#nt-o').value,d=num($('#nt-d').value,dayNo()+3);const a=Array.isArray(S.tasks.c)?S.tasks.c.slice():[];a.push({id:'c'+Date.now().toString(36),ph:curPhase(),o:o,d:Math.max(0,d-1),x:x.trim().slice(0,200),custom:1});setp('tasks.c',a);render();};
