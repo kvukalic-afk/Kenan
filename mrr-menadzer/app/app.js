@@ -74,7 +74,7 @@ async function initDB(){
         const md=snap.metadata||{};
         if(md.hasPendingWrites)return;
         if(dirty.has(k)||inflight[k])return;
-        if(snap.exists){const d=snap.data();S[k]=(d&&typeof d==='object')?d:{};lsSave();if(!anyBusy())setSync('ok');scheduleRender();}
+        if(snap.exists){const d=snap.data();/* baza vraća zaključane (frozen) podatke: radi se na dubokoj kopiji */let cp={};try{cp=(d&&typeof d==='object')?JSON.parse(JSON.stringify(d)):{};}catch(e){cp={};}S[k]=cp;lsSave();if(!anyBusy())setSync('ok');scheduleRender();}
         else if(!md.fromCache){if(Object.keys(S[k]).length)save(k);if(!anyBusy())setSync('ok');}
       },err=>{clearTimeout(tm);if(dbStop(err,false))return;setSync('err',errMsg(err));});
     }catch(e){setSync('err',errMsg(e));}
@@ -230,7 +230,7 @@ document.addEventListener('click',e=>{
 });
 
 /* dijagnostika dodira: brojači događaja koje preglednik zaista šalje (prikazano na tabu Odluke) */
-const DG={td:0,pd:0,pu:0,ck:0,dec:0,fb:0,last:'',err:'',ver:'5.2'};
+const DG={td:0,pd:0,pu:0,ck:0,dec:0,fb:0,last:'',err:'',ver:'5.3'};
 const dgEl=x=>{try{return x&&x.tagName?x.tagName.toLowerCase()+(typeof x.className==='string'&&x.className.trim()?'.'+x.className.trim().split(/\s+/)[0]:''):'?';}catch(e){return '?';}};
 function dgText(){
   const v=window.visualViewport;
