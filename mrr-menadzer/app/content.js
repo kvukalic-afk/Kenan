@@ -20,7 +20,8 @@ C.DEC=[
  {id:'d_model',t:'Model realizacije u BiH',q:'Kako roba stiže do kupca u BiH?',why:'Proizvod mora biti dozvoljen za tržište BiH. Prijedlog pravilnika o dodacima ishrani još nije usvojen: prema njemu zahtjev podnosi subjekt registrovan u BiH ministarstvu zdravstva entiteta, a do tada važe starija pravila (provjeri s ministarstvom šta tačno traže). Direktna dostava iz EU kupcu ne uklanja tu obavezu, a nosi carinu, PDV i dug rok.',kind:'one',opts:[
   {id:'local_dropship',l:'Regionalni/lokalni dobavljač s prijavljenim proizvodom + COD kurir',d:'Bez zaliha i bez uvoza: dobavljač pakuje, kurir naplaćuje pouzeće.',rec:1},
   {id:'import_pl',l:'Uvoz serije preko BiH firme (private label)',d:'Bolja marža i vlastiti brend, ali minimalna količina, uvoz (PDV 17%) i prijava proizvoda. Ne stane u 500 €.'},
-  {id:'direct_eu',l:'Dobavljač iz EU šalje direktno kupcu u BiH',d:'Rizik: neprijavljen proizvod, carina i PDV, rok 7–14 dana, povrati. Ne preporučujem.'}]},
+  {id:'direct_eu',l:'Dobavljač iz EU šalje direktno kupcu u BiH',d:'Rizik: neprijavljen proizvod, carina i PDV, rok 7–14 dana, povrati. Ne preporučujem.'},
+  {id:'cn_dropship',l:'Kina: dropshipping ili mali proizvođač s vlastitim brendom (CJ i slično)',d:'Brendiranje od malih količina, ali dostava, carina (oko 10%) i PDV 17%, skriveni lijekovi u kategoriji i nema pouzeća. Samo uz uzorak i laboratoriju.'}]},
  {id:'d_cat',t:'Kategorija',q:'Koja je glavna kategorija?',kind:'one',opts:[
   {id:'men_vitality',l:'Muška vitalnost i zdravlje (usklađeno s propisima)',d:'Pozicioniranje: energija, normalna plodnost i nivo testosterona uz odobrene tvrdnje. Ne „potencija“.',rec:1},
   {id:'sleep_mg',l:'Magnezij: san i stres',d:'Niži regulatorni rizik, šira publika.'},
