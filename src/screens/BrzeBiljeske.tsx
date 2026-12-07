@@ -74,6 +74,9 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
     const u = poSifri.get(b.sifra);
     return [b.tekst, b.sroceno, b.sifra, punoIme(u), u?.razred, (b.osobe ?? []).join(' '), b.kategorija].join(' ').toLocaleLowerCase('bs').includes(q);
   });
+  // po datumu bilješke (ne po vremenu unosa) – inače bilješke unesene naknadno za raniji dan
+  // razbiju grupisanje i isti dan se pojavi više puta, izmiješan
+  prikazane.sort((a, b) => b.datum.localeCompare(a.datum) || b.createdAt.localeCompare(a.createdAt));
   const neobradjenih = (biljeske ?? []).filter((b) => !b.obradjena).length;
 
   // grupisanje po danima

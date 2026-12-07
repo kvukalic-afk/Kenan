@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Ikona } from './Ikona';
 import { SrociDugme } from './AI';
@@ -461,13 +462,16 @@ export function Modal({ naslov, children, onZatvori }: { naslov: string; childre
       prethodni?.focus?.();
     };
   }, [onZatvori]);
-  return (
+  // Portal u <body>: roditelj s animacijom (transform) ili providnošću bi inače „zarobio“
+  // fiksni prozor unutar kartice – prozor se odsiječe i dugmad (Sačuvaj) se ne vide.
+  return createPortal(
     <div className="modal-pozadina" onClick={(e) => e.target === e.currentTarget && onZatvori()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={naslov} ref={ref}>
         <h2>{naslov}</h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
