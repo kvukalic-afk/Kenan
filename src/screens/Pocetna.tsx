@@ -5,7 +5,7 @@ import { Ikona } from '../components/Ikona';
 import { Modal } from '../components/Polja';
 import { AIGreskaBlok, AIRazmislja, RucniAI, useAIPoziv } from '../components/AIRad';
 import { RedStavke, Zaglavlje, type StavkaVremena } from '../components/Okvir';
-import { danasIso, MJESECI, prikaz, razlikaDana } from '../lib/datum';
+import { danasIso, MJESECI, prikaz, razlikaDana, uIso } from '../lib/datum';
 import { nazivDana } from '../lib/periodIzvjestaj';
 import { tekstOznake, zadnjiRazgovorPoUceniku } from '../lib/zakazano';
 import { usePostavke } from '../lib/podaci';
@@ -39,7 +39,10 @@ export function Pocetna() {
       db.razgovori.toArray(), db.radionice.toArray(), db.saradnja.toArray(), db.ucenici.toArray(), db.aktivnosti.toArray(),
       db.brzeBiljeske.toArray(),
     ]);
-    return { razgovori, radionice, saradnja, ucenici, aktivnosti, brzeBiljeske };
+    const dani = new Map<string, number>();
+    for (const x of [...razgovori, ...radionice, ...saradnja, ...aktivnosti, ...brzeBiljeske]) dani.set(x.datum, (dani.get(x.datum) ?? 0) + 1);
+    const plan = new Set(razgovori.map((r) => r.datumSljedecegKontakta).filter(Boolean));
+    return { razgovori, radionice, saradnja, ucenici, aktivnosti, brzeBiljeske, dani: { broj: dani, plan } };
   }, []);
 
   if (!podaci || !kon) return <Zaglavlje naslov="Evidencija psihologa" />;
@@ -100,7 +103,7 @@ export function Pocetna() {
           <span className="bb-ikona"><Ikona ime="uredi" /></span>
           <span className="rastegni">
             <strong>Brza bilješka</strong>
-            <span className="blijedo">Zapiši ili izdiktiraj – AI će lijepo srediti</span>
+            <span className="blijedo">Zapiši ili izdiktiraj – AI sam sroči, razvrsta i arhivira</span>
           </span>
           {b.neobradjene > 0 && <span className="znacka" aria-label={`${b.neobradjene} neobrađenih`}>{b.neobradjene}</span>}
         </a>
@@ -112,33 +115,24 @@ export function Pocetna() {
           <a href="#/novi/aktivnost"><span className="bu-ikona aktivnost"><Ikona ime="aktivnost" /></span>Aktivnost</a>
         </div>
 
+        <SedmicaTraka danas={danas} dani={podaci.dani} />
+
         <BrifingKartice b={b} imeZa={imeZa} />
 
-        <div className="dvije-kartice">
-          <a className="podsjetnik-kartica" href="#/dokumentacija">
-            <div className="prsten mali" style={{ ['--pct' as string]: `${pct}` }}><span>{pct}%</span></div>
-            <span className="rastegni">
-              <strong>Dokumentacija</strong>
-              {sljedeceObaveze(kon.stanje, 1).map((o) => (
-                <span key={o.id} className={`podsjetnik-red ${o.kasni ? 'kasni' : o.danaDoRoka <= 7 ? 'uskoro' : ''}`}>{o.kasni ? '⚠ ' : ''}{o.def.naziv}</span>
-              ))}
-            </span>
-          </a>
-          <a className="podsjetnik-kartica ai-kartica" href="#/ai">
-            <span className="ai-kartica-ikona"><Ikona ime="iskra" /></span>
-            <span className="rastegni"><strong>Pametni alati</strong><span className="podsjetnik-red">plan rada, diktat dana, zapisnici, letci</span></span>
-          </a>
-        </div>
-        <a className="podsjetnik-kartica instr-kartica" href="#/raspored">
-          <span className="instr-kartica-ikona" aria-hidden>🗓</span>
-          <span className="rastegni"><strong>Raspored časova</strong><span className="podsjetnik-red">šta koje odjeljenje sada ima, časovi OZ</span></span>
-          <Ikona ime="desno" />
-        </a>
-        <a className="podsjetnik-kartica instr-kartica" href="#/instrumenti">
-          <span className="instr-kartica-ikona" aria-hidden>🧪</span>
-          <span className="rastegni"><strong>Psihološki instrumenti</strong><span className="podsjetnik-red">upitnici za print, bodovanje, sociometrija razreda</span></span>
-          <Ikona ime="desno" />
-        </a>
+        <section>
+          <div className="naslov-sekcije"><h2>Alati</h2></div>
+          <div className="alati-mreza">
+            <a href="#/kalendar"><span className="al-ik" style={{ background: '#17556b' }}>📅</span>Kalendar</a>
+            <a href="#/raspored"><span className="al-ik" style={{ background: '#2e8b57' }}>🗓</span>Raspored</a>
+            <a href="#/dokumentacija"><span className="al-ik prsten-ik" style={{ ['--pct' as string]: `${pct}` }}><b>{pct}%</b></span>Dokumentacija</a>
+            <a href="#/instrumenti"><span className="al-ik" style={{ background: '#b0457a' }}>🧪</span>Instrumenti</a>
+            <a href="#/teskoce"><span className="al-ik" style={{ background: '#c77d1a' }}>🧩</span>Teškoće</a>
+            <a href="#/ai"><span className="al-ik" style={{ background: '#7b5ea7' }}>✨</span>Pametni alati</a>
+          </div>
+          {sljedeceObaveze(kon.stanje, 1).map((o) => (
+            <a key={o.id} className={`podsjetnik-red-blok ${o.kasni ? 'kasni' : ''}`} href={`#${o.link ?? '/dokumentacija'}`}>{o.kasni ? '⚠ Kasni: ' : 'Sljedeći rok: '}{o.def.naziv}{!o.kasni ? ` · ${prikaz(o.rok)}` : ''}</a>
+          ))}
+        </section>
 
         {imaPodataka && pinUkljucen === false && !bezPinaSkriveno && (
           <div className="obavjestenje upozorenje">
@@ -196,6 +190,28 @@ export function Pocetna() {
       </main>
       {aiBrifing && <AIBrifing b={b} danas={danas} onZatvori={() => setAiBrifing(false)} />}
     </>
+  );
+}
+
+function SedmicaTraka({ danas, dani }: { danas: string; dani: { broj: Map<string, number>; plan: Set<string> } }) {
+  const d0 = new Date(Number(danas.slice(0, 4)), Number(danas.slice(5, 7)) - 1, Number(danas.slice(8)));
+  d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+  const sedmica = Array.from({ length: 7 }, (_, i) => { const d = new Date(d0); d.setDate(d0.getDate() + i); return uIso(d); });
+  const NAZ = ['P', 'U', 'S', 'Č', 'P', 'S', 'N'];
+  return (
+    <a className="sedmica-traka" href="#/kalendar" aria-label="Otvori kalendar">
+      {sedmica.map((d, i) => {
+        const n = dani.broj.get(d) ?? 0;
+        return (
+          <span key={d} className={`st-dan${d === danas ? ' danas' : ''}${i >= 5 ? ' vikend' : ''}`}>
+            <span className="st-naz">{NAZ[i]}</span>
+            <span className="st-br">{Number(d.slice(8))}</span>
+            <span className="st-tacke">{n > 0 && <i />}{n > 2 && <i />}{dani.plan.has(d) && <i className="plan" />}</span>
+          </span>
+        );
+      })}
+      <span className="st-otvori">📅</span>
+    </a>
   );
 }
 

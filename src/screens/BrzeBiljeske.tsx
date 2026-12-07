@@ -13,6 +13,8 @@ import { kljucNacrta } from '../lib/forma';
 import { sastaviIzvore } from '../lib/analiza';
 import { nazivDana } from '../lib/periodIzvjestaj';
 import { useImenik } from '../lib/podaci';
+import { obradiBiljesku, obradiSveNeobradjene } from '../lib/autoObrada';
+import { imaKljuc } from '../lib/ai';
 import { idi } from '../lib/router';
 import { punoIme, type BrzaBiljeska } from '../types';
 
@@ -40,6 +42,7 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
   const [period, setPeriod] = useState<Period>('sve');
   const [samoNeobradjene, setSamoNeobradjene] = useState(false);
   const [analiza, setAnaliza] = useState(false);
+  const [obrada, setObrada] = useState<string>('');
   const biljeske = useLiveQuery(() => db.brzeBiljeske.orderBy('createdAt').reverse().toArray(), []);
   const analize = useLiveQuery(async () => (await db.analize.orderBy('createdAt').reverse().toArray()).filter((a) => !a.vrsta || a.vrsta === 'analiza'), []);
 
@@ -56,11 +59,17 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
   const sacuvaj = async () => {
     if (!tekst.trim()) return;
     const t = new Date().toISOString();
-    await db.brzeBiljeske.add({ id: uuid(), datum: danasIso(), sifra, tekst: tekst.trim(), sroceno: '', obradjena: false, kategorija, osobe, createdAt: t, updatedAt: t });
+    const noviId = uuid();
+    await db.brzeBiljeske.add({ id: noviId, datum: danasIso(), sifra, tekst: tekst.trim(), sroceno: '', obradjena: false, kategorija, osobe, createdAt: t, updatedAt: t });
     setTekst('');
     setSifra('');
     setOsobe([]);
-    toast('Bilješka sačuvana ✓');
+    toast(imaKljuc() ? 'Sačuvano ✓ – AI obrađuje…' : 'Bilješka sačuvana ✓');
+    if (imaKljuc()) {
+      obradiBiljesku(noviId)
+        .then((ok) => toast(ok ? '🤖 AI sročio, razvrstao, povezao i arhivirao bilješku' : 'AI nije uspio obraditi – ostaje u neobrađenim'))
+        .catch((e: Error) => toast(`AI: ${e.message}`));
+    }
     // ako je ekran otvoren iz kartona (#/biljeske?sifra=…), ukloni šifru iz adrese – inače se
     // pri sljedećem otvaranju opet automatski upiše isti učenik
     if (pocetnaSifra) { try { history.replaceState(null, '', '#/biljeske'); } catch { /* */ } }
@@ -143,6 +152,29 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
                 <button type="button" className="chip mali" aria-pressed={samoNeobradjene} onClick={() => setSamoNeobradjene(!samoNeobradjene)}>Neobrađene</button>
               </div>
             </div>
+
+            {neobradjenih > 0 && (
+              <div className="obavjestenje" style={{ marginBottom: 12 }}>
+                <span className="tekst">
+                  <strong>🤖 {neobradjenih} neobrađenih bilješki</strong>
+                  {imaKljuc() ? (
+                    <>
+                      <span className="malo" style={{ display: 'block' }}>AI ih može sve odjednom sročiti, razvrstati, povezati s ranijim zapisima i arhivirati.</span>
+                      <button type="button" className="dugme primarno malo" style={{ marginTop: 6 }} disabled={!!obrada} onClick={async () => {
+                        setObrada('0');
+                        try {
+                          const n = await obradiSveNeobradjene((g, u) => setObrada(`${g}/${u}`));
+                          toast(`🤖 Obrađeno i arhivirano: ${n}`);
+                        } catch (e) { toast(`AI: ${(e as Error).message}`); }
+                        setObrada('');
+                      }}>{obrada ? `Obrađujem… ${obrada}` : '🤖 Obradi sve sada'}</button>
+                    </>
+                  ) : (
+                    <span className="malo" style={{ display: 'block' }}>Za automatsku obradu upiši AI ključ u <a href="#/postavke">Postavkama</a> (Claude ili ChatGPT). Tada se svaka nova bilješka obradi sama.</span>
+                  )}
+                </span>
+              </div>
+            )}
 
             <div className="naslov-sekcije">
               <h2>{prikazane.length} {prikazane.length === 1 ? 'bilješka' : 'bilješki'}</h2>
@@ -246,7 +278,7 @@ function KarticaBiljeske({ b, ime, razred }: { b: BrzaBiljeska; ime: string; raz
         {b.kategorija && <span className="oznaka">{b.kategorija}</span>}
         <span className="rastegni" />
         {b.sifra && <a href={`#/ucenici/${encodeURIComponent(b.sifra)}`} className="oznaka primarna">{ime || b.sifra}{razred ? ` · ${razred}` : ''}</a>}
-        {b.obradjena && <span className="oznaka zelena">obrađeno</span>}
+        {b.obradjena && <span className="oznaka zelena">{b.aiObradjeno ? '🤖 arhivirano' : '✓ arhivirano'}</span>}
       </div>
       {b.osobe?.length ? <div className="tagovi mali">{b.osobe.map((o) => <span key={o} className="tag">{o}</span>)}</div> : null}
       {b.sroceno && !original ? (
@@ -261,11 +293,18 @@ function KarticaBiljeske({ b, ime, razred }: { b: BrzaBiljeska; ime: string; raz
           {b.sroceno && <button type="button" className="dugme tiho malo" style={{ minHeight: 32, padding: '2px 6px' }} onClick={() => setOriginal(false)}>Prikaži sročeno</button>}
         </>
       )}
+      {(b.aiVeza || b.aiPrijedlog) && (
+        <div className="ai-veza">
+          {b.aiVeza && <p><strong>🔗 Veza:</strong> {b.aiVeza}</p>}
+          {b.aiPrijedlog && <p><strong>➜ Prijedlog:</strong> {b.aiPrijedlog}</p>}
+        </div>
+      )}
       <div className="red-dugmadi akcije" style={{ marginTop: 10 }}>
+        {!b.obradjena && imaKljuc() && <button type="button" className="chip ai-chip" onClick={() => { toast('AI obrađuje…'); obradiBiljesku(b.id).then((ok) => toast(ok ? '🤖 Obrađeno i arhivirano' : 'AI nije uspio')).catch((e: Error) => toast(`AI: ${e.message}`)); }}>🤖 AI obradi</button>}
         <SrociDugme tekst={b.tekst} vrsta="biljeska" onPrihvati={(t) => { void izmijeni({ sroceno: t }); toast('Sročeno ✓'); }} />
         {b.sifra && <button type="button" className="chip" onClick={() => void uRazgovor()}>→ Razgovor</button>}
         <a className="chip" href={`#/obrazac/sluzbena-biljeska?biljeska=${b.id}`}>📄 Službena bilješka</a>
-        <button type="button" className="chip" onClick={() => void izmijeni({ obradjena: !b.obradjena })}>{b.obradjena ? '↺ Neobrađena' : '✓ Obrađeno'}</button>
+        <button type="button" className="chip" onClick={() => void izmijeni({ obradjena: !b.obradjena })}>{b.obradjena ? '↺ Vrati iz arhive' : '✓ Arhiviraj'}</button>
         <button type="button" className="ikona-dugme" aria-label="Uredi bilješku" onClick={() => setUredi(true)}><Ikona ime="uredi" /></button>
         <button type="button" className="ikona-dugme" aria-label="Obriši bilješku" onClick={() => setBrisanje(true)}><Ikona ime="obrisi" /></button>
       </div>

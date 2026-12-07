@@ -1,0 +1,89 @@
+// Automatska AI obrada brze bilješke: odmah nakon spremanja AI je
+//  1) stručno sroči, 2) razvrsta (vrsta bilješke, učenik, osobe), 3) uporedi s ranijim zapisima
+//  o istom učeniku/osobama i 4) arhivira (označi obrađenom).
+// Sve što ide AI-ju se prvo anonimizuje (imena → šifre).
+
+import { db } from '../db/db';
+import { anonimizujSve, generisi, imaKljuc } from './ai';
+import { KATEGORIJE_BILJESKI } from './unosIzTeksta';
+import { ucitajSvePodatke } from './podaci';
+import { sviZapisi } from './zapisi';
+import { jeIspravnaSifra, ocistiSifru } from './sifra';
+import type { BrzaBiljeska } from '../types';
+
+export const OBRADA_SISTEM = `Ti si iskusan školski psiholog u osnovnoj školi u BiH. Dobijaš jednu sirovu bilješku kolege i kratak pregled ranijih zapisa.
+Zadatak:
+1. "sroceno": prepiši bilješku stručno, jasno i sažeto (ijekavica, bosanski jezik, bez izmišljanja činjenica).
+2. "kategorija": izaberi TAČNO jednu od ponuđenih vrsta.
+3. "sifra": šifra učenika (npr. U056) ako se bilješka jasno odnosi na JEDNOG učenika čija se šifra pojavljuje u tekstu; inače "". Ako je razgovor s razrednikom/nastavnikom/roditeljem bez konkretnog učenika – "".
+4. "osobe": uloge osoba (npr. "razrednik 7-1", "majka", "nastavnik matematike"), bez imena.
+5. "veza": 1–2 rečenice – poveži s ranijim zapisima (ponavlja li se, pogoršanje/poboljšanje, šta je ranije dogovoreno). Ako nema veze, "".
+6. "prijedlog": jedan kratak sljedeći korak ako je potreban, inače "".
+Vrati SAMO JSON objekat s ključevima sroceno, kategorija, sifra, osobe, veza, prijedlog.`;
+
+export interface RezultatObrade { sroceno: string; kategorija: string; sifra: string; osobe: string[]; veza: string; prijedlog: string }
+
+export function parsirajOdgovor(t: string): RezultatObrade | null {
+  const m = /\{[\s\S]*\}/.exec(t);
+  if (!m) return null;
+  try {
+    const o = JSON.parse(m[0]) as Partial<RezultatObrade>;
+    return {
+      sroceno: String(o.sroceno ?? '').trim(),
+      kategorija: String(o.kategorija ?? '').trim(),
+      sifra: ocistiSifru(String(o.sifra ?? '')),
+      osobe: Array.isArray(o.osobe) ? o.osobe.map(String).map((x) => x.trim()).filter(Boolean) : [],
+      veza: String(o.veza ?? '').trim(),
+      prijedlog: String(o.prijedlog ?? '').trim(),
+    };
+  } catch { return null; }
+}
+
+/** Kratak pregled ranijih zapisa (zadnjih 30 dana + sve o šiframa iz teksta), već anonimizovan izvor. */
+async function kontekst(b: BrzaBiljeska): Promise<string> {
+  const zapisi = sviZapisi(await ucitajSvePodatke()).filter((z) => z.kljuc !== `biljeska:${b.id}`);
+  const sifreUTekstu = new Set([b.sifra, ...(b.tekst.match(/\bU\d{2,4}\b/gi) ?? []).map((s) => s.toUpperCase())].filter(Boolean));
+  const granica = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const relevantni = zapisi
+    .filter((z) => z.sifre.some((s) => sifreUTekstu.has(s)) || [...sifreUTekstu].some((s) => z.tekst.includes(s)) || z.datum >= granica)
+    .sort((a, c) => c.datum.localeCompare(a.datum))
+    .slice(0, 25);
+  return relevantni.map((z) => `- ${z.datum} · ${z.naslov}${z.sifre.length ? ` · ${z.sifre.join(', ')}` : ''}: ${z.tekst.replace(/\s+/g, ' ').slice(0, 240)}`).join('\n');
+}
+
+/** Obradi jednu bilješku. Vraća true ako je obrađena. Baca AIGreska ako AI nije dostupan. */
+export async function obradiBiljesku(id: string): Promise<boolean> {
+  const b = await db.brzeBiljeske.get(id);
+  if (!b) return false;
+  const sifre = new Set((await db.ucenici.toArray()).map((u) => u.sifra));
+  const poruka = await anonimizujSve(
+    `PONUĐENE VRSTE: ${KATEGORIJE_BILJESKI.join(' | ')}\n\nRANIJI ZAPISI:\n${(await kontekst(b)) || '(nema)'}\n\n` +
+    `NOVA BILJEŠKA (${b.datum}${b.sifra ? `, označen učenik ${b.sifra}` : ''}${b.osobe?.length ? `, osobe: ${b.osobe.join(', ')}` : ''}):\n${b.tekst}`,
+  );
+  const odgovor = await generisi({ sistem: OBRADA_SISTEM, poruke: [{ uloga: 'user', tekst: poruka }], napor: 'low', maxTokens: 1500 });
+  const r = parsirajOdgovor(odgovor);
+  if (!r) return false;
+  const kategorija = KATEGORIJE_BILJESKI.includes(r.kategorija) ? r.kategorija : b.kategorija;
+  // AI smije dodati učenika samo ako ga psiholog nije sam izabrao i ako šifra stvarno postoji
+  const sifra = b.sifra || (jeIspravnaSifra(r.sifra) && sifre.has(r.sifra) ? r.sifra : '');
+  const osobe = [...new Set([...(b.osobe ?? []), ...r.osobe])];
+  await db.brzeBiljeske.update(id, {
+    sroceno: r.sroceno || b.sroceno, kategorija, sifra, osobe,
+    aiVeza: r.veza, aiPrijedlog: r.prijedlog, aiObradjeno: new Date().toISOString(),
+    obradjena: true, updatedAt: new Date().toISOString(),
+  });
+  return true;
+}
+
+/** Obradi sve neobrađene redom. Vraća broj obrađenih. */
+export async function obradiSveNeobradjene(napredak?: (gotovo: number, ukupno: number) => void): Promise<number> {
+  const lista = (await db.brzeBiljeske.toArray()).filter((b) => !b.obradjena);
+  let n = 0;
+  for (const [i, b] of lista.entries()) {
+    if (await obradiBiljesku(b.id)) n++;
+    napredak?.(i + 1, lista.length);
+  }
+  return n;
+}
+
+export const autoObradaMoguca = imaKljuc;

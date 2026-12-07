@@ -1007,3 +1007,50 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .r-tabela .danas { background: color-mix(in srgb, var(--primarna) 6%, transparent); }
 .r-tabela td.sada { background: color-mix(in srgb, var(--zelena) 18%, transparent); outline: 2px solid var(--zelena); }
 .r-coz strong { color: var(--narandzasta); }
+
+.ai-veza { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--primarna) 8%, transparent); font-size: 0.88rem; line-height: 1.45; }
+.ai-veza p { margin: 2px 0; }
+
+/* ---------- Kalendar ---------- */
+.kal-kartica { padding: 14px; }
+.kal-vrh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.kal-vrh h2 { margin: 0; font-size: 1.15rem; }
+.kal-vrh .ikona-dugme { font-size: 1.6rem; }
+.kal-mreza { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.kal-dan-naziv { text-align: center; font-size: 0.72rem; font-weight: 700; opacity: 0.55; padding: 4px 0; text-transform: uppercase; }
+.kal-celija { position: relative; aspect-ratio: 1 / 1; border: 0; border-radius: 12px; background: var(--povrsina-2, rgba(127,127,127,.06)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; font: inherit; color: inherit; transition: transform .12s, background .2s; }
+.kal-celija:active { transform: scale(.93); }
+.kal-celija.vikend .kal-broj { opacity: .5; }
+.kal-celija.danas { box-shadow: inset 0 0 0 2px var(--primarna); }
+.kal-celija.izabran { background: color-mix(in srgb, var(--primarna) 16%, transparent); }
+.kal-celija.rub { background: var(--primarna); color: #fff; }
+.kal-celija.rub .kal-tacke i { box-shadow: 0 0 0 1.5px #fff; }
+.kal-broj { font-weight: 700; font-size: 0.95rem; }
+.kal-tacke { display: flex; gap: 3px; min-height: 6px; }
+.kal-tacke i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.kal-tacke i.plan { background: transparent; box-shadow: inset 0 0 0 1.5px #e0a030; }
+.kal-n { position: absolute; top: 3px; right: 5px; font-size: 0.6rem; font-weight: 700; opacity: .6; }
+.kal-uputa { margin: 10px 2px 8px; }
+.kal-dan-blok { margin-bottom: 14px; }
+
+/* ---------- Početna: sedmica i alati ---------- */
+.sedmica-traka { display: flex; align-items: stretch; gap: 4px; padding: 8px; margin: 4px 0 16px; border-radius: 18px; background: var(--kartica, #fff); box-shadow: 0 4px 16px rgba(0,0,0,.06); text-decoration: none; color: inherit; }
+.st-dan { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 12px; }
+.st-dan.danas { background: var(--primarna); color: #fff; }
+.st-dan.vikend { opacity: .55; }
+.st-naz { font-size: .68rem; font-weight: 700; opacity: .7; }
+.st-br { font-weight: 800; font-size: 1rem; }
+.st-tacke { display: flex; gap: 2px; min-height: 5px; }
+.st-tacke i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .7; }
+.st-tacke i.plan { background: #e0a030; opacity: 1; }
+.st-otvori { display: flex; align-items: center; padding: 0 4px; font-size: 1.2rem; }
+.alati-mreza { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.alati-mreza a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 16px; background: var(--kartica, #fff); box-shadow: 0 4px 14px rgba(0,0,0,.05); text-decoration: none; color: inherit; font-size: .82rem; font-weight: 600; text-align: center; }
+.alati-mreza a:active { transform: scale(.96); }
+.al-ik { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; color: #fff; }
+.prsten-ik { background: conic-gradient(var(--primarna) calc(var(--pct) * 1%), color-mix(in srgb, var(--primarna) 15%, transparent) 0); font-size: .78rem; font-weight: 800; color: var(--primarna); position: relative; }
+.prsten-ik::before { content: ''; position: absolute; inset: 5px; border-radius: 10px; background: var(--kartica, #fff); z-index: 0; }
+.prsten-ik { isolation: isolate; } .prsten-ik { z-index: 0; }
+.prsten-ik b { position: relative; z-index: 1; }
+.podsjetnik-red-blok { display: block; margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: .85rem; text-decoration: none; color: inherit; background: color-mix(in srgb, #e0a030 12%, transparent); }
+.podsjetnik-red-blok.kasni { background: color-mix(in srgb, #d64545 14%, transparent); }
