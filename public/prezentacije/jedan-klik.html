@@ -192,7 +192,7 @@ function naprijed(){const s=S[i];const sk=koraci(s).find(k=>!k.classList.contain
   if(s.querySelector('#kviz')&&!kviz.classList.contains('otk')){kviz.classList.add('otk');return}
   prikazi(i+1)}
 function nazad(){prikazi(i-1)}
-document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();naprijed()}else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();nazad()}else if(e.key=='f'||e.key=='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}else if(e.key=='n'||e.key=='N')biljeske.classList.toggle('vid');});
+document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();naprijed()}else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();nazad()}else if(e.key=='f'||e.key=='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}else if(e.key=='n'||e.key=='N')biljeske.classList.toggle('vid');});
 deck.addEventListener('click',e=>{if(e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
 prev.onclick=e=>{e.stopPropagation();nazad()};next.onclick=e=>{e.stopPropagation();naprijed()};
 let tx=0;addEventListener('touchstart',e=>tx=e.touches[0].clientX);addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)d<0?naprijed():nazad()});

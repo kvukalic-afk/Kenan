@@ -318,7 +318,7 @@ function nazad(){prikazi(i-1)}
 document.addEventListener('keydown',e=>{
   if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();naprijed()}
   else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();nazad()}
-  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
   else if(e.key==='n'||e.key==='N')biljeske.classList.toggle('vid');
   else if(e.key==='Home')prikazi(0);else if(e.key==='End')prikazi(S.length-1);});
 deck.addEventListener('click',e=>{if(e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*.25?nazad():naprijed()});

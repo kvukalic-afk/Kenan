@@ -376,13 +376,13 @@ function naprijed(){const s=S[i];
   const sk=koraci(s).find(k=>!k.classList.contains('vid'));
   if(sk){sk.classList.add('vid');if(s.id==='sTermo')ziva.style.height=(koraci(s).filter(k=>k.classList.contains('vid')).length*24)+'%';return}
   if(s.classList.contains('kviz')&&!s.classList.contains('otkriveno')){s.classList.add('otkriveno');return}
-  if(s.id==='sVulkan'){const a=+(s.querySelector('.akt')?.dataset.n||0);if(a<4){postaviNivo(a+1);return}}
+  if(s.id==='sVulkan'){const ak=s.querySelector('.akt');const a=+((ak&&ak.dataset.n)||0);if(a<4){postaviNivo(a+1);return}}
   prikazi(i+1)}
 function nazad(){prikazi(i-1)}
 document.addEventListener('keydown',e=>{
   if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();naprijed()}
   else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();nazad()}
-  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
   else if(e.key==='n'||e.key==='N')biljeske.classList.toggle('vid');
   else if(e.key==='p'||e.key==='P')window.print();
   else if(e.key==='Home')prikazi(0);else if(e.key==='End')prikazi(S.length-1);
