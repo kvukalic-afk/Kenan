@@ -84,6 +84,8 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1200px;line-h
 .pomoc{position:fixed;top:14px;right:18px;font:500 13px Inter;color:rgba(150,170,185,.8);z-index:10;transition:opacity 1s}
 .navbtn{position:fixed;top:50%;transform:translateY(-50%);width:50px;height:50px;border-radius:50%;border:0;background:rgba(127,150,165,.18);color:#8aa;font-size:24px;cursor:pointer;z-index:10;opacity:0;transition:.3s}
 body:hover .navbtn{opacity:1}#prev{left:14px}#next{right:14px}
+
+@media print{#fsBtn{display:none}}
 </style>
 </head>
 <body>
@@ -327,4 +329,6 @@ let tx=0;addEventListener('touchstart',e=>tx=e.touches[0].clientX);addEventListe
 setTimeout(()=>pomoc.style.opacity=0,6000);
 prikazi((parseInt(location.hash.slice(1))||1)-1);
 </script>
+<button id="fsBtn" title="Cijeli ekran" style="position:fixed;top:14px;right:14px;z-index:9999;width:56px;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font-size:28px;cursor:pointer">⛶</button>
+<script>(function(){var b=document.getElementById('fsBtn'),d=document.documentElement;function u(){var f=document.fullscreenElement||document.webkitFullscreenElement;b.style.opacity=f?'.25':'1'}b.addEventListener('click',function(e){e.stopPropagation();if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}});document.addEventListener('fullscreenchange',u);document.addEventListener('webkitfullscreenchange',u)})();</script>
 </body></html>

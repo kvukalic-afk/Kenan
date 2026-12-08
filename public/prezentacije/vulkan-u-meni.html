@@ -108,6 +108,8 @@ body:hover .navbtn{opacity:1}.navbtn:hover{background:rgba(255,255,255,.3)}
 #print .plan{width:auto;box-shadow:none;padding:6mm;border-width:2px;border-radius:12px;break-inside:avoid}
 #print .plan h3{font-size:20pt}#print .plan li{font-size:12pt;margin:3mm 0}
 @page{size:A4;margin:0}
+
+@media print{#fsBtn{display:none}}
 </style>
 </head>
 <body>
@@ -396,5 +398,7 @@ setTimeout(()=>pomoc.style.opacity=0,6000);
 const pl=document.querySelector('.plan').outerHTML.replace(/ a a1/,'');print.innerHTML=pl.repeat(4);
 prikazi((parseInt(location.hash.slice(1))||1)-1);
 </script>
+<button id="fsBtn" title="Cijeli ekran" style="position:fixed;top:14px;right:14px;z-index:9999;width:56px;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font-size:28px;cursor:pointer">⛶</button>
+<script>(function(){var b=document.getElementById('fsBtn'),d=document.documentElement;function u(){var f=document.fullscreenElement||document.webkitFullscreenElement;b.style.opacity=f?'.25':'1'}b.addEventListener('click',function(e){e.stopPropagation();if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}});document.addEventListener('fullscreenchange',u);document.addEventListener('webkitfullscreenchange',u)})();</script>
 </body>
 </html>
