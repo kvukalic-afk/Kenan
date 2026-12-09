@@ -15,12 +15,16 @@ import { prikaz } from '../lib/datum';
 import { idi } from '../lib/router';
 import { jeIspravnaSifra } from '../lib/sifra';
 import { zadnjiRazgovorPoUceniku } from '../lib/zakazano';
+import { sumnjiveBiljeske } from '../lib/provjeraBiljeski';
+import { imaKljuc } from '../lib/ai';
+import { obradiBiljesku } from '../lib/autoObrada';
 import { punoIme, STATUSI_UCENIKA, type BrzaBiljeska, type StatusUcenika, type Ucenik } from '../types';
 
 export function Karton({ sifra }: { sifra: string }) {
   const toast = useToast();
   const [uredi, setUredi] = useState(false);
   const [aiPregled, setAiPregled] = useState<RezimAnalize | null>(null);
+  const [provjera, setProvjera] = useState(false);
   const podaci = useLiveQuery(async () => {
     const [ucenik, razredi, sve] = await Promise.all([
       db.ucenici.where('sifra').equals(sifra).first(),
@@ -88,6 +92,10 @@ export function Karton({ sifra }: { sifra: string }) {
             <button type="button" className="dugme" onClick={() => setUredi(true)}><Ikona ime="uredi" /> Uredi</button>
             <a className="dugme" href={`#/print/karton/${encodeURIComponent(sifra)}`}><Ikona ime="print" /> Preuzmi karton za print</a>
           </div>
+          {(() => { const n = sumnjiveBiljeske(podaci.biljeske, ucenik).length; return n > 0 && (
+            <button type="button" className="upozorenje-traka" style={{ marginTop: 12, width: '100%', textAlign: 'left', cursor: 'pointer', padding: '12px 14px', borderRadius: 14, border: '1px solid var(--narandzasta)', background: 'rgba(255,159,28,.1)', font: 'inherit' }} onClick={() => setProvjera(true)}>
+              🧹 <b>{n} {n === 1 ? 'bilješka ne spominje' : 'bilješki ne spominje'} ovog učenika</b> – vjerovatno pogrešno svrstane. Dodirni da provjeriš i razvrstaš.
+            </button>); })()}
           <div className="karton-ai" role="group" aria-label="AI alati za učenika">
             <button type="button" onClick={() => setAiPregled('priprema')}><span className="em">🗣</span>Priprema za razgovor</button>
             <button type="button" onClick={() => setAiPregled('teskoce')}><span className="em">🧩</span>Procjena teškoća</button>
@@ -172,6 +180,7 @@ export function Karton({ sifra }: { sifra: string }) {
         )}
       </main>
       {uredi && <UrediUcenika ucenik={ucenik} onZatvori={() => setUredi(false)} />}
+      {provjera && <ProvjeraBiljeski lista={sumnjiveBiljeske(podaci.biljeske, ucenik)} sifra={sifra} onZatvori={() => setProvjera(false)} />}
       {aiPregled && (() => {
         const { tekst, broj } = sastaviIzvore({ biljeske: podaci.biljeske, razgovori: podaci.razgovori, saradnja: podaci.saradnja });
         const opseg = aiPregled === 'pregled' ? `svi zapisi o učeniku ${sifra}` : `${sifra}, razred ${ucenik.razred}`;
@@ -232,6 +241,47 @@ function UrediUcenika({ ucenik, onZatvori }: { ucenik: Ucenik; onZatvori: () => 
           tekst={<p>Biće obrisan učenik <strong>{punoIme(ucenik) || ucenik.sifra}</strong> ({ucenik.sifra}) i svi njegovi razgovori i rezultati instrumenata. Kontakti saradnje ostaju, ali bez šifre. Ovo se ne može poništiti.</p>}
           onOdustani={() => setBrisanje(false)}
           onPotvrdi={async () => { await obrisiUcenika(ucenik); toast('Učenik obrisan'); onZatvori(); idi('/ucenici', true); }} />
+      )}
+    </Modal>
+  );
+}
+
+function ProvjeraBiljeski({ lista, sifra, onZatvori }: { lista: BrzaBiljeska[]; sifra: string; onZatvori: () => void }) {
+  const toast = useToast();
+  const [oznacene, setOznacene] = useState<Set<string>>(() => new Set(lista.map((b) => b.id)));
+  const [radi, setRadi] = useState('');
+  const prekidac = (id: string) => setOznacene((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const razvrstaj = async () => {
+    const ids = lista.filter((b) => oznacene.has(b.id)).map((b) => b.id);
+    if (!ids.length) return;
+    const t = new Date().toISOString();
+    await db.transaction('rw', db.brzeBiljeske, async () => { for (const id of ids) await db.brzeBiljeske.update(id, { sifra: '', updatedAt: t }); });
+    if (imaKljuc()) {
+      let k = 0;
+      for (const id of ids) {
+        setRadi(`🤖 AI ponovo razvrstava ${++k}/${ids.length}…`);
+        try { await obradiBiljesku(id); } catch { /* ostaje bez učenika */ }
+      }
+    }
+    toast(`✓ ${ids.length} ${ids.length === 1 ? 'bilješka uklonjena' : 'bilješki uklonjeno'} iz kartona ${sifra}${imaKljuc() ? ' i ponovo razvrstano' : ''}`);
+    onZatvori();
+  };
+  return (
+    <Modal naslov={`Provjera bilješki – ${sifra}`} onZatvori={onZatvori}>
+      <p style={{ marginTop: 0 }}>Ove bilješke su u kartonu <b>{sifra}</b>, ali u njihovom tekstu taj učenik nije spomenut ni imenom ni šifrom. Označene će biti uklonjene iz ovog kartona{imaKljuc() ? ', a AI će ih ponovo razvrstati (kod drugog učenika samo ako je on spomenut u tekstu)' : ' i ostati u Bilješkama bez učenika'}. Ništa se ne briše.</p>
+      <div style={{ display: 'grid', gap: 8, maxHeight: '50vh', overflow: 'auto', margin: '12px 0' }}>
+        {lista.map((b) => (
+          <label key={b.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: 10, borderRadius: 12, border: '1px solid var(--linija, #ddd)', cursor: 'pointer' }}>
+            <input type="checkbox" checked={oznacene.has(b.id)} onChange={() => prekidac(b.id)} style={{ marginTop: 4 }} />
+            <span><b>{prikaz(b.datum)}</b>{b.kategorija ? ` · ${b.kategorija}` : ''}<br /><span style={{ opacity: .8 }}>{b.tekst.length > 180 ? `${b.tekst.slice(0, 180)}…` : b.tekst}</span></span>
+          </label>
+        ))}
+      </div>
+      {radi ? <p><b>{radi}</b></p> : (
+        <div className="red-dugmadi">
+          <button type="button" className="dugme primarno" disabled={!oznacene.size} onClick={razvrstaj}>🧹 Razvrstaj označene ({oznacene.size})</button>
+          <button type="button" className="dugme" onClick={onZatvori}>Odustani</button>
+        </div>
       )}
     </Modal>
   );
