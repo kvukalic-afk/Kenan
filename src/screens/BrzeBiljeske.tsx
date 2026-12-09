@@ -13,7 +13,7 @@ import { kljucNacrta } from '../lib/forma';
 import { sastaviIzvore } from '../lib/analiza';
 import { nazivDana } from '../lib/periodIzvjestaj';
 import { useImenik } from '../lib/podaci';
-import { obradiBiljesku, obradiSveNeobradjene } from '../lib/autoObrada';
+import { obradiBiljesku, obradiSveNeobradjene, razvrstajSve } from '../lib/autoObrada';
 import { imaKljuc } from '../lib/ai';
 import { idi } from '../lib/router';
 import { punoIme, type BrzaBiljeska } from '../types';
@@ -39,6 +39,7 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
   const [osobe, setOsobe] = useState<string[]>([]);
   const [trazi, setTrazi] = useState('');
   const [filterKat, setFilterKat] = useState('');
+  const [filterRaz, setFilterRaz] = useState('');
   const [period, setPeriod] = useState<Period>('sve');
   const [samoNeobradjene, setSamoNeobradjene] = useState(false);
   const [analiza, setAnaliza] = useState(false);
@@ -81,10 +82,11 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
   const prikazane = (biljeske ?? []).filter((b) => {
     if (samoNeobradjene && b.obradjena) return false;
     if (filterKat && b.kategorija !== filterKat) return false;
+    if (filterRaz && (b.razred || poSifri.get(b.sifra)?.razred) !== filterRaz) return false;
     if (odDatuma && b.datum < odDatuma) return false;
     if (!q) return true;
     const u = poSifri.get(b.sifra);
-    return [b.tekst, b.sroceno, b.sifra, punoIme(u), u?.razred, (b.osobe ?? []).join(' '), b.kategorija].join(' ').toLocaleLowerCase('bs').includes(q);
+    return [b.tekst, b.sroceno, b.sifra, punoIme(u), u?.razred, b.razred, (b.osobe ?? []).join(' '), b.kategorija].join(' ').toLocaleLowerCase('bs').includes(q);
   });
   // po datumu bilješke (ne po vremenu unosa) – inače bilješke unesene naknadno za raniji dan
   // razbiju grupisanje i isti dan se pojavi više puta, izmiješan
@@ -149,6 +151,10 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
                   <option value="">Sve vrste</option>
                   {KATEGORIJE_BILJESKI.map((k) => <option key={k}>{k}</option>)}
                 </select>
+                <select aria-label="Odjeljenje" value={filterRaz} onChange={(e) => setFilterRaz(e.target.value)} style={{ width: 'auto', minHeight: 36, padding: '4px 8px' }}>
+                  <option value="">Sva odjeljenja</option>
+                  {razredi.map((r) => <option key={r.razred} value={r.razred}>{r.razred}</option>)}
+                </select>
                 <button type="button" className="chip mali" aria-pressed={samoNeobradjene} onClick={() => setSamoNeobradjene(!samoNeobradjene)}>Neobrađene</button>
               </div>
             </div>
@@ -172,6 +178,24 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
                   ) : (
                     <span className="malo" style={{ display: 'block' }}>Za automatsku obradu upiši AI ključ u <a href="#/postavke">Postavkama</a> (Claude ili ChatGPT). Tada se svaka nova bilješka obradi sama.</span>
                   )}
+                </span>
+              </div>
+            )}
+
+            {imaKljuc() && (biljeske ?? []).length > 0 && (
+              <div className="obavjestenje" style={{ marginBottom: 12 }}>
+                <span className="tekst">
+                  <strong>🗂 Razvrstaj sve bilješke ispočetka</strong>
+                  <span className="malo" style={{ display: 'block' }}>AI pročita svaku bilješku i svrsta je kod učenika (samo ako je spomenut), odjeljenja ili razrednika. Pogrešno dodijeljeni učenici se uklanjaju. Ništa se ne briše.</span>
+                  <button type="button" className="dugme primarno malo" style={{ marginTop: 6 }} disabled={!!obrada} onClick={async () => {
+                    if (!confirm(`AI će ponovo razvrstati svih ${(biljeske ?? []).length} bilješki. To može potrajati nekoliko minuta. Nastaviti?`)) return;
+                    setObrada('0');
+                    try {
+                      const n = await razvrstajSve((g, u) => setObrada(`${g}/${u}`));
+                      toast(`🗂 Razvrstano: ${n} bilješki`);
+                    } catch (e) { toast(`AI: ${(e as Error).message}`); }
+                    setObrada('');
+                  }}>{obrada ? `Razvrstavam… ${obrada}` : '🗂 Razvrstaj sve'}</button>
                 </span>
               </div>
             )}
@@ -278,6 +302,7 @@ function KarticaBiljeske({ b, ime, razred }: { b: BrzaBiljeska; ime: string; raz
         {b.kategorija && <span className="oznaka">{b.kategorija}</span>}
         <span className="rastegni" />
         {b.sifra && <a href={`#/ucenici/${encodeURIComponent(b.sifra)}`} className="oznaka primarna">{ime || b.sifra}{razred ? ` · ${razred}` : ''}</a>}
+        {b.razred && !(b.sifra && razred === b.razred) && <span className="oznaka">🏫 {b.razred}</span>}
         {b.obradjena && <span className="oznaka zelena">{b.aiObradjeno ? '🤖 arhivirano' : '✓ arhivirano'}</span>}
       </div>
       {b.osobe?.length ? <div className="tagovi mali">{b.osobe.map((o) => <span key={o} className="tag">{o}</span>)}</div> : null}
@@ -324,6 +349,8 @@ function UrediBiljesku({ b, onZatvori }: { b: BrzaBiljeska; onZatvori: () => voi
   const [sroceno, setSroceno] = useState(b.sroceno);
   const [sifra, setSifra] = useState(b.sifra);
   const [kategorija, setKategorija] = useState(b.kategorija ?? '');
+  const [razredB, setRazredB] = useState(b.razred ?? '');
+  const odjeljenja = [...new Set(ucenici.map((u) => u.razred).filter(Boolean))].sort();
   return (
     <Modal naslov="Uredi bilješku" onZatvori={onZatvori}>
       <TekstPolje labela="Original" vrijednost={tekst} onChange={setTekst} />
@@ -335,10 +362,16 @@ function UrediBiljesku({ b, onZatvori }: { b: BrzaBiljeska; onZatvori: () => voi
       {sifra && (
         <button type="button" className="chip mali" style={{ marginTop: -6, marginBottom: 12 }} onClick={() => setSifra('')}>✕ Bez učenika</button>
       )}
+      <Polje labela="Odjeljenje (nije obavezno)" id="raz-b">
+        <select id="raz-b" value={razredB} onChange={(e) => setRazredB(e.target.value)}>
+          <option value="">—</option>
+          {odjeljenja.map((r) => <option key={r}>{r}</option>)}
+        </select>
+      </Polje>
       <div className="red-dugmadi">
         <button type="button" className="dugme" onClick={onZatvori}>Odustani</button>
         <button type="button" className="dugme primarno" onClick={async () => {
-          await db.brzeBiljeske.update(b.id, { tekst: tekst.trim(), sroceno, sifra, kategorija, updatedAt: new Date().toISOString() });
+          await db.brzeBiljeske.update(b.id, { tekst: tekst.trim(), sroceno, sifra, kategorija, razred: razredB, updatedAt: new Date().toISOString() });
           toast('Sačuvano ✓'); onZatvori();
         }}>Sačuvaj</button>
       </div>

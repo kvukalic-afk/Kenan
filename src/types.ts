@@ -107,6 +107,7 @@ export interface BrzaBiljeska extends Zapis {
   obradjena: boolean;
   kategorija?: string; // npr. "Hodnik / u prolazu", "Informativni razgovor"
   osobe?: string[]; // o kome/sa kim: "razrednik 7-1", "nastavnik matematike", "majka"…
+  razred?: string; // odjeljenje na koje se bilješka odnosi (npr. "6-3") – AI ili psiholog
   aiVeza?: string; // AI: veza s ranijim zapisima
   aiPrijedlog?: string; // AI: prijedlog sljedećeg koraka
   aiObradjeno?: string; // kada je AI obradio (ISO)
