@@ -3,202 +3,390 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jedan klik</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0c0a1a;--lj:#7c5cff;--roz:#ff4d9d;--cy:#22d3ee;--zel:#34d399;--zut:#fbbf24;--crv:#f43f5e}
+:root{--bg:#07060f;--lj:#8b5cf6;--roz:#ff3d8b;--cy:#22d3ee;--zel:#34d399;--zut:#fbbf24;--crv:#f43f5e;--siva:#9ca3af}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:#000;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#f5f3ff}
-h1,h2,.g{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05}
+html,body{height:100%;overflow:hidden;background:#000;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#f4f2ff}
+h1,h2,.g{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.03em;line-height:1.02}
+.mono{font-family:"JetBrains Mono",Consolas,monospace}
 .deck{position:fixed;inset:0}
-.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 7vw;opacity:0;visibility:hidden;transition:opacity .7s,transform .7s,visibility 0s .7s;transform:scale(1.02);overflow:hidden;background:radial-gradient(circle at 15% 15%,rgba(124,92,255,.35),transparent 45%),radial-gradient(circle at 85% 85%,rgba(255,77,157,.25),transparent 45%),var(--bg)}
-.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .7s,transform .7s}
-.crna{background:#000!important}
-h1{font-size:clamp(56px,10vw,170px);font-weight:700}
-h2{font-size:clamp(32px,4.6vw,72px);font-weight:700;text-align:center;margin-bottom:4vh}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7vh 7vw;opacity:0;visibility:hidden;transition:opacity .8s,transform .8s,visibility 0s .8s;transform:scale(1.03);overflow:hidden;background:var(--bg)}
+.slide:before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 20% 20%,rgba(139,92,246,.28),transparent 40%),radial-gradient(circle at 80% 80%,rgba(255,61,139,.2),transparent 42%);animation:lebdi 18s ease-in-out infinite alternate;z-index:0;pointer-events:none}
+.slide:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0}
+.slide>*{position:relative;z-index:1}
+@keyframes lebdi{to{transform:translate(4%,-3%) rotate(6deg)}}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .8s,transform .8s}
+.crna{background:#000!important}.crna:before,.crna:after{display:none}
+.crvena:before{background:radial-gradient(circle at 50% 50%,rgba(244,63,94,.25),transparent 50%)}
+h1{font-size:clamp(60px,11vw,190px);font-weight:700}
+h2{font-size:clamp(30px,4.3vw,70px);font-weight:700;text-align:center;margin-bottom:4vh}
 .grad{background:linear-gradient(90deg,var(--cy),var(--lj),var(--roz));-webkit-background-clip:text;background-clip:text;color:transparent}
-.nad{font:700 clamp(12px,1.2vw,18px) Inter;letter-spacing:.25em;text-transform:uppercase;color:var(--cy);margin-bottom:2vh}
-p.vel{font-size:clamp(20px,2.4vw,38px);text-align:center;max-width:1200px;line-height:1.35}
-.sub{font-size:clamp(17px,1.9vw,28px);opacity:.7;margin-top:2.5vh;text-align:center}
-.a{opacity:0;transform:translateY(24px)}.on .a{animation:g .8s cubic-bezier(.2,.8,.2,1) forwards}
-.on .a1{animation-delay:.2s}.on .a2{animation-delay:.6s}.on .a3{animation-delay:1s}.on .a4{animation-delay:1.4s}.on .a5{animation-delay:1.8s}
+.nad{font:600 clamp(12px,1.1vw,17px) "JetBrains Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--cy);margin-bottom:2.2vh}
+.nad:before{content:"// "}
+p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-height:1.35}
+.sub{font-size:clamp(17px,1.8vw,27px);opacity:.7;margin-top:2.5vh;text-align:center;max-width:1100px;line-height:1.4}
+.a{opacity:0;transform:translateY(26px)}.on .a{animation:g .9s cubic-bezier(.2,.8,.2,1) forwards}
+.on .a1{animation-delay:.2s}.on .a2{animation-delay:.7s}.on .a3{animation-delay:1.2s}.on .a4{animation-delay:1.7s}.on .a5{animation-delay:2.2s}
 @keyframes g{to{opacity:1;transform:none}}
 .korak{opacity:0;transform:translateY(20px) scale(.97);transition:all .6s cubic-bezier(.2,.8,.2,1)}.korak.vid{opacity:1;transform:none}
-/* telefon */
-.tel{width:min(30vw,400px);height:72vh;border-radius:44px;background:#15122b;border:3px solid #2e2a4f;box-shadow:0 30px 80px rgba(124,92,255,.35);padding:5vh 1.2vw 2vh;display:flex;flex-direction:column;gap:1.2vh;position:relative;overflow:hidden}
-.tel:before{content:"";position:absolute;top:1.4vh;left:50%;transform:translateX(-50%);width:30%;height:2.2vh;background:#000;border-radius:20px}
-.tel .zag{font:700 clamp(13px,1.2vw,18px) Inter;opacity:.8;border-bottom:1px solid #2e2a4f;padding-bottom:1vh;margin-bottom:.5vh}
-.por{max-width:85%;padding:1.1vh 1vw;border-radius:18px;font-size:clamp(13px,1.25vw,19px);line-height:1.35}
-.on1{background:#2a2550;align-self:flex-start;border-bottom-left-radius:4px}
-.ja{background:linear-gradient(135deg,var(--lj),var(--roz));align-self:flex-end;border-bottom-right-radius:4px}
-.sis{font-size:clamp(11px,1vw,15px);opacity:.55;align-self:center}
-.slika{align-self:flex-start;width:65%;height:13vh;border-radius:16px;background:linear-gradient(135deg,#3b3566,#5b4b9a);display:flex;align-items:center;justify-content:center;font-size:5vh}
-/* sirenje */
-.mreza-tel{position:relative;width:min(86vw,1300px);height:56vh}
-.mreza-tel span{position:absolute;font-size:clamp(18px,2vw,32px);opacity:0;transform:scale(.2);transition:all .5s cubic-bezier(.2,.8,.2,1)}
-.mreza-tel span.vid{opacity:1;transform:none}
-.brojka{font-family:"Space Grotesk";font-size:clamp(70px,10vw,170px);font-weight:700}
+.skr{display:none}
+/* glitch naslov */
+.glitch{position:relative;display:inline-block}
+.glitch:before,.glitch:after{content:attr(data-t);position:absolute;inset:0;background:inherit;-webkit-background-clip:text;background-clip:text}
+.on .glitch:before{color:var(--cy);-webkit-text-fill-color:var(--cy);opacity:.6;animation:gl1 3.5s infinite steps(1)}
+.on .glitch:after{color:var(--roz);-webkit-text-fill-color:var(--roz);opacity:.6;animation:gl2 3.5s infinite steps(1)}
+@keyframes gl1{0%,92%,100%{transform:none;clip-path:inset(0 0 100% 0)}93%{transform:translate(-6px,2px);clip-path:inset(10% 0 55% 0)}96%{transform:translate(5px,-2px);clip-path:inset(60% 0 10% 0)}}
+@keyframes gl2{0%,90%,100%{transform:none;clip-path:inset(0 0 100% 0)}91%{transform:translate(6px,-1px);clip-path:inset(40% 0 30% 0)}95%{transform:translate(-5px,3px);clip-path:inset(5% 0 75% 0)}}
+.kursor{display:inline-block;width:.08em;height:.9em;background:var(--cy);margin-left:.08em;vertical-align:-.08em;animation:tr 1s steps(1) infinite}@keyframes tr{50%{opacity:0}}
 /* kartice */
-.mreza{display:grid;gap:1.8vw;width:100%;max-width:1450px}
-.k{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:3vh 1.6vw;backdrop-filter:blur(6px)}
-.k .em{font-size:clamp(34px,3.6vw,58px);display:block;margin-bottom:1vh}
-.k b{font-family:"Space Grotesk";font-size:clamp(19px,1.9vw,30px);display:block;margin-bottom:.6vh}
-.k span{font-size:clamp(14px,1.3vw,21px);opacity:.8;line-height:1.4}
-/* izbor */
-.izbor{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5vw;width:100%;max-width:1450px;margin-top:3vh}
-.op{border-radius:20px;padding:3vh 1.2vw;text-align:center;font-size:clamp(15px,1.5vw,24px);font-weight:600;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);transition:.6s}
-.op .em{font-size:clamp(34px,3.6vw,56px);display:block;margin-bottom:1vh}
-.otk .op.los{opacity:.3;transform:scale(.95);border-color:var(--crv)}
-.otk .op.dob{border-color:var(--zel);box-shadow:0 0 40px rgba(52,211,153,.35);transform:scale(1.05)}
-.citat{font-family:"Space Grotesk";font-size:clamp(34px,5vw,86px);font-weight:700;text-align:center;line-height:1.12;max-width:1300px}
-.traka{position:fixed;left:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--cy),var(--lj),var(--roz));transition:width .6s;z-index:10}
-.brojac{position:fixed;right:18px;bottom:12px;font:600 13px Inter;color:rgba(200,190,255,.6);z-index:10}
+.mreza{display:grid;gap:1.6vw;width:100%;max-width:1480px}
+.k{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:3vh 1.6vw;backdrop-filter:blur(8px)}
+.k .em{font-size:clamp(30px,3.2vw,52px);display:block;margin-bottom:1vh}
+.k b{font-family:"Space Grotesk";font-size:clamp(19px,1.8vw,29px);display:block;margin-bottom:.7vh}
+.k span{font-size:clamp(14px,1.25vw,20px);opacity:.78;line-height:1.45}
+.k .term{font:600 clamp(11px,.95vw,15px) "JetBrains Mono",monospace;color:var(--cy);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:1vh;opacity:1}
+/* mit ili istina */
+.mit{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;width:100%;max-width:1400px}
+.mk{position:relative;padding:3vh 7vw 3vh 1.8vw;border-radius:20px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);min-height:19vh}
+.mk .izj{font-family:"Space Grotesk";font-size:clamp(18px,1.8vw,29px);font-weight:500;line-height:1.3}
+.mk .pr{margin-top:1.6vh;font-size:clamp(14px,1.2vw,19px);opacity:0;line-height:1.45;transition:.6s}
+.mk .pecat{position:absolute;top:2vh;right:1.4vw;font:700 clamp(13px,1.2vw,18px) "JetBrains Mono";padding:.5vh .8vw;border-radius:8px;border:2px solid;transform:rotate(8deg) scale(1.6);opacity:0;transition:.45s cubic-bezier(.3,1.6,.5,1)}
+.mk.vid2 .pr{opacity:.85}.mk.vid2 .pecat{opacity:1;transform:rotate(8deg)}
+.mk.m.vid2{border-color:rgba(244,63,94,.6)}.mk.m .pecat{color:var(--crv);border-color:var(--crv)}
+.mk.i.vid2{border-color:rgba(52,211,153,.6)}.mk.i .pecat{color:var(--zel);border-color:var(--zel)}
+/* chat */
+.scena{display:flex;gap:5vw;align-items:center;justify-content:center;width:100%}
+.tel{width:min(29vw,410px);height:76vh;border-radius:46px;background:#0f0d1c;border:2px solid #2a2645;box-shadow:0 40px 100px rgba(139,92,246,.3),inset 0 0 0 6px #050409;padding:6vh 1.1vw 2vh;display:flex;flex-direction:column;gap:1vh;position:relative;overflow:hidden}
+.tel:before{content:"";position:absolute;top:1.5vh;left:50%;transform:translateX(-50%);width:28%;height:2.4vh;background:#000;border-radius:20px}
+.tel .zag{display:flex;align-items:center;gap:.7vw;border-bottom:1px solid #2a2645;padding-bottom:1.2vh;margin-bottom:.4vh}
+.tel .zag .av{width:4.4vh;height:4.4vh;border-radius:50%;background:linear-gradient(135deg,var(--lj),var(--roz));display:flex;align-items:center;justify-content:center;font-size:2.2vh}
+.tel .zag b{font-size:clamp(13px,1.15vw,18px);display:block}.tel .zag small{font-size:clamp(10px,.85vw,13px);opacity:.55}
+.por{max-width:84%;padding:1vh .9vw;border-radius:18px;font-size:clamp(12px,1.15vw,18px);line-height:1.35;position:relative}
+.por i{display:block;font-style:normal;font-size:.72em;font-weight:700;margin-bottom:.3vh}
+.on1{background:#211d3b;align-self:flex-start;border-bottom-left-radius:5px}
+.ja{background:linear-gradient(135deg,var(--lj),var(--roz));align-self:flex-end;border-bottom-right-radius:5px}
+.reak{position:absolute;bottom:-1.4vh;right:.6vw;background:#2a2645;border-radius:20px;padding:.1vh .4vw;font-size:.8em}
+.sis{font-size:clamp(10px,.9vw,14px);opacity:.5;align-self:center;font-family:"JetBrains Mono"}
+.slika{align-self:flex-start;width:66%;height:14vh;border-radius:16px;background:linear-gradient(135deg,#2e2852,#4c3d8f);display:flex;align-items:center;justify-content:center;font-size:5vh;position:relative;overflow:hidden}
+.slika:after{content:"IMG_2047.jpg";position:absolute;bottom:.6vh;left:.6vw;font:500 1.2vh "JetBrains Mono";opacity:.5}
+.kuca{align-self:flex-start;background:#211d3b;border-radius:18px;padding:1.3vh 1vw;display:flex;gap:.3vw}
+.kuca span{width:.9vh;height:.9vh;border-radius:50%;background:#a5a0c8;animation:sk 1.2s infinite}.kuca span:nth-child(2){animation-delay:.2s}.kuca span:nth-child(3){animation-delay:.4s}
+@keyframes sk{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-.6vh);opacity:1}}
+.pitanje-bok{max-width:34vw}
+.pitanje-bok .q{font-family:"Space Grotesk";font-size:clamp(24px,2.8vw,46px);font-weight:700;line-height:1.15;margin-bottom:3vh}
+.pitanje-bok .q span{color:var(--cy)}
+/* mreza sirenja */
+.siri{display:flex;align-items:center;gap:4vw;width:100%;max-width:1500px}
+#platno{flex:1 1 auto;min-width:0;height:64vh;width:60vw}
+.siri-info{width:26vw;flex-shrink:0}
+.brojka{font-family:"Space Grotesk";font-size:clamp(80px,10vw,180px);font-weight:700;line-height:1}
+.oznaka{font:600 clamp(13px,1.1vw,17px) "JetBrains Mono";opacity:.65;margin-top:1vh}
+.vrijeme{font:700 clamp(18px,1.8vw,28px) "JetBrains Mono";color:var(--roz);margin-bottom:1.5vh}
+/* zakljucani ekran */
+.lock{width:min(30vw,420px);height:78vh;border-radius:46px;background:linear-gradient(180deg,#1a1630,#0a0814);border:2px solid #2a2645;box-shadow:0 40px 120px rgba(244,63,94,.25);padding:7vh 1vw 2vh;display:flex;flex-direction:column;align-items:center;overflow:hidden;position:relative}
+.lock .sat{font-family:"Space Grotesk";font-size:clamp(52px,5.5vw,92px);font-weight:500;line-height:1}
+.lock .dat{font-size:clamp(12px,1vw,16px);opacity:.6;margin-bottom:2.5vh}
+.notif{width:100%;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border-radius:16px;padding:1vh .8vw;margin-bottom:.8vh;font-size:clamp(11px,1vw,15px);opacity:0;transform:translateY(-20px) scale(.95)}
+.notif b{display:block;font-size:.85em;opacity:.7;margin-bottom:.2vh}
+.on .notif{animation:ndol .5s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes ndol{to{opacity:1;transform:none}}
+.vibr{animation:vb .35s 6}.on .vibr{animation:vb .3s linear 8 1s}
+@keyframes vb{25%{transform:translateX(-3px) rotate(-.6deg)}75%{transform:translateX(3px) rotate(.6deg)}}
+/* uloge */
+.uloge{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4vw;width:100%;max-width:1480px}
+.ul{border-radius:20px;padding:3.4vh 1.4vw;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);text-align:left}
+.ul .pct{font-family:"Space Grotesk";font-size:clamp(36px,4vw,64px);font-weight:700;line-height:1}
+.ul b{font-family:"Space Grotesk";font-size:clamp(18px,1.6vw,26px);display:block;margin:1vh 0 .6vh}
+.ul span{font-size:clamp(13px,1.15vw,18px);opacity:.75;line-height:1.45}
+/* dilema */
+.dil{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;width:100%;max-width:1300px;margin-top:2vh}
+.dil .op{border-radius:20px;padding:3vh 1.6vw;font-size:clamp(16px,1.6vw,25px);font-weight:500;background:rgba(255,255,255,.045);border:2px solid rgba(255,255,255,.14);transition:.6s;line-height:1.35}
+.dil .op b{font:700 clamp(13px,1.1vw,17px) "JetBrains Mono";color:var(--cy);display:block;margin-bottom:1vh}
+.dil .op small{display:block;margin-top:1.4vh;font-size:.72em;opacity:0;transition:.6s;line-height:1.4}
+.otk .op.los{opacity:.35;transform:scale(.96);border-color:var(--crv)}
+.otk .op.dob{border-color:var(--zel);box-shadow:0 0 50px rgba(52,211,153,.3);transform:scale(1.03)}
+.otk .op small{opacity:.85}
+.dil-sit{font-family:"Space Grotesk";font-size:clamp(22px,2.5vw,40px);text-align:center;max-width:1250px;line-height:1.25;font-weight:500}
+.dil-br{font:700 clamp(12px,1vw,16px) "JetBrains Mono";color:var(--roz);letter-spacing:.2em;margin-bottom:2vh}
+/* pretraga */
+.pretraga{width:min(80vw,1050px);background:#fff;color:#202124;border-radius:18px;padding:3vh 2.4vw;box-shadow:0 40px 120px rgba(0,0,0,.6);text-align:left}
+.pretraga .bar{border:1px solid #dfe1e5;border-radius:30px;padding:1.4vh 1.4vw;font-size:clamp(15px,1.4vw,22px);display:flex;gap:.8vw;align-items:center;margin-bottom:2.4vh}
+.rez{margin-bottom:2.2vh}.rez .url{font-size:clamp(11px,.95vw,14px);color:#4d5156}.rez .nas{font-size:clamp(16px,1.5vw,23px);color:#1a0dab;margin:.3vh 0}.rez .op{font-size:clamp(12px,1.05vw,16px);color:#4d5156;line-height:1.45}
+.rez.zlo .nas{color:#c5221f}
+.godina{font:700 clamp(14px,1.3vw,20px) "JetBrains Mono";color:var(--zut);margin-bottom:2vh}
+/* lanac */
+.lanac{display:flex;align-items:center;justify-content:center;gap:0;margin:2vh 0 4vh}
+.karika{width:clamp(70px,8vw,130px);height:clamp(42px,4.6vw,76px);border:clamp(7px,.8vw,12px) solid #6b6790;border-radius:40px;margin:0 -1.2vw;transition:all .9s cubic-bezier(.3,1.4,.5,1)}
+.karika:nth-child(even){height:clamp(26px,2.6vw,42px);border-color:#57537a}
+.puk .karika.t{border-color:var(--zel);box-shadow:0 0 40px var(--zel);transform:translateY(-3vh) rotate(-25deg)}
+.puk .karika.l{transform:translateX(-3vw) rotate(-6deg);opacity:.5}.puk .karika.d{transform:translateX(3vw) rotate(6deg);opacity:.5}
+.citat{font-family:"Space Grotesk";font-size:clamp(34px,5vw,88px);font-weight:700;text-align:center;line-height:1.1;max-width:1350px}
+/* zavjet */
+.zav{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw;width:100%;max-width:1400px}
+.zav .k{text-align:left}.zav .k .br{font:700 clamp(13px,1.1vw,17px) "JetBrains Mono";color:var(--roz)}
+/* ui */
+.traka{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--cy),var(--lj),var(--roz));transition:width .6s;z-index:10}
+.brojac{position:fixed;right:18px;bottom:12px;font:600 13px "JetBrains Mono",monospace;color:rgba(200,190,255,.55);z-index:10}
 .biljeske{position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:rgba(10,8,25,.97);color:#fff;font-size:18px;line-height:1.55;padding:20px 30px 30px;transform:translateY(100%);transition:.4s;z-index:20;border-top:4px solid var(--lj)}
 .biljeske.vid{transform:none}.biljeske b{color:var(--cy)}
-.pomoc{position:fixed;top:14px;right:18px;font:500 13px Inter;color:rgba(200,190,255,.6);z-index:10;transition:opacity 1s}
-.navbtn{position:fixed;top:50%;transform:translateY(-50%);width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#ccc;font-size:24px;cursor:pointer;z-index:10;opacity:0;transition:.3s}body:hover .navbtn{opacity:1}#prev{left:14px}#next{right:14px}
-
-@media print{#fsBtn{display:none}}
+.pomoc{position:fixed;top:24px;left:24px;font:500 13px Inter;color:rgba(200,190,255,.6);z-index:10;transition:opacity 1s}
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#ccc;font-size:26px;cursor:pointer;z-index:10}#prev{left:12px}#next{right:12px}
+#fsBtn{position:fixed;top:14px;right:14px;z-index:30;width:56px;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font-size:28px;cursor:pointer}
+@media print{#fsBtn,.navbtn{display:none}}
 </style></head><body>
 <div class="deck" id="deck">
 
-<section class="slide" data-notes="<b>Naslovna.</b> Ne najavljuj temu kao „seksting“ ili „slike“. Reci: <i>„Danas pričamo o tome šta se desi kad pritisnemo jedan klik – i o tome koliko moći svako od vas ima.“</i>">
-  <div class="nad a a1">Razredni čas · Digitalna sigurnost</div>
-  <h1 class="a a2 grad">Jedan klik</h1>
-  <div class="sub a a3">Šta se desi s onim što podijelimo – i koliko moći imaš ti</div>
+<!-- 1 -->
+<section class="slide" data-notes="<b>Naslovna.</b> Ne najavljuj temu kao predavanje o „opasnostima interneta“ – tinejdžeri to odmah isključe. Reci: <i>„Danas nećete slušati šta ne smijete. Danas ćemo vidjeti šta se zapravo desi kad pritisnemo jedan klik – i ko tu ima moć.“</i>">
+  <div class="nad a a1">Razredni čas · 7–9. razred</div>
+  <h1 class="a a2"><span class="grad glitch" data-t="Jedan klik">Jedan klik</span><span class="kursor"></span></h1>
+  <div class="sub a a3">Šta se desi s onim što podijelimo – i zašto je najviše moći u rukama onih koji samo gledaju.</div>
 </section>
 
-<section class="slide" data-korak data-notes="<b>Anketa dizanjem ruke (2 min).</b> Pitaj za svaku tvrdnju ko je to nekad doživio ili vidio. Cilj: pokazati da se ovo dešava svima, da nije „nečiji“ problem. <b>Ne traži primjere i imena.</b>">
-  <h2>Podignite ruku ako ste nekad…</h2>
-  <div class="mreza" style="grid-template-columns:repeat(2,1fr);max-width:1150px">
-    <div class="k korak"><span class="em">📸</span><b>…vidjeli tuđi screenshot koji nije bio za vas</b></div>
-    <div class="k korak"><span class="em">😂</span><b>…dobili meme koji ismijava nekog iz škole</b></div>
-    <div class="k korak"><span class="em">😬</span><b>…požalili zbog nečega što ste poslali</b></div>
-    <div class="k korak"><span class="em">🤐</span><b>…vidjeli nešto ružno i niste znali šta da uradite</b></div>
+<!-- 2 mit/istina -->
+<section class="slide" data-korak data-notes="<b>Zagrijavanje: Mit ili istina? (5 min).</b> Pročitaj tvrdnju, neka razred glasa rukama: <b>lijeva ruka = mit, desna = istina</b>. Sljedeći klik otkriva odgovor. Pusti 1–2 učenika da obrazlože prije otkrivanja. Cilj: pokazati da „digitalno“ nije privremeno ni anonimno.">
+  <div class="nad">Zagrijavanje</div>
+  <h2 style="margin-bottom:3vh">Mit ili istina?</h2>
+  <div class="mit">
+    <div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Poruka koja nestaje nakon gledanja – nestala je zauvijek.“</div><div class="pr">Screenshot, snimak ekrana ili drugi telefon traju sekundu. Ono što je jednom prikazano, može biti sačuvano.</div></div>
+    <i class="skr korak" data-pecat="0"></i>
+    <div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Ako sam samo proslijedio/la, nisam ja ništa uradio/la.“</div><div class="pr">Svako prosljeđivanje je nova objava. Odgovornost se ne dijeli – svako nosi svoju.</div></div>
+    <i class="skr korak" data-pecat="1"></i>
+    <div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Na lažnom profilu niko ne može znati da sam to ja.“</div><div class="pr">Platforme čuvaju podatke o uređaju i prijavama. Policija ih u ozbiljnim slučajevima može dobiti.</div></div>
+    <i class="skr korak" data-pecat="2"></i>
+    <div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Nasilje preko telefona može boljeti isto kao ono u hodniku.“</div><div class="pr">Nekad i više – ne prestaje kad zazvoni zvono, prati te kući, u sobu, u krevet.</div></div>
+    <i class="skr korak" data-pecat="3"></i>
   </div>
 </section>
 
-<section class="slide" data-korak data-notes="<b>Priča – 1. dio (2 min).</b> Izmišljena priča: <b>dječak, šala, ne intimne slike</b> – namjerno, da nijedan učenik ne prepozna sebe. Klikom pojavljuj poruke jednu po jednu. Čitaj ih glasno.">
-  <div class="nad">Priča: Dino, 8. razred</div>
-  <div class="tel">
-    <div class="zag">👥 Grupa „8-x 😎“</div>
-    <div class="sis korak">utorak, 21:14</div>
-    <div class="por on1 korak">ahahah pogledajte Dinu na izletu 😂😂</div>
-    <div class="slika korak">😴🚌</div>
-    <div class="por on1 korak">spava otvorenih usta 💀</div>
-    <div class="por on1 korak">napravit ću meme</div>
-    <div class="por ja korak">hahah pošalji</div>
-    <div class="por on1 korak">„Dino nakon jednog časa matematike“ 😂</div>
+<!-- 3 chat -->
+<section class="slide" data-korak data-notes="<b>Priča – 1. dio (3 min).</b> Izmišljena priča: dječak Dino, „bezazlena“ šala sa izleta – namjerno ništa intimno, da se niko u razredu ne prepozna. Klikom pojavljuj poruke i čitaj ih glasno, normalnim tonom, kao da je stvarno smiješno. Na kraju pitaj pitanje desno – ne traži tačan odgovor.">
+  <div class="scena">
+    <div class="tel">
+      <div class="zag"><div class="av">😎</div><div><b>8-x ekipa 🔥</b><small>27 članova</small></div></div>
+      <div class="sis korak">utorak · 21:14</div>
+      <div class="por on1 korak"><i style="color:#22d3ee">Faris</i>ljudi pogledajte Dinu u busu 😭😭</div>
+      <div class="slika korak">😴🚌</div>
+      <div class="por on1 korak"><i style="color:#fbbf24">Selma</i>spava otvorenih usta 💀💀<span class="reak">😂 9</span></div>
+      <div class="kuca korak"><span></span><span></span><span></span></div>
+      <div class="por on1 korak"><i style="color:#22d3ee">Faris</i>čekaj pravim meme</div>
+      <div class="por on1 korak"><i style="color:#22d3ee">Faris</i>„Dino poslije 5 minuta matematike“ 😂<span class="reak">😂🔥 18</span></div>
+      <div class="por ja korak">hahahah šalji u drugu grupu</div>
+    </div>
+    <div class="pitanje-bok korak">
+      <div class="q">Ko je u ovom razgovoru <span>uradio nešto loše?</span></div>
+      <p class="sub" style="text-align:left;margin-top:0">Faris? Selma? Onaj ko je stavio 😂? Onaj ko je samo pročitao? Ti?</p>
+    </div>
   </div>
 </section>
 
-<section class="slide" id="sSirenje" data-korak data-notes="<b>Kako se širi (2 min).</b> Svaki klik – meme ode dalje. Brojka raste. Pitaj: <i>„Ko sad kontroliše gdje ova slika ide?“</i> (Niko.) <i>„Može li se izbrisati?“</i> (Ne – neko je uvijek sačuvao.)">
-  <h2 style="margin-bottom:1vh">Za jednu večer…</h2>
-  <div class="brojka grad" id="broj">1</div>
-  <div class="mreza-tel" id="mt"></div>
-</section>
-
-<section class="slide crna" data-korak data-notes="<b>Priča – 2. dio (2 min). Govori tiše.</b> Pusti pauzu poslije svake rečenice. Ovo je trenutak empatije. Pitaj: <i>„Kako se Dino osjeća?“</i> Pusti 2–3 odgovora.">
-  <div class="nad">Sljedeće jutro</div>
-  <p class="citat korak" style="font-size:clamp(26px,3.6vw,58px)">Dino ulazi u školu.</p>
-  <p class="citat korak" style="font-size:clamp(26px,3.6vw,58px);margin-top:3vh">Neko se smije. Neko gleda u telefon pa u njega.</p>
-  <p class="citat korak" style="font-size:clamp(26px,3.6vw,58px);margin-top:3vh;color:var(--roz)">Ne zna ko je sve vidio.<br>I to je najgore.</p>
-</section>
-
-<section class="slide" data-korak data-notes="<b>Ključna poruka (2 min).</b> <b>Najvažniji slajd.</b> Krivica je na onima koji šire, nikad na onome ko je na slici. Ovo naglasi jasno i smireno – ovo je poruka koja štiti svako dijete koje je bilo meta.">
-  <h2>Ko je odgovoran?</h2>
-  <div class="mreza" style="grid-template-columns:1fr 1fr;max-width:1200px">
-    <div class="k korak" style="border-color:var(--crv)"><span class="em">🚫</span><b>Nije kriv onaj ko je na slici.</b><span>Nikada. Bez obzira na to kakva je slika i kako je nastala.</span></div>
-    <div class="k korak" style="border-color:var(--zut)"><span class="em">🔁</span><b>Odgovoran je svako ko je proslijedio.</b><span>Svaki „samo sam poslao dalje“ je jedan korak u nasilju.</span></div>
+<!-- 4 sirenje -->
+<section class="slide" id="sSirenje" data-korak data-notes="<b>Kako se širi (3 min).</b> Svaki klik = jedan krug dijeljenja. Svako ga pošalje u još 3 grupe/chata. Pusti da brojka raste. Pitaj: <i>„Ko sad kontroliše gdje ide ova slika?“</i> (Niko.) <i>„Ako Faris sad obriše objavu – je li gotovo?“</i> (Ne.) Ovo je <b>eksponencijalno širenje</b> – isto kao kod virusa (veza s biologijom i matematikom).">
+  <div class="siri">
+    <canvas id="platno"></canvas>
+    <div class="siri-info">
+      <div class="vrijeme" id="sat">21:15</div>
+      <div class="brojka grad" id="broj">1</div>
+      <div class="oznaka" id="ozn">telefon ima meme</div>
+      <p class="sub" style="text-align:left;margin-top:4vh">Svako ga pošalje u samo <b style="color:#fff">3 chata</b>.</p>
+    </div>
   </div>
-  <p class="vel korak" style="margin-top:4vh">Dijeljenje tuđih slika i ismijavanje online <b class="grad">jeste nasilje</b> – isto kao u hodniku.</p>
+  <i class="skr korak" data-gen="1"></i><i class="skr korak" data-gen="2"></i><i class="skr korak" data-gen="3"></i><i class="skr korak" data-gen="4"></i><i class="skr korak" data-gen="5"></i>
 </section>
 
-<section class="slide" data-korak data-notes="<b>Šta je nasilje online (2 min).</b> Kratko prođi kroz kartice. Spomeni da su neke od ovih stvari i <b>kažnjive po zakonu</b> – posebno dijeljenje intimnih ili ponižavajućih snimaka maloljetnika – ali bez zastrašivanja. Ne zadržavaj se na intimnim slikama; jedna rečenica je dovoljna.">
-  <h2>Online nasilje ima mnogo lica</h2>
-  <div class="mreza" style="grid-template-columns:repeat(3,1fr)">
-    <div class="k korak"><span class="em">🖼️</span><b>Memeovi i ismijavanje</b><span>tuđe slike kao „šala“</span></div>
-    <div class="k korak"><span class="em">📲</span><b>Screenshotovi</b><span>privatne poruke poslane dalje</span></div>
-    <div class="k korak"><span class="em">🚪</span><b>Izbacivanje iz grupa</b><span>namjerno ostavljanje nekog sa strane</span></div>
-    <div class="k korak"><span class="em">🎭</span><b>Lažni profili</b><span>predstavljanje kao neko drugi</span></div>
-    <div class="k korak"><span class="em">🔒</span><b>Lične i intimne slike</b><span>dijeljenje bez dozvole – kažnjivo po zakonu</span></div>
-    <div class="k korak"><span class="em">⚠️</span><b>Prijetnje i ucjene</b><span>„pošalji ili ću objaviti…“</span></div>
-  </div>
-</section>
-
-<section class="slide" data-korak data-notes="<b>Kviz – šta bi ti uradio? (3 min).</b> Učenici glasaju dizanjem ruke (A–D). Klik otkriva: zelene su dobre opcije (ima ih dvije!). Poruka: posmatrač ima <b>najviše moći</b> da zaustavi širenje.">
-  <div class="nad">Ti si u toj grupi. Stigne meme.</div>
-  <h2 style="margin-bottom:1vh">Šta radiš?</h2>
-  <div class="izbor" id="kviz">
-    <div class="op los"><span class="em">😂</span>A · Nasmijem se i pošaljem dalje</div>
-    <div class="op los"><span class="em">🙈</span>B · Šutim, nije moja stvar</div>
-    <div class="op dob"><span class="em">✋</span>C · Ne šaljem dalje i napišem „Nije smiješno, obrišite“</div>
-    <div class="op dob"><span class="em">🧑‍🏫</span>D · Kažem odrasloj osobi kojoj vjerujem</div>
+<!-- 5 lock screen -->
+<section class="slide crna crvena" data-korak data-notes="<b>Perspektiva – Dino (3 min). Govori tiše.</b> Notifikacije stižu same. Pusti tišinu 5–6 sekundi. Onda klikni za rečenice desno. Pitaj: <i>„Šta Dino misli dok ulazi u školu sutra?“</i> Pusti 2–3 odgovora. Ne traži da iko priča o svom iskustvu.">
+  <div class="scena">
+    <div class="lock vibr">
+      <div class="sat">23:47</div><div class="dat">utorak, 9. decembar</div>
+      <div class="notif" style="animation-delay:.6s"><b>INSTAGRAM · sada</b>@x_8x_memes te označio/la na objavi</div>
+      <div class="notif" style="animation-delay:1.2s"><b>WHATSAPP · sada</b>Nepoznat broj: 😂😂😂 jesi ovo ti</div>
+      <div class="notif" style="animation-delay:1.8s"><b>WHATSAPP · sada</b>Nermin: brate jesi vidio šta kruži</div>
+      <div class="notif" style="animation-delay:2.4s"><b>INSTAGRAM · sada</b>14 novih komentara na objavi</div>
+      <div class="notif" style="animation-delay:3s"><b>TIKTOK · sada</b>Neko je podijelio video u kojem si spomenut</div>
+      <div class="notif" style="animation-delay:3.6s"><b>WHATSAPP · sada</b>+37 poruka iz 6 chatova</div>
+    </div>
+    <div style="max-width:36vw">
+      <p class="citat korak" style="font-size:clamp(24px,2.8vw,46px);text-align:left">Ne zna ko je sve vidio.</p>
+      <p class="citat korak" style="font-size:clamp(24px,2.8vw,46px);text-align:left;margin-top:3vh">Ne može ništa obrisati.</p>
+      <p class="citat korak" style="font-size:clamp(24px,2.8vw,46px);text-align:left;margin-top:3vh;color:var(--roz)">A sutra mora u školu.</p>
+    </div>
   </div>
 </section>
 
-<section class="slide" data-notes="<b>Moć posmatrača (1 min).</b> Istraživanja vršnjačkog nasilja pokazuju da se nasilje često zaustavi brzo kada neko od vršnjaka reaguje. Poruka: <i>„Ne morate biti heroj – dovoljno je da ne budete karika u lancu.“</i>">
-  <p class="citat a a1">Lanac se prekida<br>na <span class="grad">tebi.</span></p>
-  <p class="sub a a2">Ne moraš biti heroj. Dovoljno je da ne pošalješ dalje.</p>
-</section>
-
-<section class="slide" data-korak data-notes="<b>Pravila za sebe (3 min).</b> Neka razred zajedno pročita pravila. Pitaj koje im je najteže poštovati i zašto.">
-  <h2>Moja 5 digitalnih pravila</h2>
-  <div class="mreza" style="grid-template-columns:repeat(5,1fr)">
-    <div class="k korak"><span class="em">⏸️</span><b>Stani 5 sekundi</b><span>prije nego pošalješ</span></div>
-    <div class="k korak"><span class="em">👵</span><b>Test bake</b><span>bi li ovo pokazao/la baki?</span></div>
-    <div class="k korak"><span class="em">🔁</span><b>Ne šalji tuđe</b><span>bez pitanja</span></div>
-    <div class="k korak"><span class="em">🙅</span><b>Ne moraš</b><span>slati ništa samo zato što neko traži</span></div>
-    <div class="k korak"><span class="em">🗣️</span><b>Reci nekome</b><span>kad ti nešto smeta</span></div>
-  </div>
-</section>
-
-<section class="slide" data-korak data-notes="<b>Ako se desi tebi (3 min). Najvažnije za učenike koji su bili meta.</b> Govori toplo. Naglasi: <b>niko te neće kriviti</b>, i <b>nije kasno</b> potražiti pomoć. Ne skrolaj komentare, ne odgovaraj na ucjene, sačuvaj dokaz (screenshot) i reci odrasloj osobi. Prijava sadržaja na platformi (Report) često ga ukloni. <i>(Po želji navedi i sigurnodijete.ba – online prijava za BiH; provjeri link prije časa.)</i>">
-  <h2>Ako se desi tebi</h2>
+<!-- 6 psihologija -->
+<section class="slide" data-korak data-notes="<b>Zašto ipak pošaljemo? (5 min).</b> Ovo je dio za starije – ne moraliziraj, objasni mehanizme. Ljudi nisu „zli“; mozak nas gura. Kad znamo kako radi, možemo ga zaustaviti. Za svaku karticu pitaj: <i>„Jeste li ovo nekad osjetili?“</i>">
+  <div class="nad">Psihologija iza klika</div>
+  <h2>Zašto dobri ljudi ipak pošalju dalje?</h2>
   <div class="mreza" style="grid-template-columns:repeat(4,1fr)">
-    <div class="k korak" style="border-color:var(--zel)"><span class="em">💚</span><b>Nisi ti kriv/a</b><span>i nisi sam/a – ovo se dešava mnogima</span></div>
-    <div class="k korak" style="border-color:var(--zel)"><span class="em">📷</span><b>Sačuvaj dokaz</b><span>screenshot – ne odgovaraj, ne svađaj se</span></div>
-    <div class="k korak" style="border-color:var(--zel)"><span class="em">🚩</span><b>Prijavi i blokiraj</b><span>opcija „Report“ na mreži</span></div>
-    <div class="k korak" style="border-color:var(--zel)"><span class="em">🤝</span><b>Reci odrasloj osobi</b><span>roditelj, razrednik, psiholog, pedagog</span></div>
+    <div class="k korak"><span class="term">Online dezinhibicija</span><span class="em">🫥</span><b>Ekran skriva lice</b><span>Ne vidimo suze ni crvenilo. Mozak ne dobija signal „stani, ovo boli“.</span></div>
+    <div class="k korak"><span class="term">Difuzija odgovornosti</span><span class="em">👥</span><b>„Svi su već vidjeli“</b><span>Što je više ljudi u grupi, svako misli da je manje kriv i da će neko drugi reagovati.</span></div>
+    <div class="k korak"><span class="term">Pritisak grupe</span><span class="em">🧲</span><b>Strah da ispadneš „čudan“</b><span>U tinejdžerskim godinama mozak jače reaguje na prihvatanje grupe nego u bilo kom drugom periodu.</span></div>
+    <div class="k korak"><span class="term">Dopamin</span><span class="em">⚡</span><b>Lajk = nagrada</b><span>Svaki 😂 i 🔥 daje mali osjećaj zadovoljstva. Zato je teško stati.</span></div>
   </div>
-  <p class="vel korak" style="margin-top:4vh">Nikad nije kasno da kažeš. <b class="grad">Niko te neće kriviti.</b></p>
 </section>
 
-<section class="slide crna" data-notes="<b>Završna misao (1 min).</b> Pauza. Pa: <i>„Svako od nas može biti nečiji Dino. I svako od nas može biti onaj ko zaustavi lanac.“</i>">
-  <p class="citat a a1" style="font-size:clamp(28px,4vw,64px)">Iza svakog ekrana<br>je <span class="grad">stvarna osoba.</span></p>
-  <p class="sub a a3">Budi onaj/ona ko zaustavi, a ne onaj ko proslijedi.</p>
+<!-- 7 uloge -->
+<section class="slide" data-korak data-notes="<b>Četiri uloge (3 min).</b> U svakom online nasilju postoje ove uloge. Pitaj: <i>„Koja uloga ima najviše moći da zaustavi priču?“</i> Odgovor: <b>posmatrač</b> – njih je najviše. Istraživanja vršnjačkog nasilja (npr. Salmivalli, Finska) pokazuju da se nasilje često prekine brzo kada se neko od vršnjaka suprotstavi.">
+  <h2>U svakoj ovakvoj priči postoje 4 uloge</h2>
+  <div class="uloge">
+    <div class="ul korak"><div class="pct" style="color:var(--crv)">1</div><b>Onaj ko pokrene</b><span>Napravi meme, slika, objavi.</span></div>
+    <div class="ul korak"><div class="pct" style="color:var(--zut)">2</div><b>Pojačivači</b><span>Proslijede, lajkuju, stave 😂, komentarišu.</span></div>
+    <div class="ul korak"><div class="pct" style="color:var(--siva)">3</div><b>Tihi posmatrači</b><span>Vide sve, ništa ne kažu. Njih je <strong style="color:#fff">najviše</strong>.</span></div>
+    <div class="ul korak" style="border-color:var(--zel);box-shadow:0 0 40px rgba(52,211,153,.2)"><div class="pct" style="color:var(--zel)">4</div><b>Branitelji</b><span>Ne šalju dalje, kažu „nije smiješno“, pomognu.</span></div>
+  </div>
+  <p class="vel korak" style="margin-top:4vh">Tihi posmatrač može postati branitelj <b class="grad">jednom porukom.</b></p>
 </section>
 
-<section class="slide" data-notes="<b>Hvala.</b> Reci gdje te mogu naći i da mogu doći i anonimno pitati. Ostavi 2–3 minute za pitanja ili papiriće s anonimnim pitanjima.">
-  <h1 class="a a1 grad" style="font-size:clamp(48px,7vw,110px)">Hvala.</h1>
-  <p class="sub a a2">Tu sam ako trebaš razgovor – bez osude, povjerljivo.</p>
-  <p class="sub a a3" style="opacity:.5">Kenan Vukalić · školski psiholog · JU OŠ „Stijena“ Cazin</p>
+<!-- 8 dilema 1 -->
+<section class="slide" data-korak data-notes="<b>Dilema 1 (3 min).</b> Pročitaj situaciju. Glasanje rukama A ili B. Pitaj nekoga ko je izabrao A zašto – bez osude, to je iskren odgovor. Klik otkriva. Poruka: ne moraš biti heroj, i mali korak se računa.">
+  <div class="dil-br">DILEMA 01</div>
+  <p class="dil-sit">Tvoj najbolji drug ti pošalje screenshot tuđe privatne poruke uz „hahah pogledaj šta je ona napisala“.</p>
+  <div class="dil" id="dil1">
+    <div class="op los"><b>A</b>Odgovorim „😂“ da ne ispadnem dosadan/na.<small>Svaki 😂 je signal „nastavi“. Drug sljedeći put pošalje još.</small></div>
+    <div class="op dob"><b>B</b>„Brate, nemoj to dalje, nije fer prema njoj.“<small>Privatno, bez publike – i dalje ste prijatelji. Ovo zaustavlja većinu lanaca.</small></div>
+  </div>
+  <i class="skr korak" data-cilj="dil1"></i>
 </section>
 
+<!-- 9 dilema 2 -->
+<section class="slide" data-korak data-notes="<b>Dilema 2 (3 min).</b> Ovdje su obje opcije razumne – nema jednog tačnog odgovora, ali je važno da ne ostane „ništa“. Naglasi: reći odrasloj osobi <b>nije cinkarenje</b> kad neko trpi štetu. Cinkarenje = da nekome naudiš. Prijava = da nekoga zaštitiš.">
+  <div class="dil-br">DILEMA 02</div>
+  <p class="dil-sit">U velikoj grupi razreda kruži meme o djetetu iz drugog odjeljenja. Niko ništa ne kaže. Ti ne znaš to dijete.</p>
+  <div class="dil" id="dil2">
+    <div class="op dob"><b>A</b>Prijavim objavu (Report) i ne reagujem javno.<small>Anonimno, sigurno, i često dovoljno da sadržaj nestane.</small></div>
+    <div class="op dob"><b>B</b>Kažem razredniku ili psihologu.<small>Nije cinkarenje: cinkarenje nekome šteti, prijava nekoga štiti.</small></div>
+  </div>
+  <i class="skr korak" data-cilj="dil2"></i>
+</section>
+
+<!-- 10 digitalni otisak -->
+<section class="slide" data-korak data-notes="<b>Digitalni otisak (3 min).</b> Ovo je za onoga ko je <b>pokrenuo</b> priču – ne za žrtvu. Ono što objavimo sa 14 godina, prati nas. Poslodavci i fakulteti danas pretražuju kandidate. Pitaj: <i>„Šta biste voljeli da se pojavi kad neko ukuca vaše ime za 8 godina?“</i>">
+  <div class="godina korak">📅 godina 2034. · ti apliciraš za prvi posao</div>
+  <div class="pretraga korak">
+    <div class="bar">🔍 <span>Faris K.</span></div>
+    <div class="rez"><div class="url">linkedin.com › faris-k</div><div class="nas">Faris K. – Diplomirani inženjer</div><div class="op">Iskustvo: praksa…</div></div>
+    <div class="rez zlo korak"><div class="url">instagram.com › x_8x_memes</div><div class="nas">„Dino poslije 5 minuta matematike“ 😂 – objavio faris_k</div><div class="op">Arhivirana objava · 2026 · 312 komentara…</div></div>
+  </div>
+  <p class="vel korak" style="margin-top:4vh">Internet ima <b class="grad">dobro pamćenje.</b> Bolje od tvog.</p>
+</section>
+
+<!-- 11 zakon -->
+<section class="slide" data-korak data-notes="<b>Nije samo „šala“ (2 min).</b> Kratko i bez zastrašivanja. Ne citiraj članove zakona napamet. Važno: <b>dijeljenje intimnih snimaka maloljetnika je teško krivično djelo</b>, čak i ako ih dijeli drugi maloljetnik i čak i ako je osoba sama poslala sliku. Škola ima obavezu reagovati na svaki oblik nasilja, i online.">
+  <h2>Ovo više nije „samo šala“</h2>
+  <div class="mreza" style="grid-template-columns:repeat(3,1fr)">
+    <div class="k korak" style="border-color:rgba(251,191,36,.5)"><span class="em">🏫</span><b>Škola</b><span>Online nasilje među učenicima je nasilje – škola je dužna reagovati, uključujući pedagoške mjere.</span></div>
+    <div class="k korak" style="border-color:rgba(244,63,94,.5)"><span class="em">⚖️</span><b>Zakon</b><span>Prijetnje, ucjene i dijeljenje intimnih snimaka maloljetnika su krivična djela – i za maloljetne počinioce.</span></div>
+    <div class="k korak" style="border-color:rgba(139,92,246,.5)"><span class="em">🛡️</span><b>Platforme</b><span>Instagram, TikTok i Snapchat uklanjaju takav sadržaj i gase naloge nakon prijave.</span></div>
+  </div>
+</section>
+
+<!-- 12 ako si ti -->
+<section class="slide" data-korak data-notes="<b>Ako se desi tebi (3 min). Najvažnije za učenike koji su bili meta.</b> Govori toplo, gledaj cijeli razred, nikoga posebno. Naglasi: <b>niko te neće kriviti</b>, i <b>nije kasno</b>, čak i ako je bilo davno. Ne odgovaraj na ucjene, ne plaćaj, ne šalji ništa više.">
+  <div class="nad">Ako se desi tebi</div>
+  <h2>Plan u 4 koraka</h2>
+  <div class="mreza" style="grid-template-columns:repeat(4,1fr)">
+    <div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="term">01</span><b>Ne odgovaraj</b><span>Ne svađaj se, ne ispunjavaj prijetnje i zahtjeve.</span></div>
+    <div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="term">02</span><b>Sačuvaj dokaz</b><span>Screenshot s imenom naloga i datumom.</span></div>
+    <div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="term">03</span><b>Prijavi i blokiraj</b><span>Report na platformi – često nestane za par sati.</span></div>
+    <div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="term">04</span><b>Reci nekome</b><span>Roditelj, razrednik, psiholog. Ne moraš sam/a.</span></div>
+  </div>
+  <p class="vel korak" style="margin-top:4vh">Nisi ti kriv/a. <b class="grad">Nikad nije kasno da kažeš.</b></p>
+</section>
+
+<!-- 13 lanac -->
+<section class="slide crna" data-korak data-notes="<b>Lanac (1 min).</b> Klikni – srednja karika ispada i lanac puca. Reci polako: <i>„Svaki lanac ima kariku koja može reći ne. Nekad je to neko drugi. Danas može biti svako od vas.“</i>">
+  <div class="lanac" id="lanac"><div class="karika l"></div><div class="karika l"></div><div class="karika l"></div><div class="karika t"></div><div class="karika d"></div><div class="karika d"></div><div class="karika d"></div></div>
+  <p class="citat a a1">Lanac puca<br>na <span class="grad">tebi.</span></p>
+  <i class="skr korak" data-cilj="lanac" data-klasa="puk"></i>
+</section>
+
+<!-- 14 izazov -->
+<section class="slide" data-korak data-notes="<b>Izazov razreda (4 min).</b> Predloži da razred zajedno prihvati „Pravila grupe“ i da ih predsjednik razreda zakači u razrednu WhatsApp/Viber grupu. Pitaj ima li neko svoje pravilo da doda. Ovo daje osjećaj vlasništva, a ne naređenja.">
+  <div class="nad">Izazov za vaš razred</div>
+  <h2>Pravila naše grupe</h2>
+  <div class="zav">
+    <div class="k korak"><span class="br">01</span><b>5 sekundi</b><span>prije svakog „pošalji“ – da li bih ovo rekao/la u lice?</span></div>
+    <div class="k korak"><span class="br">02</span><b>Tuđe nije moje</b><span>ne šaljem tuđe slike i poruke bez pitanja.</span></div>
+    <div class="k korak"><span class="br">03</span><b>Nije smiješno</b><span>kad je smiješno samo nama, a ne onome o kome je.</span></div>
+    <div class="k korak"><span class="br">04</span><b>Jedan branitelj</b><span>je dovoljan. Mogu biti ja.</span></div>
+    <div class="k korak"><span class="br">05</span><b>Prijava ≠ cinkarenje</b><span>kad neko trpi, reći je hrabro.</span></div>
+    <div class="k korak" style="border-style:dashed"><span class="br">06</span><b>…vaše pravilo?</b><span>Šta biste vi dodali?</span></div>
+  </div>
+</section>
+
+<!-- 15 zavrsno -->
+<section class="slide crna" data-notes="<b>Završna misao (1 min).</b> Pauza. Pa: <i>„Svako od nas je nekad bio nečiji Dino, ili će biti. I svako od nas može biti onaj ko zaustavi lanac.“</i>">
+  <p class="citat a a1" style="font-size:clamp(30px,4.2vw,70px)">Iza svakog ekrana<br>je <span class="grad">stvarna osoba.</span></p>
+  <p class="sub a a3">Ponekad ta osoba sjedi u tvojoj klupi.</p>
+</section>
+
+<!-- 16 hvala -->
+<section class="slide" data-notes="<b>Hvala.</b> Podijeli papiriće za anonimna pitanja ili kutiju za pitanja. Reci gdje te mogu naći. Ostavi 2–3 minute.">
+  <h1 class="a a1 grad" style="font-size:clamp(50px,7vw,120px)">Hvala.</h1>
+  <p class="sub a a2">Imaš pitanje koje ne želiš postaviti naglas? Napiši ga na papirić – anonimno.</p>
+  <p class="sub a a3" style="opacity:.5">Kenan Vukalić · psiholog · JU OŠ „Stijena“ Cazin</p>
+</section>
 </div>
+
 <button class="navbtn" id="prev">‹</button><button class="navbtn" id="next">›</button>
+<button id="fsBtn" title="Cijeli ekran">⛶</button>
 <div class="traka" id="traka"></div><div class="brojac" id="brojac"></div>
-<div class="pomoc" id="pomoc">← → listanje · F cijeli ekran · N bilješke</div>
+<div class="pomoc" id="pomoc">dodir desno → dalje · lijevo ← nazad · N bilješke</div>
 <div class="biljeske" id="biljeske"></div>
 <script>
-// sirenje: telefoni kao koraci
-const mt=document.getElementById('mt'),brojevi=[4,17,63,210,540];
-for(let r=0;r<5;r++){const n=[3,8,16,30,48][r];for(let j=0;j<n;j++){const s=document.createElement('span');s.textContent='📱';s.style.left=(5+Math.random()*90)+'%';s.style.top=(Math.random()*85)+'%';s.dataset.r=r;mt.appendChild(s)}}
-const sSir=document.getElementById('sSirenje');
-for(let r=0;r<5;r++){const d=document.createElement('i');d.className='korak sirk';d.dataset.r=r;d.style.display='none';sSir.appendChild(d)}
-const S=[...document.querySelectorAll('.slide')];let i=0;
-const koraci=s=>[...s.querySelectorAll('.korak')];
-function prikazi(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>s.classList.toggle('on',k===i));
-  traka.style.width=(i/(S.length-1)*100)+'%';brojac.textContent=`${i+1} / ${S.length}`;biljeske.innerHTML=`<b>Slajd ${i+1}.</b> `+(S[i].dataset.notes||'');try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
-function naprijed(){const s=S[i];const sk=koraci(s).find(k=>!k.classList.contains('vid'));
-  if(sk){sk.classList.add('vid');if(sk.classList.contains('sirk')){const r=+sk.dataset.r;mt.querySelectorAll(`span[data-r="${r}"]`).forEach((x,j)=>setTimeout(()=>x.classList.add('vid'),j*25));broj.textContent=brojevi[r]+(r==4?'+':'')}return}
-  if(s.querySelector('#kviz')&&!kviz.classList.contains('otk')){kviz.classList.add('otk');return}
+(function(){
+var $=function(id){return document.getElementById(id)};
+var S=[].slice.call(document.querySelectorAll('.slide')),i=0;
+function koraci(s){return [].slice.call(s.querySelectorAll('.korak'))}
+
+/* mreza sirenja – canvas */
+var cv=$('platno'),cx=cv.getContext('2d'),cvoro=[],veze=[],gen=0,brojGen=[1,4,13,40,121,364],sati=['21:15','21:16','21:19','21:31','22:04','23:47'];
+function velicina(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0)}
+function napraviMrezu(){cvoro=[{x:.5,y:.5,g:0,p:-1}];veze=[];var rr=[0,.11,.22,.33,.43,.5];
+  for(var g=1;g<=5;g++){var roditelji=cvoro.filter(function(n){return n.g===g-1});
+    roditelji.forEach(function(p,pi){for(var k=0;k<3;k++){
+      var ug=Math.atan2(p.y-.5,p.x-.5);if(g===1)ug=k*2.094;else ug+=(k-1)*(1.2/g)+(Math.random()-.5)*.25;
+      var rad=rr[g]*(0.9+Math.random()*.2);var n={x:.5+Math.cos(ug)*rad,y:.5+Math.sin(ug)*rad*.95,g:g,p:cvoro.indexOf(p),t:0};cvoro.push(n)}})}}
+function crtaj(){var w=cv.clientWidth,h=cv.clientHeight;cx.clearRect(0,0,w,h);
+  for(var k=1;k<cvoro.length;k++){var n=cvoro[k];if(n.g>gen)continue;n.t=Math.min(1,n.t+.05);var p=cvoro[n.p];
+    cx.strokeStyle='rgba(139,92,246,'+(.35*n.t)+')';cx.lineWidth=1;cx.beginPath();cx.moveTo(p.x*w,p.y*h);cx.lineTo(p.x*w+(n.x-p.x)*w*n.t,p.y*h+(n.y-p.y)*h*n.t);cx.stroke()}
+  for(k=0;k<cvoro.length;k++){n=cvoro[k];if(n.g>gen)continue;var r=k===0?12:Math.max(2.5,7-n.g);
+    cx.fillStyle=k===0?'#ff3d8b':(n.g===gen?'#22d3ee':'#8b5cf6');cx.globalAlpha=k===0?1:(n.t||1);cx.beginPath();cx.arc(n.x*w,n.y*h,r,0,6.283);cx.fill();
+    if(n.g===gen&&gen>0){cx.globalAlpha=.25*(n.t||1);cx.beginPath();cx.arc(n.x*w,n.y*h,r*2.6,0,6.283);cx.fill()}cx.globalAlpha=1}
+  if(S[i]&&S[i].id==='sSirenje')requestAnimationFrame(crtaj)}
+function postaviGen(g){gen=g;$('broj').textContent=brojGen[g]+(g===5?'+':'');$('sat').textContent=sati[g];$('ozn').textContent=g===0?'telefon ima meme':'telefona ima meme'}
+
+function prikazi(n){i=Math.max(0,Math.min(S.length-1,n));
+  S.forEach(function(s,k){s.classList.toggle('on',k===i)});
+  $('traka').style.width=(i/(S.length-1)*100)+'%';$('brojac').textContent=(i+1)+' / '+S.length;
+  $('biljeske').innerHTML='<b>Slajd '+(i+1)+'.</b> '+(S[i].getAttribute('data-notes')||'');
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}
+  if(S[i].id==='sSirenje'){velicina();if(!cvoro.length)napraviMrezu();postaviGen(koraci(S[i]).filter(function(k){return k.classList.contains('vid')}).length);requestAnimationFrame(crtaj)}}
+function naprijed(){var s=S[i],sk=koraci(s).filter(function(k){return !k.classList.contains('vid')})[0];
+  if(sk){sk.classList.add('vid');
+    if(sk.hasAttribute('data-pecat')){var mk=s.querySelectorAll('.mk')[+sk.getAttribute('data-pecat')];mk.classList.add('vid2')}
+    if(sk.hasAttribute('data-gen'))postaviGen(+sk.getAttribute('data-gen'));
+    if(sk.hasAttribute('data-cilj'))$(sk.getAttribute('data-cilj')).classList.add(sk.getAttribute('data-klasa')||'otk');
+    return}
   prikazi(i+1)}
 function nazad(){prikazi(i-1)}
-document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();naprijed()}else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();nazad()}else if(e.key=='f'||e.key=='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}else if(e.key=='n'||e.key=='N')biljeske.classList.toggle('vid');});
-deck.addEventListener('click',e=>{if(e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
-prev.onclick=e=>{e.stopPropagation();nazad()};next.onclick=e=>{e.stopPropagation();naprijed()};
-let tx=0;addEventListener('touchstart',e=>tx=e.touches[0].clientX);addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)d<0?naprijed():nazad()});
-setTimeout(()=>pomoc.style.opacity=0,6000);prikazi((parseInt(location.hash.slice(1))||1)-1);
-</script><button id="fsBtn" title="Cijeli ekran" style="position:fixed;top:14px;right:14px;z-index:9999;width:56px;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font-size:28px;cursor:pointer">⛶</button>
-<script>(function(){var b=document.getElementById('fsBtn'),d=document.documentElement;function u(){var f=document.fullscreenElement||document.webkitFullscreenElement;b.style.opacity=f?'.25':'1'}b.addEventListener('click',function(e){e.stopPropagation();if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}});document.addEventListener('fullscreenchange',u);document.addEventListener('webkitfullscreenchange',u)})();</script>
+document.addEventListener('keydown',function(e){var k=e.key;
+  if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();naprijed()}
+  else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();nazad()}
+  else if(k==='f'||k==='F')fs();else if(k==='n'||k==='N')$('biljeske').classList.toggle('vid')});
+$('deck').addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
+$('prev').onclick=function(e){e.stopPropagation();nazad()};$('next').onclick=function(e){e.stopPropagation();naprijed()};
+var tx=0;addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',function(e){var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60){d<0?naprijed():nazad()}});
+function fs(){var d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{var f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)f.call(d)}}
+$('fsBtn').addEventListener('click',function(e){e.stopPropagation();fs()});
+function fsu(){$('fsBtn').style.opacity=(document.fullscreenElement||document.webkitFullscreenElement)?'.2':'1'}
+document.addEventListener('fullscreenchange',fsu);document.addEventListener('webkitfullscreenchange',fsu);
+addEventListener('resize',function(){if(S[i].id==='sSirenje')velicina()});
+setTimeout(function(){$('pomoc').style.opacity=0},7000);
+prikazi((parseInt(location.hash.slice(1))||1)-1);
+})();
+</script>
 </body></html>
