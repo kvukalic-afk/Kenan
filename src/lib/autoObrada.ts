@@ -15,7 +15,7 @@ export const OBRADA_SISTEM = `Ti si iskusan školski psiholog u osnovnoj školi 
 Zadatak:
 1. "sroceno": prepiši bilješku stručno, jasno i sažeto (ijekavica, bosanski jezik, bez izmišljanja činjenica).
 2. "kategorija": izaberi TAČNO jednu od ponuđenih vrsta.
-3. "sifra": šifra učenika (npr. U056) ako se bilješka jasno odnosi na JEDNOG učenika čija se šifra pojavljuje u tekstu; inače "". Ako je razgovor s razrednikom/nastavnikom/roditeljem bez konkretnog učenika – "".
+3. "sifra": šifra učenika (npr. U056) SAMO ako se ta šifra doslovno pojavljuje u tekstu NOVE BILJEŠKE; nikad je ne uzimaj iz ranijih zapisa; inače "". Ako je razgovor s razrednikom/nastavnikom/roditeljem bez konkretnog učenika – "".
 4. "osobe": uloge osoba (npr. "razrednik 7-1", "majka", "nastavnik matematike"), bez imena.
 5. "veza": 1–2 rečenice – poveži s ranijim zapisima (ponavlja li se, pogoršanje/poboljšanje, šta je ranije dogovoreno). Ako nema veze, "".
 6. "prijedlog": jedan kratak sljedeći korak ako je potreban, inače "".
@@ -65,7 +65,10 @@ export async function obradiBiljesku(id: string): Promise<boolean> {
   if (!r) return false;
   const kategorija = KATEGORIJE_BILJESKI.includes(r.kategorija) ? r.kategorija : b.kategorija;
   // AI smije dodati učenika samo ako ga psiholog nije sam izabrao i ako šifra stvarno postoji
-  const sifra = b.sifra || (jeIspravnaSifra(r.sifra) && sifre.has(r.sifra) ? r.sifra : '');
+  // – i samo ako je taj učenik stvarno spomenut u tekstu bilješke (imenom ili šifrom), a ne pogođen iz ranijih zapisa
+  const tekstAnon = (await anonimizujSve(b.tekst)).toUpperCase();
+  const spomenut = jeIspravnaSifra(r.sifra) && new RegExp(`\\b${r.sifra}\\b`).test(tekstAnon);
+  const sifra = b.sifra || (spomenut && sifre.has(r.sifra) ? r.sifra : '');
   const osobe = [...new Set([...(b.osobe ?? []), ...r.osobe])];
   await db.brzeBiljeske.update(id, {
     sroceno: r.sroceno || b.sroceno, kategorija, sifra, osobe,
