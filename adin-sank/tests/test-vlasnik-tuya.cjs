@@ -938,3 +938,35 @@ test('treninzi Kenanovih klijenata: Edin bilježi svaki trening; ne ide u kasu; 
   assert.deepEqual([enes.n, enes.treninzi[0].radnik], [1, 'Edin']);
   assert.equal(a.treninzi_klijenata.find(x => x.klijent === 'Eman Bajrić').n, 0);
 });
+
+test('dnevni mail vlasniku: šta je uzeto na Kenana + razlika kase između smjena; potvrda u aplikaciji', () => {
+  const g = napraviOkruzenje({ sada: SAT });
+  g.setupSpreadsheet();
+  ok(g.startShift({ shift_id: 'A', radnik: 'Edin', pocetna: pocetno(g, { redbull: 5 }), kasa_pocetna: '100' }));
+  ok(g.closeShift('A', pocetno(g, { redbull: 5 }), '100', ''));
+  ok(g.startShift({ shift_id: 'B', radnik: 'Edin', pocetna: pocetno(g, { redbull: 5 }), kasa_pocetna: '51' }));
+  ok(g.pushEvents('B', [
+    { event_id: 'u1', shift_id: 'B', tip: 'KASA_IZLAZ', product_id: '', kolicina: 0, iznos: '20', osoba: 'Kenan', napomena: 'kusur' },
+    { event_id: 'u2', shift_id: 'B', tip: 'POTROSNJA', product_id: 'redbull', kolicina: 1, osoba: 'Kenan' },
+    { event_id: 'u3', shift_id: 'B', tip: 'POTROSNJA', product_id: 'redbull', kolicina: 1, osoba: 'Edin' },
+    { event_id: 'u4', shift_id: 'B', tip: 'NAPOMENA', product_id: '', kolicina: 0, napomena: 'Uzeto 3 marke iz kase za kafe' }
+  ]));
+  g.posaljiDnevniMail();
+  assert.equal(g.__mailovi.length, 1);
+  const m = g.__mailovi[0];
+  assert.equal(m.to, 'vlasnik@test');
+  assert.match(m.body, /Uzeto iz kase: kusur — 20,00 KM/);
+  assert.match(m.body, /Red Bull — 4,00 KM/);
+  assert.match(m.body, /Uzeto 3 marke iz kase za kafe/);
+  assert.match(m.body, /Kasa između smjena: 100 → 51 KM \(-49 KM/);
+  assert.ok(!/Edin\)/.test(m.body.split('\n')[1] || ''), 'Edinova potrošnja nije na Kenanu');
+  let a = ok(g.getAdminData('2308'));
+  assert.equal(a.potvrde.length, 1);
+  assert.equal((ok(g.getAdminData('2580')).potvrde || []).length, 0, 'Edin ne vidi');
+  assert.equal(g.potvrdiUzeto('2308', a.potvrde[0].datum, false, '').code, 'NAPOMENA');
+  ok(g.potvrdiUzeto('2308', a.potvrde[0].datum, true, ''));
+  assert.equal(ok(g.getAdminData('2308')).potvrde.length, 0);
+  g.ukljuciDnevniMail();
+  const okid = g.__okidaci().filter(t => t.getHandlerFunction() === 'posaljiDnevniMail');
+  assert.deepEqual([okid.length, okid[0].sat], [1, 22]);
+});

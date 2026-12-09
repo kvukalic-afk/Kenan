@@ -2144,6 +2144,43 @@ function Broj({ lab, v, boja, sit }) {
   );
 }
 
+/** Kenan: potvrdi šta je tog dana upisano na njega (novac iz kase, pića) — ili napiši šta nije tačno. */
+function PotvrdaUzetog({ dan, pin, osvjezi, pokaziToast }) {
+  const [nije, setNije] = useState(false);
+  const [nap, setNap] = useState('');
+  const [radi, setRadi] = useState(false);
+  const posalji = async (tacno) => {
+    setRadi(true);
+    try { await api('potvrdiUzeto', pin, dan.datum, tacno, nap); pokaziToast(tacno ? '✓ Potvrđeno za ' + dT(dan.datum) : 'Zapisano šta nije tačno', 'ok'); osvjezi(); }
+    catch (e) { pokaziToast(e.message, 'err'); } finally { setRadi(false); }
+  };
+  return (
+    <div className="card" data-testid="potvrda-uzetog" style={{ borderColor: 'var(--gold)' }}>
+      <div className="lab" style={{ color: 'var(--gold)' }}>POTVRDI ŠTA SI UZEO · {dT(dan.datum)}</div>
+      {dan.stavke.map((x, i) => (
+        <div className="ln" key={i} style={{ alignItems: 'flex-start' }}>
+          <span style={{ fontSize: 13.5 }}>{x.vrijeme} · {x.opis}{x.vrsta === 'napomena' ? <span className="sit"> (napomena, {x.radnik})</span> : null}</span>
+          <b>{x.iznos !== null ? km(x.iznos) + ' KM' : ''}</b>
+        </div>
+      ))}
+      {dan.kasa.map((k, i) => (
+        <div className="ln" key={'k' + i}><span style={{ fontSize: 13.5 }}>Kasa između smjena {km(k.prije)} → {km(k.poslije)}</span><b style={{ color: 'var(--red)' }}>{k.razlika > 0 ? '+' : ''}{km(k.razlika)} KM</b></div>
+      ))}
+      {!nije ? (
+        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <button className="btn" data-testid="potvrdi-tacno" style={{ flex: 2, marginTop: 0 }} disabled={radi} onClick={() => posalji(true)}>✓ Sve je tačno</button>
+          <button className="btn2" style={{ flex: 1, marginTop: 0 }} onClick={() => setNije(true)}>✗ Nije tačno</button>
+        </div>
+      ) : (
+        <>
+          <textarea className="inp" placeholder="Šta nije tačno? (npr. nisam uzeo 49 KM)" value={nap} onChange={e => setNap(e.target.value)} style={{ minHeight: 70, marginTop: 8 }} />
+          <button className="btn" disabled={radi || !nap.trim()} onClick={() => posalji(false)}>Zapiši</button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function AdminDanas({ d, pin, osvjezi, pokaziToast }) {
   const [zatvaranje, setZatvaranje] = useState(false);
   const [nap, setNap] = useState('');
@@ -2157,6 +2194,7 @@ function AdminDanas({ d, pin, osvjezi, pokaziToast }) {
   };
   return (
     <>
+      {(d.potvrde || []).map(x => <PotvrdaUzetog key={x.datum} dan={x} pin={pin} osvjezi={osvjezi} pokaziToast={pokaziToast} />)}
       {o ? (
         <div className={o.stara ? 'err' : 'card'} style={o.stara ? {} : { borderColor: 'var(--gold)' }}>
           <div className="lab" style={{ color: o.stara ? 'var(--red)' : 'var(--gold)' }}>{o.stara ? '⚠ SMJENA OTVORENA PREDUGO' : 'SMJENA U TOKU'}</div>

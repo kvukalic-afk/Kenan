@@ -161,7 +161,8 @@ function napraviOkruzenje(opcije = {}) {
       computeHmacSha256Signature: (tekst, kljuc) => Array.from(crypto.createHmac('sha256', kljuc).update(String(tekst), 'utf8').digest()).map(b => b > 127 ? b - 256 : b)
     },
     HtmlService: { createHtmlOutputFromFile: () => chain({}) },
-    Session: { getScriptTimeZone: () => 'Europe/Sarajevo' },
+    MailApp: { sendEmail: (to, subj, body) => { poslaniMailovi.push({ to, subj, body }); } },
+    Session: { getScriptTimeZone: () => 'Europe/Sarajevo', getEffectiveUser: () => ({ getEmail: () => 'vlasnik@test' }) },
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: k => (k in props ? props[k] : null),
@@ -189,12 +190,12 @@ function napraviOkruzenje(opcije = {}) {
       getProjectTriggers: () => okidaci.slice(),
       deleteTrigger: t => { okidaci = okidaci.filter(x => x !== t); },
       newTrigger: fn => {
-        const b = { timeBased: () => b, everyMinutes: m => { b.min = m; return b; }, create: () => { const t = { getHandlerFunction: () => fn, min: b.min }; okidaci.push(t); return t; } };
+        const b = { timeBased: () => b, everyMinutes: m => { b.min = m; return b; }, everyDays: n => { b.dana = n; return b; }, atHour: h => { b.sat = h; return b; }, nearMinute: x => { b.minuta = x; return b; }, create: () => { const t = { getHandlerFunction: () => fn, min: b.min, sat: b.sat }; okidaci.push(t); return t; } };
         return b;
       }
     }
   };
-  const props = {}, kes = {};
+  const props = {}, kes = {}, poslaniMailovi = [];
   if (!opcije.cijene) props.SEED_CIJENE_1126 = '1';
   if (!opcije.treneri) props.SEED_TRENERI_1126 = '1';
   if (!opcije.korekcija) props.SEED_KOREKCIJA_1126B = '1';
@@ -210,6 +211,7 @@ function napraviOkruzenje(opcije = {}) {
   }
   ctx.__postaviFetch = (f) => { opcije_ok.fetch = f; };
   ctx.__props = props;
+  ctx.__mailovi = poslaniMailovi;
   ctx.__okidaci = () => okidaci;
   let sat = opcije.sada || null;
   ctx.nowDate_ = () => {
