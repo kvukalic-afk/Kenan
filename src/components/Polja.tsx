@@ -1,14 +1,15 @@
-import { prijedloziUcenika, type UcenikZaIzbor } from '../lib/izborUcenika';
-export type { UcenikZaIzbor } from '../lib/izborUcenika';
 import { createPortal } from 'react-dom';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Ikona } from './Ikona';
 import { SrociDugme } from './AI';
+import { PametnaLista, SpomenutiUcenici, usePametniUnos } from './PametniUnos';
 import { diktiranjeChatGPT, transkribuj, type VrstaTeksta } from '../lib/ai';
 import { pocniSnimanje, snimanjePodrzano, type Snimac } from '../lib/snimac';
 import { dodajDane, danasIso, parsirajPrikaz, prikaz } from '../lib/datum';
 import { diktiranjePodrzano, dodajNaKraj, slusaj, type Slusanje } from '../lib/govor';
 import { liciNaIme, ocistiSifru, PORUKA_IME } from '../lib/sifra';
+import { prijedloziUcenika, type UcenikZaIzbor } from '../lib/izborUcenika';
+export type { UcenikZaIzbor } from '../lib/izborUcenika';
 
 // ---------- Okvir polja ----------
 
@@ -74,23 +75,28 @@ export function Izbor({ labela, opcije, vrijednost, onChange, prazno = '— izab
 
 // ---------- Tekstualno polje koje se samo širi + diktiranje ----------
 
-export function AutoTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
+export function AutoTextarea({ poljeRef, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string; poljeRef?: RefObject<HTMLTextAreaElement> }) {
+  const vlastiti = useRef<HTMLTextAreaElement>(null);
+  const ref = poljeRef ?? vlastiti;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight + 2}px`;
-  }, [props.value]);
+  }, [props.value, ref]);
   return <textarea ref={ref} {...props} />;
 }
 
-export function TekstPolje({ labela, vrijednost, onChange, kratko, placeholder, obavezno, greska, ai, aiKontekst, autoFokus }: {
+export function TekstPolje({ labela, vrijednost, onChange, kratko, placeholder, obavezno, greska, ai, aiKontekst, autoFokus, spominjanje }: {
   labela: string; vrijednost: string; onChange: (v: string) => void; kratko?: boolean; placeholder?: string; obavezno?: boolean; greska?: string;
   /** Prikaži dugme "✨ Sroči stručno" (AI) za ovu vrstu teksta. */
   ai?: VrstaTeksta; aiKontekst?: string; autoFokus?: boolean;
+  /** „@ime“ ubacuje šifru učenika, „/fraza“ gotov tekst. Zadano uključeno za duža polja; 'gore' = lista iznad polja (polje na dnu ekrana). */
+  spominjanje?: boolean | 'gore';
 }) {
   const id = useId();
+  const tekstRef = useRef<HTMLTextAreaElement>(null);
+  const pametno = usePametniUnos((spominjanje ?? !kratko) !== false, vrijednost, onChange, tekstRef);
   const chatgpt = diktiranjeChatGPT() && snimanjePodrzano();
   const podrzano = chatgpt || diktiranjePodrzano();
   const [stanje, setStanje] = useState<'miruje' | 'slusa' | 'obrada'>('miruje');
@@ -169,9 +175,12 @@ export function TekstPolje({ labela, vrijednost, onChange, kratko, placeholder, 
 
   return (
     <Polje labela={labela} id={id} obavezno={obavezno} greska={greska || greskaMik || undefined} pomoc={pomoc}>
-      <div className={podrzano ? 's-mikrofonom' : ''}>
-        <AutoTextarea id={id} value={vrijednost} onChange={(e) => onChange(e.target.value)} className={kratko ? 'kratko' : ''}
-          rows={kratko ? 1 : 3} placeholder={placeholder} spellCheck lang="bs" autoFocus={autoFokus} />
+      <div className={`pametno-polje${podrzano ? ' s-mikrofonom' : ''}`}>
+        <AutoTextarea id={id} poljeRef={tekstRef} value={vrijednost} onChange={(e) => { onChange(e.target.value); pametno.osvjezi(e.target); }} className={kratko ? 'kratko' : ''}
+          rows={kratko ? 1 : 3} placeholder={placeholder} spellCheck lang="bs" autoFocus={autoFokus}
+          onKeyDown={pametno.naTipku} onClick={(e) => pametno.osvjezi(e.currentTarget)} onBlur={() => setTimeout(pametno.zatvori, 150)}
+          aria-autocomplete="list" aria-controls={pametno.token ? `${id}-pametno` : undefined} aria-expanded={!!pametno.token && pametno.stavke.length > 0} />
+        <PametnaLista id={`${id}-pametno`} p={pametno} gore={spominjanje === 'gore'} />
         {podrzano && (
           <button type="button" className={`mikrofon ${stanje === 'slusa' ? 'slusa' : ''} ${stanje === 'obrada' ? 'obrada' : ''} ${chatgpt ? 'chatgpt' : ''}`}
             onClick={() => (chatgpt ? void prebaciChatGPT() : prebaciPreglednik())} disabled={stanje === 'obrada'}
@@ -188,6 +197,7 @@ export function TekstPolje({ labela, vrijednost, onChange, kratko, placeholder, 
           ))}
         </div>
       )}
+      <SpomenutiUcenici p={pametno} />
       {ai && vrijednost.trim().length > 15 && (
         <div style={{ marginTop: 6 }}><SrociDugme tekst={vrijednost} vrsta={ai} kontekst={aiKontekst} onPrihvati={onChange} mali /></div>
       )}

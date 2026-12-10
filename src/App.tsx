@@ -34,6 +34,7 @@ import { Popuni } from './screens/Popuni';
 import { Pretraga } from './screens/Pretraga';
 import { Teskoce } from './screens/Teskoce';
 import { Popravka } from './screens/Popravka';
+import { Sedmica } from './screens/Sedmica';
 import { RasporedCasova } from './screens/RasporedCasova';
 import { ProgramRadionica, RadionicaProgramaDetalj } from './screens/ProgramRadionica';
 import { PrintProgram, PrintProgramRadionica, PrintRadniList } from './print/PrintProgram';
@@ -163,7 +164,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
   else if (d0 === 'ucenici') { ekran = <Karton key={d1} sifra={d1} />; fab = true; }
   else if (d0 === 'radionice') { ekran = <Radionice key={ruta.upit.get('prikaz') ?? ''} pocetniPrikaz={ruta.upit.get('prikaz') === 'aktivnosti' ? 'aktivnosti' : 'radionice'} />; fab = true; }
   else if (d0 === 'statistika') { ekran = <Statistika />; fab = true; }
-  else if (d0 === 'biljeske') ekran = <BrzeBiljeske key={ruta.upit.get('sifra') ?? ''} pocetniTab={ruta.upit.get('tab') ?? undefined} pocetnaSifra={ruta.upit.get('sifra') ?? undefined} />;
+  else if (d0 === 'biljeske') ekran = <BrzeBiljeske key={`${ruta.upit.get('sifra') ?? ''}|${ruta.upit.get('filter') ?? ''}`} pocetniTab={ruta.upit.get('tab') ?? undefined} pocetnaSifra={ruta.upit.get('sifra') ?? undefined} pocetniFilter={ruta.upit.get('filter') ?? undefined} />;
   else if (d0 === 'analiza' && d1) ekran = <AnalizaDetalj key={d1} id={d1} />;
   else if (d0 === 'obrazac' && d1) { navigacija = false; ekran = <Obrazac key={ruta.putanja + ruta.upit.toString()} vrsta={d1} id={ruta.upit.get('id') ?? undefined} sifra={ruta.upit.get('sifra') ?? undefined} biljeskaId={ruta.upit.get('biljeska') ?? undefined} />; }
   else if (d0 === 'dokumentacija') { ekran = <Dokumentacija pocetniTab={ruta.upit.get('tab') ?? undefined} />; fab = true; }
@@ -172,6 +173,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
   else if (d0 === 'popuni' && d1) { navigacija = false; ekran = <Popuni key={d1} id={d1} email={ruta.upit.get('m') ?? undefined} skola={ruta.upit.get('s') ?? undefined} />; }
   else if (d0 === 'raspored') ekran = <RasporedCasova key={ruta.upit.get('odjeljenje') ?? ''} odjeljenje={ruta.upit.get('odjeljenje') ?? undefined} />;
   else if (d0 === 'popravka') ekran = <Popravka />;
+  else if (d0 === 'sedmica') ekran = <Sedmica />;
   else if (d0 === 'teskoce') ekran = <Teskoce urediSifru={ruta.upit.get('sifra') ?? undefined} />;
   else if (d0 === 'kalendar') ekran = <Kalendar od={ruta.upit.get('od') ?? undefined} do={ruta.upit.get('do') ?? undefined} />;
   else if (d0 === 'pretraga') ekran = <Pretraga pocetno={ruta.upit.get('q') ?? ''} />;

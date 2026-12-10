@@ -17,6 +17,7 @@ import { obradiBiljesku, obradiSveNeobradjene, razvrstajSve } from '../lib/autoO
 import { imaKljuc } from '../lib/ai';
 import { idi } from '../lib/router';
 import { napraviRazrjesavac, type Razrjesenje } from '../lib/veze';
+import { cekaPotvrdu, moguciZaBiljesku } from '../lib/sedmica';
 import { punoIme, type BrzaBiljeska, type Ucenik } from '../types';
 
 import { KATEGORIJE_BILJESKI } from '../lib/unosIzTeksta';
@@ -30,7 +31,7 @@ const vrijeme = (iso: string) => {
 
 type Period = 'sve' | 'sedmica' | 'mjesec' | 'godina';
 
-export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string; pocetnaSifra?: string }) {
+export function BrzeBiljeske({ pocetniTab, pocetnaSifra, pocetniFilter }: { pocetniTab?: string; pocetnaSifra?: string; pocetniFilter?: string }) {
   const toast = useToast();
   const { ucenici, poSifri, razrednik, razredi } = useImenik();
   const [tab, setTab] = useState<'biljeske' | 'analize'>(pocetniTab === 'analize' ? 'analize' : 'biljeske');
@@ -42,7 +43,9 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
   const [filterKat, setFilterKat] = useState('');
   const [filterRaz, setFilterRaz] = useState('');
   const [period, setPeriod] = useState<Period>('sve');
-  const [samoNeobradjene, setSamoNeobradjene] = useState(false);
+  const [samoNeobradjene, setSamoNeobradjene] = useState(pocetniFilter === 'neobradjene');
+  /** posebni pregledi iz „Zatvori sedmicu“: veze za potvrdu ili bilješke bez učenika s mogućim učenicima */
+  const [posebno, setPosebno] = useState<'' | 'potvrda' | 'bez'>(pocetniFilter === 'potvrda' || pocetniFilter === 'bez' ? pocetniFilter : '');
   const [analiza, setAnaliza] = useState(false);
   const [obrada, setObrada] = useState<string>('');
   const biljeske = useLiveQuery(() => db.brzeBiljeske.orderBy('createdAt').reverse().toArray(), []);
@@ -92,8 +95,11 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
   const danas = danasIso();
   const odDatuma = period === 'sedmica' ? pocetakSedmice(danas) : period === 'mjesec' ? `${danas.slice(0, 7)}-01` : period === 'godina' ? `${skolskaGodinaZaDatum(new Date())}-09-01` : '';
   const q = trazi.trim().toLocaleLowerCase('bs');
+  const zaPotvrdu = (biljeske ?? []).filter(cekaPotvrdu).length;
   const prikazane = (biljeske ?? []).filter((b) => {
     if (samoNeobradjene && b.obradjena) return false;
+    if (posebno === 'potvrda' && !cekaPotvrdu(b)) return false;
+    if (posebno === 'bez' && (b.sifra || b.sifraRucno || !moguciZaBiljesku(b.tekst, rjesavac).length)) return false;
     if (filterKat && b.kategorija !== filterKat) return false;
     if (filterRaz && (b.razred || poSifri.get(b.sifra)?.razred) !== filterRaz) return false;
     if (odDatuma && b.datum < odDatuma) return false;
@@ -169,6 +175,8 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
                   {razredi.map((r) => <option key={r.razred} value={r.razred}>{r.razred}</option>)}
                 </select>
                 <button type="button" className="chip mali" aria-pressed={samoNeobradjene} onClick={() => setSamoNeobradjene(!samoNeobradjene)}>Neobrađene</button>
+                {(zaPotvrdu > 0 || posebno === 'potvrda') && <button type="button" className="chip mali" aria-pressed={posebno === 'potvrda'} onClick={() => setPosebno(posebno === 'potvrda' ? '' : 'potvrda')}>🔗 Za potvrdu ({zaPotvrdu})</button>}
+                <button type="button" className="chip mali" aria-pressed={posebno === 'bez'} onClick={() => setPosebno(posebno === 'bez' ? '' : 'bez')}>🔎 Možda o učeniku</button>
               </div>
             </div>
 
@@ -295,11 +303,9 @@ function KarticaBiljeske({ b, ime, razred, rjesavac, poSifri }: { b: BrzaBiljesk
   const toast = useToast();
   // bez učenika: ponudi moguće učenike po tragovima iz teksta
   const moguci = useMemo(() => {
-    if (b.sifra) return [];
-    const rz = rjesavac(b.tekst);
-    const s = rz.direktno.length ? rz.direktno : rz.kandidati.map((k) => k.sifra);
-    return s.length <= 6 ? s : [];
-  }, [b.sifra, b.tekst, rjesavac]);
+    if (b.sifra || b.sifraRucno) return []; // psiholog odlučio: nije o jednom učeniku
+    return moguciZaBiljesku(b.tekst, rjesavac);
+  }, [b.sifra, b.sifraRucno, b.tekst, rjesavac]);
   const poveziSa = async (s: string) => {
     await db.brzeBiljeske.update(b.id, { sifra: s, sifraRucno: true, sifraZakljucena: false, razred: b.razred || poSifri.get(s)?.razred || '', updatedAt: new Date().toISOString() });
     toast(`Povezano: ${punoIme(poSifri.get(s)) || s} ✓`);

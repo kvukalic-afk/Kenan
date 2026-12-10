@@ -1,11 +1,11 @@
-import { IzborSifre } from '../components/IzborSifre';
-import { dodajSifru } from '../lib/izborUcenika';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { osigurajUcenika, uuid, sacuvajAktivnost, sacuvajRadionicu, sacuvajRazgovor, sacuvajSaradnju } from '../db/repo';
 import { Ikona } from '../components/Ikona';
 import { AutoTextarea, Modal, Polje, TekstPolje } from '../components/Polja';
+import { IzborSifre } from '../components/IzborSifre';
+import { dodajSifru } from '../lib/izborUcenika';
 import { AIGreskaBlok, AIRazmislja, RucniAI, useAIPoziv } from '../components/AIRad';
 import { anonimizujSve, nazivAI } from '../lib/ai';
 import { kontekstVeza } from '../lib/vezeAI';

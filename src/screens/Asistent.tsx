@@ -1,11 +1,8 @@
-import { pripremiPriloge } from '../lib/aiPrilozi';
-import { preuzmi } from '../lib/preuzimanje';
-import { IzborSifre } from '../components/IzborSifre';
-import { dodajSifru } from '../lib/izborUcenika';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { Ikona } from '../components/Ikona';
+import { IzborSifre } from '../components/IzborSifre';
 import { Modal, TekstPolje } from '../components/Polja';
 import { Zaglavlje } from '../components/Okvir';
 import { useToast } from '../components/Toast';
@@ -15,6 +12,9 @@ import { OBRASCI } from '../lib/obrasci';
 import { prikaz } from '../lib/datum';
 import { useKontrola } from '../lib/useKontrola';
 import { kontekstVeza } from '../lib/vezeAI';
+import { pripremiPriloge } from '../lib/aiPrilozi';
+import { preuzmi } from '../lib/preuzimanje';
+import { dodajSifru } from '../lib/izborUcenika';
 
 const KLJUC = 'asistent-poruke';
 const ucitaj = (): AIPoruka[] => { try { return JSON.parse(localStorage.getItem(KLJUC) ?? '[]') as AIPoruka[]; } catch { return []; } };
@@ -55,7 +55,11 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
   const [greska, setGreska] = useState('');
   const [izabrani, setIzabrani] = useState<string[]>([]);
   const [otvoriPriloge, setOtvoriPriloge] = useState(false);
-  const [izvoz, setIzvoz] = useState<string | null>(null);
+  /** Tekst za ručni prenos u drugi AI (pregled prije izvoza) i pitanje na koje se odnosi. */
+  const [izvoz, setIzvoz] = useState<{ tekst: string; pitanje: string } | null>(null);
+  const [zalijepljeno, setZalijepljeno] = useState('');
+  /** Pitanje poslano AI-ju – prikazuje se odmah, a u polju ostaje dok ne stigne odgovor (ako ne uspije, ne gubi se). */
+  const [naCekanju, setNaCekanju] = useState<string | null>(null);
   const salje = useRef(false);
   const zatvoriIzvoz = useCallback(() => setIzvoz(null), []);
   const zatvoriPriloge = useCallback(() => setOtvoriPriloge(false), []);
@@ -91,12 +95,15 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
     const t = tekst.trim();
     if (!t || salje.current) return;
     salje.current = true;
+    const uChatu = radnja !== 'izvoz' && imaKljuc();
     setRadi(true);
     setGreska('');
+    if (uChatu) setNaCekanju(t);
     try {
       const pitanje = await pripremiPitanje(t);
-      if (radnja === 'izvoz' || !imaKljuc()) {
-        setIzvoz(`${ASISTENT_SISTEM}\n\n${pitanje}`);
+      if (!uChatu) {
+        setZalijepljeno('');
+        setIzvoz({ tekst: `${ASISTENT_SISTEM}\n\n${pitanje}`, pitanje: t });
         return;
       }
       const nove = [...poruke, { uloga: 'user' as const, tekst: t }];
@@ -107,13 +114,30 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
       const odgovor = await generisi({ sistem: ASISTENT_SISTEM, poruke: anonimne, dokumenti: docs, napor: 'medium', maxTokens: 6000 });
       const sa = [...nove, { uloga: 'assistant' as const, tekst: odgovor }];
       setPoruke(sa); sacuvaj(sa);
-      if (radnja === 'pitanje') { setUnos(''); setIzabrani([]); }
+      // polje se prazni samo ako u međuvremenu nije počelo novo pitanje
+      if (radnja === 'pitanje') { setUnos((u) => (u.trim() === t ? '' : u)); setIzabrani([]); }
     } catch (e) {
       setGreska(e instanceof Error ? e.message : String(e));
     } finally {
       salje.current = false;
+      setNaCekanju(null);
       setRadi(false);
     }
+  };
+
+  /** Odgovor zalijepljen iz ChatGPT-a (rad bez ključa) ide u razgovor kao da je stigao ovdje. */
+  const dodajZalijepljeno = () => {
+    if (!izvoz || !zalijepljeno.trim()) return;
+    const sa = [...poruke, { uloga: 'user' as const, tekst: izvoz.pitanje }, { uloga: 'assistant' as const, tekst: zalijepljeno.trim() }];
+    setPoruke(sa); sacuvaj(sa);
+    setUnos((u) => (u.trim() === izvoz.pitanje ? '' : u));
+    setIzvoz(null); setZalijepljeno('');
+  };
+
+  const kopirajIzvoz = async (otvori: boolean) => {
+    if (!izvoz) return;
+    try { await navigator.clipboard.writeText(izvoz.tekst); toast('Tekst kopiran ✓'); } catch { toast('Kopiranje nije dostupno. Preuzmi TXT.', 'greska'); }
+    if (otvori) window.open('https://chatgpt.com/', '_blank', 'noopener');
   };
 
   useEffect(() => {
@@ -153,6 +177,7 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
               )}
             </div>
           ))}
+          {naCekanju && <div className="poruka ja ulaz"><p>{naCekanju}</p></div>}
           {radi && <div className="poruka ai"><div className="ai-tacke"><span /><span /><span /></div></div>}
           {greska && <p style={{ color: 'var(--crvena)', fontWeight: 600 }}>{greska}</p>}
           <div ref={kraj} />
@@ -172,7 +197,7 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
           </fieldset>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }} className="bez-margine">
-              <TekstPolje labela="Pitanje" kratko vrijednost={unos} onChange={(t) => { if (!salje.current) setUnos(t); }} placeholder="Pitaj nešto ili izdiktiraj…" />
+              <TekstPolje labela="Pitanje" kratko vrijednost={unos} onChange={setUnos} spominjanje="gore" placeholder="Pitaj nešto ili izdiktiraj… (@ime ubacuje učenika)" />
             </div>
             <button type="button" className="dugme primarno" style={{ minHeight: 50 }} disabled={!unos.trim() || radi} onClick={() => void posalji(unos)} aria-label="Pošalji">
               <Ikona ime="posalji" />
@@ -188,13 +213,19 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
         </label>)}
         <button type="button" className="dugme" onClick={() => setOtvoriPriloge(false)}>Gotovo</button>
       </Modal>}
-      {izvoz !== null && <Modal naslov="Pregled teksta za AI" onZatvori={zatvoriIzvoz}>
+      {izvoz && <Modal naslov="Pregled teksta za AI" onZatvori={zatvoriIzvoz}>
+        {!imaKljuc() && <p className="info-traka">Nemaš podešen AI ključ: kopiraj tekst, zalijepi ga u ChatGPT, a odgovor zalijepi ispod – ostaje u ovom razgovoru. Ključ se upisuje u Postavkama.</p>}
         <p>Pregledaj pitanje i odabrani kontekst. Ukloni detalje po kojima bi neko mogao prepoznati dijete. TXT sadrži samo tekst prikazan ispod.</p>
-        <label className="polje">Tekst za izvoz<textarea rows={8} value={izvoz} onChange={(e) => setIzvoz(e.target.value)} /></label>
+        <label className="polje">Tekst za izvoz<textarea rows={8} value={izvoz.tekst} onChange={(e) => setIzvoz({ ...izvoz, tekst: e.target.value })} /></label>
         <div className="red-dugmadi">
-          <button type="button" className="dugme primarno" disabled={!izvoz.trim()} onClick={() => preuzmi(izvoz, 'prilog-za-ai.txt', 'text/plain;charset=utf-8')}>Preuzmi TXT</button>
-          <button type="button" className="dugme" disabled={!izvoz.trim()} onClick={async () => { try { await navigator.clipboard.writeText(izvoz); toast('Tekst kopiran'); } catch { toast('Kopiranje nije dostupno. Preuzmi TXT.', 'greska'); } }}>Kopiraj</button>
-          <button type="button" className="dugme" onClick={() => setIzvoz(null)}>Zatvori</button>
+          <button type="button" className="dugme primarno" disabled={!izvoz.tekst.trim()} onClick={() => void kopirajIzvoz(true)}>Kopiraj i otvori ChatGPT</button>
+          <button type="button" className="dugme" disabled={!izvoz.tekst.trim()} onClick={() => void kopirajIzvoz(false)}>Kopiraj</button>
+          <button type="button" className="dugme" disabled={!izvoz.tekst.trim()} onClick={() => preuzmi(izvoz.tekst, 'prilog-za-ai.txt', 'text/plain;charset=utf-8')}>Preuzmi TXT</button>
+        </div>
+        <label className="polje" style={{ marginTop: 12 }}>Odgovor (zalijepi ovdje)<textarea rows={4} value={zalijepljeno} onChange={(e) => setZalijepljeno(e.target.value)} placeholder="Zalijepi odgovor iz ChatGPT-a…" /></label>
+        <div className="red-dugmadi">
+          <button type="button" className="dugme" onClick={zatvoriIzvoz}>Zatvori</button>
+          <button type="button" className="dugme primarno" disabled={!zalijepljeno.trim()} onClick={dodajZalijepljeno}>Dodaj u razgovor</button>
         </div>
       </Modal>}
     </>

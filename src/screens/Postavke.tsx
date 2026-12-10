@@ -14,6 +14,7 @@ import { snimakBaze, usePostavke, useSifrarnik } from '../lib/podaci';
 import { aiPostavke, CHATGPT_MODELI, sacuvajAIPostavke, sroci, type AIPostavke } from '../lib/ai';
 import { napraviExcel, nazivExcelFajla } from '../lib/excel';
 import { preuzmi } from '../lib/preuzimanje';
+import { ocistiFraze, ZADANE_FRAZE, type Fraza } from '../lib/fraze';
 import type { Kategorija } from '../types';
 
 export function Postavke({ otvoriKopiju }: { otvoriKopiju?: boolean }) {
@@ -25,6 +26,7 @@ export function Postavke({ otvoriKopiju }: { otvoriKopiju?: boolean }) {
   const [kopija, setKopija] = useState(!!otvoriKopiju);
   const [uvoz, setUvoz] = useState(false);
   const [brisanje, setBrisanje] = useState(false);
+  const [fraze, setFraze] = useState(false);
 
   useEffect(() => { setSkola(postavke.nazivSkole); setIme(postavke.imePsihologa); }, [postavke.nazivSkole, postavke.imePsihologa]);
 
@@ -61,6 +63,15 @@ export function Postavke({ otvoriKopiju }: { otvoriKopiju?: boolean }) {
           <Prekidac labela="Imena učenika u dokumentima za print i u Excelu" vrijednost={postavke.imenaUDokumentima !== false}
             onChange={(v) => sacuvajOsnovno({ imenaUDokumentima: v })} />
           <p className="malo blijedo">U appu se imena uvijek vide. Isključi ovo ako dokument ili Excel daješ nekome kome ime učenika ne treba – tada stoji samo šifra.</p>
+        </section>
+
+        <section className="kartica">
+          <h2>⚡ Brze fraze i @učenici</h2>
+          <p className="malo blijedo">
+            U svakom dužem polju za tekst: kucaj <strong>@</strong> i početak imena – izaberi učenika i ubaci se njegova šifra (veza je sigurna, AI ne vidi ime).
+            Kucaj <strong>/</strong> i početak naziva fraze (npr. <code>/povj</code>, <code>/za7</code>) – ubaci se gotov tekst ili datum.
+          </p>
+          <button type="button" className="dugme" onClick={() => setFraze(true)}><Ikona ime="uredi" /> Uredi brze fraze ({(postavke.fraze ?? ZADANE_FRAZE).length})</button>
         </section>
 
         <AIPostavke />
@@ -131,7 +142,43 @@ export function Postavke({ otvoriKopiju }: { otvoriKopiju?: boolean }) {
       {kopija && <IzvozKopije onZatvori={() => setKopija(false)} />}
       {uvoz && <UvozKopije onZatvori={() => setUvoz(false)} />}
       {brisanje && <BrisanjeSvega onZatvori={() => setBrisanje(false)} />}
+      {fraze && <UrediFraze pocetne={postavke.fraze ?? ZADANE_FRAZE} onZatvori={() => setFraze(false)} />}
     </>
+  );
+}
+
+function UrediFraze({ pocetne, onZatvori }: { pocetne: Fraza[]; onZatvori: () => void }) {
+  const toast = useToast();
+  const [lista, setLista] = useState<Fraza[]>(pocetne.map((f) => ({ ...f })));
+  const izmijeni = (i: number, izmjena: Partial<Fraza>) => setLista(lista.map((f, j) => (j === i ? { ...f, ...izmjena } : f)));
+  const sacuvaj = async () => {
+    const ciste = ocistiFraze(lista);
+    await sacuvajPostavke({ fraze: ciste });
+    toast(`Sačuvano ✓ (${ciste.length} fraza)`);
+    onZatvori();
+  };
+  return (
+    <Modal naslov="⚡ Brze fraze" onZatvori={onZatvori}>
+      <p className="malo blijedo">Naziv se kuca iza „/“ (bez razmaka). Uvijek postoje i datumi: /danas, /sad, /sutra, /za7, /za14.</p>
+      {lista.map((f, i) => (
+        <div key={i} className="fraza-red">
+          <div className="fraza-glava">
+            <span aria-hidden>/</span>
+            <input type="text" aria-label="Naziv fraze" value={f.kljuc} maxLength={30} onChange={(e) => izmijeni(i, { kljuc: e.target.value })} />
+            <button type="button" className="ikona-dugme" aria-label={`Obriši frazu ${f.kljuc}`} onClick={() => setLista(lista.filter((_, j) => j !== i))}><Ikona ime="obrisi" /></button>
+          </div>
+          <textarea rows={2} aria-label={`Tekst fraze ${f.kljuc}`} value={f.tekst} onChange={(e) => izmijeni(i, { tekst: e.target.value })} />
+        </div>
+      ))}
+      <div className="red-dugmadi" style={{ justifyContent: 'flex-start' }}>
+        <button type="button" className="dugme malo" onClick={() => setLista([...lista, { kljuc: '', tekst: '' }])}><Ikona ime="plus" /> Nova fraza</button>
+        <button type="button" className="dugme malo tiho" onClick={() => setLista(ZADANE_FRAZE.map((f) => ({ ...f })))}>Vrati zadane</button>
+      </div>
+      <div className="red-dugmadi">
+        <button type="button" className="dugme" onClick={onZatvori}>Odustani</button>
+        <button type="button" className="dugme primarno" onClick={() => void sacuvaj()}>Sačuvaj</button>
+      </div>
+    </Modal>
   );
 }
 
