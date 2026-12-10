@@ -166,7 +166,7 @@ export interface AIDokument {
 export interface ZahtjevAI {
   sistem: string;
   poruke: AIPoruka[]; // tekst mora biti VEĆ anonimizovan
-  dokumenti?: AIDokument[]; // prilažu se uz prvu poruku korisnika
+  dokumenti?: AIDokument[]; // prilažu se uz zadnju poruku korisnika
   napor?: 'low' | 'medium' | 'high';
   maxTokens?: number;
 }
@@ -186,9 +186,9 @@ export async function generisi(z: ZahtjevAI): Promise<string> {
 async function generisiClaude(z: ZahtjevAI, kljuc: string): Promise<string> {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic({ apiKey: kljuc, dangerouslyAllowBrowser: true, maxRetries: 1 });
-  const prvaKorisnicka = z.poruke.findIndex((m) => m.uloga === 'user');
+  const zadnjaKorisnicka = z.poruke.map((m) => m.uloga).lastIndexOf('user');
   const poruke = z.poruke.map((m, i) => {
-    if (i === prvaKorisnicka && z.dokumenti?.length) {
+    if (i === zadnjaKorisnicka && z.dokumenti?.length) {
       return {
         role: m.uloga,
         content: [

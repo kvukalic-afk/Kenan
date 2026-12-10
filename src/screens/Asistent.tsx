@@ -1,13 +1,15 @@
+import { pripremiPriloge } from '../lib/aiPrilozi';
+import { preuzmi } from '../lib/preuzimanje';
 import { IzborSifre } from '../components/IzborSifre';
 import { dodajSifru } from '../lib/izborUcenika';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { Ikona } from '../components/Ikona';
-import { TekstPolje } from '../components/Polja';
+import { Modal, TekstPolje } from '../components/Polja';
 import { Zaglavlje } from '../components/Okvir';
 import { useToast } from '../components/Toast';
-import { AIGreska, anonimizujSve, generisi, imaKljuc, nazivAI, type AIDokument, type AIPoruka } from '../lib/ai';
+import { anonimizujSve, generisi, imaKljuc, nazivAI, type AIPoruka } from '../lib/ai';
 import { KONTROLNA_LISTA, PROPIS_TEKST, sazetakStanjaZaAI, sljedeceObaveze, spremnost } from '../lib/dokumentacija';
 import { OBRASCI } from '../lib/obrasci';
 import { prikaz } from '../lib/datum';
@@ -51,7 +53,12 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
   const [unos, setUnos] = useState('');
   const [radi, setRadi] = useState(false);
   const [greska, setGreska] = useState('');
-  const [saDokumentima, setSaDokumentima] = useState(true);
+  const [izabrani, setIzabrani] = useState<string[]>([]);
+  const [otvoriPriloge, setOtvoriPriloge] = useState(false);
+  const [izvoz, setIzvoz] = useState<string | null>(null);
+  const salje = useRef(false);
+  const zatvoriIzvoz = useCallback(() => setIzvoz(null), []);
+  const zatvoriPriloge = useCallback(() => setOtvoriPriloge(false), []);
   const dokumenti = useLiveQuery(() => db.dokumenti.toArray(), []) ?? [];
   const zaAI = dokumenti.filter((d) => d.zaAI && (d.tip === 'application/pdf' || d.tip.startsWith('text/')));
   const brojke = useLiveQuery(async () => {
@@ -74,45 +81,37 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
     return sazetakStanjaZaAI(kon.k, kon.stanje, dodatno);
   };
 
-  const posalji = async (tekst: string) => {
+  const pripremiPitanje = async (tekst: string) => {
+    const veze = await kontekstVeza(tekst, { poRecenicama: true, maxUcenika: 15 });
+    const blok = veze.blok && (veze.rz.direktno.length || veze.rz.kandidati.length) ? `\n\nPODACI IZ APLIKACIJE:\n${veze.blok}` : '';
+    return anonimizujSve(`TRENUTNO STANJE:\n${kontekstTekst()}${blok}\n\nPITANJE: ${tekst}`);
+  };
+
+  const posalji = async (tekst: string, radnja: 'pitanje' | 'brzo' | 'izvoz' = 'pitanje') => {
     const t = tekst.trim();
-    if (!t || radi) return;
-    setGreska('');
-    const nove = [...poruke, { uloga: 'user' as const, tekst: t }];
-    setPoruke(nove);
-    sacuvaj(nove);
-    setUnos('');
-    // podaci iz aplikacije o učenicima iz pitanja (spomenuti i mogući – „učenica kojoj je Ermina razrednica“)
-    const veze = await kontekstVeza(t, { poRecenicama: true, maxUcenika: 15 }).catch(() => null);
-    const podaciApp = veze?.blok && (veze.rz.direktno.length || veze.rz.kandidati.length) ? `\n\nPODACI IZ APLIKACIJE:\n${await anonimizujSve(veze.blok)}` : '';
-    if (!imaKljuc()) {
-      const pun = `${ASISTENT_SISTEM}\n\nTRENUTNO STANJE:\n${kontekstTekst()}${podaciApp}\n\nPitanje: ${await anonimizujSve(t)}`;
-      try { await navigator.clipboard.writeText(pun); toast('Kopirano – zalijepi u ChatGPT'); } catch { /* */ }
-      const odg = [...nove, { uloga: 'assistant' as const, tekst: 'Nemaš podešen AI ključ, pa sam pitanje (sa svim potrebnim kontekstom) kopirao. Zalijepi ga u ChatGPT. Za odgovore direktno ovdje upiši Claude ili ChatGPT ključ u Postavkama.' }];
-      setPoruke(odg); sacuvaj(odg);
-      return;
-    }
+    if (!t || salje.current) return;
+    salje.current = true;
     setRadi(true);
+    setGreska('');
     try {
-      const anonimne = await Promise.all(nove.slice(-12).map(async (p) => ({ uloga: p.uloga, tekst: p.uloga === 'user' ? await anonimizujSve(p.tekst) : p.tekst })));
-      // kontekst se dodaje uz zadnje pitanje (uvijek svjež)
-      anonimne[anonimne.length - 1] = { uloga: 'user', tekst: `TRENUTNO STANJE:\n${kontekstTekst()}${podaciApp}\n\nPITANJE: ${anonimne[anonimne.length - 1].tekst}` };
-      let docs: AIDokument[] | undefined;
-      if (saDokumentima && zaAI.length) {
-        docs = [];
-        let ukupno = 0;
-        for (const d of zaAI) {
-          if (ukupno + d.velicina > 20 * 1024 * 1024) break;
-          ukupno += d.velicina;
-          docs.push({ naziv: d.naziv, tip: d.tip === 'application/pdf' ? 'application/pdf' : 'text/plain', base64: await blobB64(d.podaci) });
-        }
+      const pitanje = await pripremiPitanje(t);
+      if (radnja === 'izvoz' || !imaKljuc()) {
+        setIzvoz(`${ASISTENT_SISTEM}\n\n${pitanje}`);
+        return;
       }
+      const nove = [...poruke, { uloga: 'user' as const, tekst: t }];
+      const anonimne = await Promise.all(nove.slice(-12, -1).map(async (p) =>
+        ({ uloga: p.uloga, tekst: await anonimizujSve(p.tekst) })));
+      anonimne.push({ uloga: 'user', tekst: pitanje });
+      const docs = radnja === 'pitanje' ? await pripremiPriloge(zaAI.filter((d) => izabrani.includes(d.id)), anonimizujSve) : [];
       const odgovor = await generisi({ sistem: ASISTENT_SISTEM, poruke: anonimne, dokumenti: docs, napor: 'medium', maxTokens: 6000 });
       const sa = [...nove, { uloga: 'assistant' as const, tekst: odgovor }];
       setPoruke(sa); sacuvaj(sa);
+      if (radnja === 'pitanje') { setUnos(''); setIzabrani([]); }
     } catch (e) {
-      setGreska(e instanceof AIGreska ? e.message : String(e));
+      setGreska(e instanceof Error ? e.message : String(e));
     } finally {
+      salje.current = false;
       setRadi(false);
     }
   };
@@ -121,7 +120,7 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
     if (pokrenuto.current || !kon || !pocetnoPitanje) return;
     pokrenuto.current = true;
     const p = BRZA_PITANJA.find((x) => x.kratko.toLowerCase().includes(pocetnoPitanje.toLowerCase()))?.pitanje ?? BRZA_PITANJA[0].pitanje;
-    void posalji(p);
+    void posalji(p, 'brzo');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kon, pocetnoPitanje]);
 
@@ -130,7 +129,7 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
   return (
     <>
       <Zaglavlje naslov="AI asistent" nazadNa="/" desno={poruke.length ? (
-        <button type="button" className="ikona-dugme" aria-label="Novi razgovor" title="Novi razgovor" onClick={() => { setPoruke([]); sacuvaj([]); }}><Ikona ime="plus" /></button>
+        <button type="button" className="ikona-dugme" disabled={radi} aria-label="Novi razgovor" title="Novi razgovor" onClick={() => { setPoruke([]); sacuvaj([]); }}><Ikona ime="plus" /></button>
       ) : undefined} />
       <main className="sadrzaj forma-sadrzaj">
         <div className="chat">
@@ -160,21 +159,20 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
         </div>
         {poruke.length === 0 && (
           <div className="chipovi" style={{ marginTop: 8 }}>
-            {BRZA_PITANJA.map((b) => <button key={b.kratko} type="button" className="chip mali" onClick={() => void posalji(b.pitanje)}>{b.kratko}</button>)}
+            {BRZA_PITANJA.map((b) => <button key={b.kratko} type="button" className="chip mali" onClick={() => void posalji(b.pitanje, 'brzo')}>{b.kratko}</button>)}
           </div>
         )}
       </main>
       <div className="sticky-dno chat-unos">
         <div className="unutra" style={{ flexDirection: 'column', gap: 6 }}>
-          <IzborSifre onIzaberi={(s) => setUnos((t) => dodajSifru(t, s))} />
-          {zaAI.length > 0 && (
-            <label className="malo blijedo" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input type="checkbox" checked={saDokumentima} onChange={(e) => setSaDokumentima(e.target.checked)} /> Uključi moje dokumente ({zaAI.length})
-            </label>
-          )}
+          <fieldset className="chat-alati" disabled={radi}>
+            <IzborSifre onIzaberi={(s) => setUnos((t) => dodajSifru(t, s))} />
+            {imaKljuc() && <button type="button" className="dugme malo" onClick={() => setOtvoriPriloge(true)}>Prilozi ({zaAI.filter((d) => izabrani.includes(d.id)).length})</button>}
+            <button type="button" className="dugme malo" disabled={!unos.trim()} onClick={() => void posalji(unos, 'izvoz')}>Izvezi za AI</button>
+          </fieldset>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }} className="bez-margine">
-              <TekstPolje labela="Pitanje" kratko vrijednost={unos} onChange={setUnos} placeholder="Pitaj nešto ili izdiktiraj…" />
+              <TekstPolje labela="Pitanje" kratko vrijednost={unos} onChange={(t) => { if (!salje.current) setUnos(t); }} placeholder="Pitaj nešto ili izdiktiraj…" />
             </div>
             <button type="button" className="dugme primarno" style={{ minHeight: 50 }} disabled={!unos.trim() || radi} onClick={() => void posalji(unos)} aria-label="Pošalji">
               <Ikona ime="posalji" />
@@ -182,13 +180,23 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
           </div>
         </div>
       </div>
+      {otvoriPriloge && <Modal naslov="Prilozi uz ovu poruku" onZatvori={zatvoriPriloge}>
+        <p>Označeni fajlovi šalju se servisu {nazivAI()} kada pošalješ pitanje. Za PDF izaberi samo javne materijale poput pravilnika. PDF se šalje u izvornom obliku.</p>
+        {!zaAI.length && <p>U Dokumentaciji otvori Moji dokumenti i označi materijal za AI.</p>}
+        {zaAI.map((d) => <label key={d.id} className="prilog-red">
+          <input type="checkbox" checked={izabrani.includes(d.id)} onChange={(e) => setIzabrani(e.target.checked ? [...izabrani, d.id] : izabrani.filter((id) => id !== d.id))} /> {d.naziv}
+        </label>)}
+        <button type="button" className="dugme" onClick={() => setOtvoriPriloge(false)}>Gotovo</button>
+      </Modal>}
+      {izvoz !== null && <Modal naslov="Pregled teksta za AI" onZatvori={zatvoriIzvoz}>
+        <p>Pregledaj pitanje i odabrani kontekst. Ukloni detalje po kojima bi neko mogao prepoznati dijete. TXT sadrži samo tekst prikazan ispod.</p>
+        <label className="polje">Tekst za izvoz<textarea rows={8} value={izvoz} onChange={(e) => setIzvoz(e.target.value)} /></label>
+        <div className="red-dugmadi">
+          <button type="button" className="dugme primarno" disabled={!izvoz.trim()} onClick={() => preuzmi(izvoz, 'prilog-za-ai.txt', 'text/plain;charset=utf-8')}>Preuzmi TXT</button>
+          <button type="button" className="dugme" disabled={!izvoz.trim()} onClick={async () => { try { await navigator.clipboard.writeText(izvoz); toast('Tekst kopiran'); } catch { toast('Kopiranje nije dostupno. Preuzmi TXT.', 'greska'); } }}>Kopiraj</button>
+          <button type="button" className="dugme" onClick={() => setIzvoz(null)}>Zatvori</button>
+        </div>
+      </Modal>}
     </>
   );
-}
-
-async function blobB64(b: Blob): Promise<string> {
-  const buf = new Uint8Array(await b.arrayBuffer());
-  let s = '';
-  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return btoa(s);
 }

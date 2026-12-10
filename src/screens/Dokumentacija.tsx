@@ -190,7 +190,7 @@ function MojiDokumenti() {
     for (const f of Array.from(fajlovi)) {
       if (f.size > 25 * 1024 * 1024) { toast(`${f.name} je veći od 25 MB`, 'greska'); continue; }
       const t = new Date().toISOString();
-      await db.dokumenti.add({ id: uuid(), naziv: f.name, kategorija, tip: f.type || 'application/octet-stream', velicina: f.size, podaci: f, zaAI: f.type === 'application/pdf' || f.type.startsWith('text/'), createdAt: t, updatedAt: t });
+      await db.dokumenti.add({ id: uuid(), naziv: f.name, kategorija, tip: f.type || 'application/octet-stream', velicina: f.size, podaci: f, zaAI: false, createdAt: t, updatedAt: t });
       n++;
     }
     if (n) toast(`Dodano ✓ (${n})`);
@@ -223,7 +223,7 @@ function MojiDokumenti() {
                       <span className="red2">{(d.velicina / 1024).toFixed(0)} KB · {prikaz(d.createdAt.slice(0, 10))}</span>
                     </span>
                   </button>
-                  <label className="chip mali" title="AI asistent smije čitati ovaj dokument" style={{ flex: 'none' }}>
+                  <label className="chip mali" title="Ponudi ovaj dokument za pojedinačni izbor u Asistentu" style={{ flex: 'none' }}>
                     <input type="checkbox" checked={d.zaAI} onChange={(e) => db.dokumenti.update(d.id, { zaAI: e.target.checked, updatedAt: new Date().toISOString() })} style={{ marginRight: 4 }} />
                     AI
                   </label>

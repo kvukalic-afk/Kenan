@@ -23,9 +23,9 @@ const nepostojeciModel = (e: unknown) =>
 
 export async function generisiOpenAI(z: ZahtjevAI, kljuc: string, model: string): Promise<string> {
   const c = klijent(kljuc);
-  const prvaKorisnicka = z.poruke.findIndex((m) => m.uloga === 'user');
+  const zadnjaKorisnicka = z.poruke.map((m) => m.uloga).lastIndexOf('user');
   const input = z.poruke.map((m, i) => {
-    if (m.uloga === 'user' && i === prvaKorisnicka && z.dokumenti?.length) {
+    if (m.uloga === 'user' && i === zadnjaKorisnicka && z.dokumenti?.length) {
       return {
         role: 'user' as const,
         content: [
