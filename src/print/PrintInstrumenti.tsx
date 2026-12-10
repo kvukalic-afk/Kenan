@@ -334,6 +334,8 @@ function RezultatInstrumenta({ t }: { t: Testiranje }) {
         </>
       )}
       {t.napomena && <div className="blok"><h2>Zapažanja tokom primjene</h2><div className="sadrzaj-bloka" style={{ minHeight: 0 }}>{t.napomena}</div></div>}
+      {t.izvjestaj ? <div className="blok"><h2>Psihološki nalaz i mišljenje</h2><div className="sadrzaj-bloka" style={{ minHeight: 0, whiteSpace: 'pre-wrap' }}>{t.izvjestaj}</div></div>
+        : t.misljenje ? <div className="blok"><h2>Mišljenje psihologa</h2><div className="sadrzaj-bloka" style={{ minHeight: 0, whiteSpace: 'pre-wrap' }}>{t.misljenje}</div></div> : null}
       <h2>Napomena o tumačenju</h2>
       <ul className="p-lista">
         {ins.tumacenje.map((x) => <li key={x}>{x}</li>)}

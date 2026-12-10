@@ -161,6 +161,9 @@ export interface Testiranje extends Zapis {
   rezultat: { id: string; naziv: string; vrijednost: number | null; nivo: string; opis: string }[];
   upozorenja: string[];
   napomena: string;
+  /** mišljenje psihologa i AI izvještaj (nalaz) */
+  misljenje?: string;
+  izvjestaj?: string;
   /** sociometrija */
   kriterij?: string;
   brojIzbora?: number;

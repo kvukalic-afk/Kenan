@@ -16,6 +16,7 @@ import {
   bodovanje, brojStavki, brziUnos, formatVrijednosti, instrument, INSTRUMENTI, KRITERIJI_SOCIOMETRIJE, NAZIV_INFORMANTA, NAZIV_NACINA, NAZIV_NIVOA,
   najvisiNivo, obradiSociometriju, OBLASTI, pragoviZa, type Informant, type Instrument, type Nivo, type Odgovori, type Rezultat,
 } from '../lib/instrumenti';
+import { IzvjestajTestiranja } from '../components/IzvjestajTestiranja';
 import { punoIme, type Testiranje, type Ucenik } from '../types';
 
 const VRSTA_TESTIRANJA = 'Psihološko testiranje / ispitivanje';
@@ -403,6 +404,10 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
         napomena: napomena.trim(),
         ...(aktivnostId ? { aktivnostId } : {}),
       };
+      // sačuvaj mišljenje i izvještaj koji su možda upisani u međuvremenu
+      const trenutni = stari ? await db.testiranja.get(stari.id) : undefined;
+      if (trenutni?.misljenje) zapis.misljenje = trenutni.misljenje;
+      if (trenutni?.izvjestaj) zapis.izvjestaj = trenutni.izvjestaj;
       await db.testiranja.put(zapis);
       toast(stari ? 'Izmjene sačuvane ✓' : 'Sačuvano u karton učenika ✓');
       if (!stari) idi(`/instrumenti/${ins.id}/primjena?id=${zapis.id}`, true);
@@ -509,6 +514,8 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
         {ins.profil && rez.odgovoreno === rez.ukupnoPitanja && (
           <section className="kartica"><h2>Profil za učenika</h2><ProfilPrikaz ins={ins} rez={rez} /></section>
         )}
+
+        {stari && stari.sifra && <IzvjestajTestiranja key={stari.id} t={stari} ins={ins} />}
 
         <section className="kartica">
           <Polje labela="Zapažanja tokom primjene" id="instr-nap">
