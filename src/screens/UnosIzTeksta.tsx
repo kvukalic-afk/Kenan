@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { osigurajUcenika, uuid, sacuvajAktivnost, sacuvajRadionicu, sacuvajRazgovor, sacuvajSaradnju } from '../db/repo';
@@ -6,6 +6,8 @@ import { Ikona } from '../components/Ikona';
 import { AutoTextarea, Modal, Polje, TekstPolje } from '../components/Polja';
 import { AIGreskaBlok, AIRazmislja, RucniAI, useAIPoziv } from '../components/AIRad';
 import { anonimizujSve, nazivAI } from '../lib/ai';
+import { kontekstVeza } from '../lib/vezeAI';
+import type { Razrjesenje } from '../lib/veze';
 import { DAN_DODATAK } from '../lib/aiAlati';
 import { NAZIV_VRSTE, Zaglavlje } from '../components/Okvir';
 import { useToast } from '../components/Toast';
@@ -57,6 +59,9 @@ export function UnosIzTeksta() {
     return { ucenici, sifrarnik };
   }, []);
   const poSifri = useMemo(() => new Map((podaci?.ucenici ?? []).map((u) => [u.sifra, u])), [podaci]);
+  // šta je poslano AI-ju (anonimizovano) i koje je učenike aplikacija prepoznala u opisu – za provjeru AI-jevih šifri
+  // (ref, ne state: pregled se poziva odmah nakon AI odgovora, u istom toku)
+  const izvorRef = useRef<{ anon: string; veze: Razrjesenje | null }>({ anon: '', veze: null });
 
   if (!podaci) return <Zaglavlje naslov="Unos iz teksta" nazadNa="/" />;
 
@@ -70,8 +75,12 @@ export function UnosIzTeksta() {
     }
   };
 
-  const [izvorAI, setIzvorAI] = useState('');
-  const porukaDana = async () => { const a = await anonimizujSve(dan); setIzvorAI(a.toUpperCase()); return `Moj opis (${prikaz(danasIso())}):\n${a}`; };
+  const porukaDana = async () => {
+    const a = await anonimizujSve(dan);
+    const { rz, blok } = await kontekstVeza(dan, { poRecenicama: true, maxUcenika: 30 });
+    izvorRef.current = { anon: a.toUpperCase(), veze: rz };
+    return `Moj opis (${prikaz(danasIso())}):\n${a}${blok ? `\n\nPODACI IZ APLIKACIJE (za povezivanje učenika koji su opisani posredno):\n${await anonimizujSve(blok)}` : ''}`;
+  };
   const sistem = () => sistemDana(podaci, prikaz(danasIso()));
   const uBlokove = (odgovor: string) => {
     setTekst(odgovor); pisi(odgovor);
@@ -86,14 +95,20 @@ export function UnosIzTeksta() {
   const pregledaj = (izvor = tekst) => {
     const r = parsirajTekst(izvor, { ...podaci, danas: danasIso() });
     // AI ne smije „pogoditi“ učenika: šifra mora biti spomenuta u mom opisu (imenom ili šifrom)
+    // ili biti među učenicima koje je aplikacija prepoznala po tragovima (samo ime, razrednik, razred…)
+    const { anon: izvorAI, veze: vezeDana } = izvorRef.current;
     if (izvorAI) for (const u of r) {
       const s = (u.podaci as { sifra?: string }).sifra;
-      if (s && !new RegExp(`\\b${s}\\b`).test(izvorAI)) {
-        (u.podaci as { sifra?: string }).sifra = '';
-        u.noviUcenici = u.noviUcenici.filter((n) => n.sifra !== s);
-        if (u.tip === 'razgovor') u.greske.push(`AI je naveo učenika ${s}, a on nije spomenut u tvom opisu – upiši šifru u bloku.`);
-        else u.upozorenja.push(`AI je naveo učenika ${s}, a nije spomenut u opisu – uklonjeno.`);
+      if (!s || new RegExp(`\\b${s}\\b`).test(izvorAI) || vezeDana?.direktno.includes(s)) continue;
+      const k = vezeDana?.kandidati.find((x) => x.sifra === s);
+      if (k) {
+        u.upozorenja.push(`🔗 Učenik ${s} nije napisan imenom – povezan po tragovima (${k.razlozi.join(', ') || vezeDana?.razlog}). Provjeri prije snimanja.`);
+        continue;
       }
+      (u.podaci as { sifra?: string }).sifra = '';
+      u.noviUcenici = u.noviUcenici.filter((n) => n.sifra !== s);
+      if (u.tip === 'razgovor') u.greske.push(`AI je naveo učenika ${s}, a on nije spomenut u tvom opisu – upiši šifru u bloku.`);
+      else u.upozorenja.push(`AI je naveo učenika ${s}, a nije spomenut u opisu – uklonjeno.`);
     }
     setPregled(r);
     setIzabrani(new Set(r.map((x, i) => (x.greske.length ? -1 : i)).filter((i) => i >= 0)));
@@ -173,7 +188,7 @@ export function UnosIzTeksta() {
             </section>
             <Polje labela="Zalijepi tekst" id="tekst-unos" pomoc={<button type="button" className="chip mali" onClick={() => { setTekst(PRIMJER); pisi(PRIMJER); }}>Ubaci primjer</button>}>
               <AutoTextarea id="tekst-unos" value={tekst} rows={10} placeholder={'### RAZGOVOR\nucenik: U056\nrazlog: …'} spellCheck={false}
-                onChange={(e) => { setTekst(e.target.value); pisi(e.target.value); setIzvorAI(''); }} style={{ fontFamily: 'ui-monospace, Consolas, monospace', fontSize: '0.9rem' }} />
+                onChange={(e) => { setTekst(e.target.value); pisi(e.target.value); izvorRef.current = { anon: "", veze: null }; }} style={{ fontFamily: 'ui-monospace, Consolas, monospace', fontSize: '0.9rem' }} />
             </Polje>
           </>
         ) : (

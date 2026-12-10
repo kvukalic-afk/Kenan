@@ -4,6 +4,7 @@
 import { jeSumnjivoIme, obrazacImena } from './periodIzvjestaj';
 import { spominjeUcenika } from './provjeraBiljeski';
 import { duplikatiUcenika } from './duplikati';
+import { napraviRazrjesavac, type RazredZaVeze } from './veze';
 import type { BrzaBiljeska, Razgovor, Saradnja, Testiranje, Ucenik } from '../types';
 
 type Osnova = Pick<Ucenik, 'sifra' | 'ime' | 'prezime'>;
@@ -56,7 +57,7 @@ export function praviUcenik(grupa: Ucenik[], zapisa: (s: string) => number): str
   return [...grupa].sort((a, b) => bod(b) - bod(a))[0].sifra;
 }
 
-export function analizirajPodatke(d: { ucenici: Ucenik[]; biljeske: BrzaBiljeska[]; razgovori: Razgovor[]; saradnja: Saradnja[]; testiranja: Testiranje[] }): PlanPopravke {
+export function analizirajPodatke(d: { ucenici: Ucenik[]; biljeske: BrzaBiljeska[]; razgovori: Razgovor[]; saradnja: Saradnja[]; testiranja: Testiranje[]; razredi?: RazredZaVeze[] }): PlanPopravke {
   const zapisaPo = new Map<string, number>();
   for (const r of [...d.razgovori, ...d.testiranja]) zapisaPo.set(r.sifra, (zapisaPo.get(r.sifra) ?? 0) + 1);
   const zapisa = (s: string) => zapisaPo.get(s) ?? 0;
@@ -74,6 +75,8 @@ export function analizirajPodatke(d: { ucenici: Ucenik[]; biljeske: BrzaBiljeska
   const postoji = new Set(pravi.map((u) => u.sifra));
   const prepoznaj = napraviPrepoznavac(pravi);
   const kome = (s: string) => alias.get(s) ?? s;
+  // povezivanje po tragovima (samo ime + razred, razrednik, „učenica“…)
+  const rjesavac = napraviRazrjesavac(pravi, d.razredi ?? []);
 
   const biljeskeSkini: PromjenaUcenika<BrzaBiljeska>[] = [];
   const biljeskeDodijeli: PromjenaUcenika<BrzaBiljeska>[] = [];
@@ -84,6 +87,8 @@ export function analizirajPodatke(d: { ucenici: Ucenik[]; biljeske: BrzaBiljeska
     if (b.sifra) {
       if (b.sifraRucno) { if (!b.razred) bezOdjeljenja++; continue; }
       const u = poSifri.get(b.sifra);
+      // povezan po tragovima koji i dalje vode do njega → nije greška (potvrđuje se na bilješci)
+      if (b.sifraZakljucena && u && rjesavac(b.tekst).kandidati.some((k) => k.sifra === kome(b.sifra))) { if (!b.razred) bezOdjeljenja++; continue; }
       const spomenut = !!u && !lazneSifre.has(u.sifra) && spominjeUcenika(tekst, u);
       if (!spomenut) {
         const na = spomenuti.length === 1 ? spomenuti[0] : '';
@@ -91,6 +96,9 @@ export function analizirajPodatke(d: { ucenici: Ucenik[]; biljeske: BrzaBiljeska
       } else if (!b.razred) bezOdjeljenja++;
     } else if (spomenuti.length === 1) {
       biljeskeDodijeli.push({ zapis: b, sa: '', na: spomenuti[0], razlog: 'u tekstu je spomenut punim imenom' });
+    } else if (!spomenuti.length) {
+      const rz = rjesavac(b.tekst);
+      if (rz.siguran) biljeskeDodijeli.push({ zapis: b, sa: '', na: kome(rz.jedini), razlog: `po tragovima: ${rz.razlog}` });
     }
   }
 

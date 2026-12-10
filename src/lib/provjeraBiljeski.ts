@@ -9,7 +9,8 @@ export function spominjeUcenika(tekst: string, u: Pick<Ucenik, 'sifra' | 'ime' |
   return a.includes(u.sifra) || a.includes('[učenik]');
 }
 
-/** Bilješke svrstane kod učenika u čijem tekstu taj učenik uopšte nije spomenut. */
+/** Bilješke svrstane kod učenika u čijem tekstu taj učenik uopšte nije spomenut
+ *  (osim ako ga je psiholog sam izabrao ili je povezan po tragovima – to se potvrđuje posebno). */
 export function sumnjiveBiljeske(biljeske: BrzaBiljeska[], u: Pick<Ucenik, 'sifra' | 'ime' | 'prezime'>): BrzaBiljeska[] {
-  return biljeske.filter((b) => b.sifra === u.sifra && !spominjeUcenika(`${b.tekst}\n${b.sroceno ?? ''}`, u));
+  return biljeske.filter((b) => b.sifra === u.sifra && !b.sifraRucno && !b.sifraZakljucena && !spominjeUcenika(`${b.tekst}\n${b.sroceno ?? ''}`, u));
 }

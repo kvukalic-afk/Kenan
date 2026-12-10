@@ -200,7 +200,9 @@ export const jeSumnjivoIme = (ime: string, prezime: string) => {
   return d.some((x) => !x || x.length < 2 || NISU_IMENA.has(x) || /\d/.test(x));
 };
 
-export function anonimizuj(tekst: string, ucenici: Pick<Ucenik, 'sifra' | 'ime' | 'prezime'>[]): string {
+/** Korak 1 anonimizacije: ime + prezime (bilo kojim redom, u padežima) → šifra učenika.
+ *  Isto puno ime kod više učenika → „[učenik – isto ime ima više učenika]“. */
+export function zamijeniPunaImena(tekst: string, ucenici: Pick<Ucenik, 'sifra' | 'ime' | 'prezime'>[]): string {
   let t = tekst;
   ucenici = ucenici.filter((x) => !jeSumnjivoIme(x.ime, x.prezime));
   const granica = (src: string) => `(?<!\\p{L})${src}(?!\\p{L})`;
@@ -219,7 +221,13 @@ export function anonimizuj(tekst: string, ucenici: Pick<Ucenik, 'sifra' | 'ime' 
   for (const pi of punaImena) if ((brojac.get(pi[0].toLowerCase())?.size ?? 0) > 1) pi[1] = '[učenik – isto ime ima više učenika]';
   punaImena.sort((a, b) => b[2] - a[2]);
   for (const [src, sifra, , z] of punaImena) t = t.replace(new RegExp(granica(src), z), sifra);
+  return t;
+}
 
+export function anonimizuj(tekst: string, ucenici: Pick<Ucenik, 'sifra' | 'ime' | 'prezime'>[]): string {
+  ucenici = ucenici.filter((x) => !jeSumnjivoIme(x.ime, x.prezime));
+  let t = zamijeniPunaImena(tekst, ucenici);
+  const granica = (src: string) => `(?<!\\p{L})${src}(?!\\p{L})`;
   const prezimena = new Set<string>(), imena = new Set<string>();
   for (const x of ucenici) {
     if ((x.prezime ?? '').trim().length > 2) prezimena.add(x.prezime.trim());

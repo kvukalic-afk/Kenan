@@ -6,7 +6,8 @@
 //   (anonimizujSve). Spisak se uvijek čita iz baze neposredno prije slanja.
 // - Bez ključa radi rezervni način: "kopiraj za AI" → zalijepi u ChatGPT/Claude → zalijepi odgovor.
 
-import { anonimizuj, obrazacImena } from './periodIzvjestaj';
+import { anonimizuj, zamijeniPunaImena } from './periodIzvjestaj';
+import { zamijeniRazrednike } from './veze';
 import { db } from '../db/db';
 
 // ---------- postavke ----------
@@ -96,17 +97,10 @@ export const diktiranjeChatGPT = () => {
 export async function anonimizujSve(tekst: string): Promise<string> {
   if (!tekst) return tekst;
   const [ucenici, razredi] = await Promise.all([db.ucenici.toArray(), db.razredi.toArray()]);
-  let t = tekst;
-  const granica = (src: string) => `(?<!\\p{L})${src}(?!\\p{L})`;
-  for (const r of [...razredi].sort((a, b) => b.razrednik.length - a.razrednik.length)) {
-    const dijelovi = (r.razrednik || '').trim().split(/\s+/).filter(Boolean);
-    if (dijelovi.length < 2) continue;
-    const ime = dijelovi[0], prezime = dijelovi.slice(1).join(' ');
-    const zamjena = `razrednik ${r.razred}`;
-    t = t.replace(new RegExp(granica(`${obrazacImena(ime)}\\s+${obrazacImena(prezime)}`), 'giu'), zamjena);
-    t = t.replace(new RegExp(granica(`${obrazacImena(prezime)}\\s+${obrazacImena(ime)}`), 'giu'), zamjena);
-    if (prezime.length > 2) t = t.replace(new RegExp(granica(obrazacImena(prezime)), 'giu'), zamjena);
-  }
+  // 1) puna imena učenika → šifre (prije razrednika: isto prezime učenika i razrednika je često)
+  // 2) razrednici (puno ime, prezime ili samo ime u kontekstu) → „razrednik 7-2“
+  // 3) preostala imena i prezimena učenika → [učenik]
+  const t = zamijeniRazrednike(zamijeniPunaImena(tekst, ucenici), razredi, ucenici);
   return anonimizuj(t, ucenici);
 }
 

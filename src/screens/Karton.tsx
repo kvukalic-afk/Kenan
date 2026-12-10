@@ -4,6 +4,7 @@ import { db } from '../db/db';
 import { obrisiUcenika, postaviUPracenju, sacuvajUcenika } from '../db/repo';
 import { Ikona } from '../components/Ikona';
 import { Avatar } from '../components/Avatar';
+import { spolIzImena } from '../lib/veze';
 import { Modal, Polje, Potvrda, Prazno, Prekidac, SifraPolje } from '../components/Polja';
 import { RedStavke, StatusOznaka, Zaglavlje, type StavkaVremena } from '../components/Okvir';
 import { useToast } from '../components/Toast';
@@ -229,6 +230,13 @@ function UrediUcenika({ ucenik, onZatvori }: { ucenik: Ucenik; onZatvori: () => 
         {p.sifra !== ucenik.sifra && <p className="malo blijedo">Promjena šifre se prenosi na sve razgovore, saradnju i radionice ovog učenika.</p>}
         <Polje labela="Razred" id="u-razred">
           <input id="u-razred" type="text" value={p.razred} onChange={(e) => setP({ ...p, razred: e.target.value })} />
+        </Polje>
+        <Polje labela="Spol" id="u-spol" pomoc="Pomaže da AI prepozna „učenicu kojoj je … razrednica“. Automatski se zaključuje iz imena.">
+          <select id="u-spol" value={p.spol ?? ''} onChange={(e) => setP({ ...p, spol: e.target.value as Ucenik['spol'] })}>
+            <option value="">Automatski ({spolIzImena(p.ime) === 'Ž' ? 'ženski' : spolIzImena(p.ime) === 'M' ? 'muški' : '?'})</option>
+            <option value="Ž">Ženski</option>
+            <option value="M">Muški</option>
+          </select>
         </Polje>
         <Polje labela="Status" id="u-status">
           <select id="u-status" value={p.status} onChange={(e) => setP({ ...p, status: e.target.value as StatusUcenika })}>

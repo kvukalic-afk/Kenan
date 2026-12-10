@@ -21,6 +21,8 @@ export interface Ucenik extends Zapis {
   teskoce?: string;
   /** otvoren zadatak (npr. ispuniti obrazac); prazno = nema */
   teskoceZadatak?: string;
+  /** spol; prazno = zaključi iz imena */
+  spol?: 'M' | 'Ž' | '';
 }
 
 /** Razred (odjeljenje) i njegov razrednik – razrednik se upisuje jednom po razredu. */
@@ -109,6 +111,8 @@ export interface BrzaBiljeska extends Zapis {
   osobe?: string[]; // o kome/sa kim: "razrednik 7-1", "nastavnik matematike", "majka"…
   razred?: string; // odjeljenje na koje se bilješka odnosi (npr. "6-3") – AI ili psiholog
   sifraRucno?: boolean; // učenika je izabrao psiholog (AI i popravka ga ne mijenjaju)
+  sifraZakljucena?: boolean; // učenik nije napisan imenom – povezan po tragovima (razrednik, razred, ime…); čeka potvrdu
+  sifraRazlog?: string; // zašto je povezan (za prikaz psihologu)
   aiVeza?: string; // AI: veza s ranijim zapisima
   aiPrijedlog?: string; // AI: prijedlog sljedećeg koraka
   aiObradjeno?: string; // kada je AI obradio (ISO)

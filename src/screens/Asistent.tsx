@@ -10,6 +10,7 @@ import { KONTROLNA_LISTA, PROPIS_TEKST, sazetakStanjaZaAI, sljedeceObaveze, spre
 import { OBRASCI } from '../lib/obrasci';
 import { prikaz } from '../lib/datum';
 import { useKontrola } from '../lib/useKontrola';
+import { kontekstVeza } from '../lib/vezeAI';
 
 const KLJUC = 'asistent-poruke';
 const ucitaj = (): AIPoruka[] => { try { return JSON.parse(localStorage.getItem(KLJUC) ?? '[]') as AIPoruka[]; } catch { return []; } };
@@ -33,6 +34,7 @@ Način rada:
 - Ne izmišljaj brojeve članova, datume ni nazive propisa.
 - U aplikaciji postoje: brze bilješke (s AI analizom), razgovori, radionice, saradnja, ostale aktivnosti (zamjene, ČOZ, usavršavanje), plan rada (godišnji/mjesečni), dnevnik rada, polugodišnji/godišnji izvještaj, karton učenika, kontrolna lista za inspekciju, obrasci za print (${OBRASCI.map((o) => o.naziv).join(', ')}) „Moji dokumenti“ i globalnu pretragu (ikona lupe), Dokumenti → Fascikla (sva obavezna dokumentacija i evidencije za print), Izvještaj o radu za bilo koji period (detaljni: šta, kako, korist, zapažanja, plan), karton učenika sa svim spominjanjima, Akademiju vještina (15 radionica) i psihološke instrumente (Instrumenti: PSC-17, SDQ, SCARED, GAD-7, RCADS, SMFQ, PHQ-A, CRIES-8, C-SSRS, SNAP-IV, Rosenberg, Skala nade, KIDSCREEN-10, sociometrija razreda, dnevnik praćenja – upitnici za print, bodovanje i spremanje u karton). Kad je korisno, uputi psihologa gdje u aplikaciji nešto uradi.
 - Učenici su u pitanjima navedeni šiframa (npr. U056), razrednici kao „razrednik 7-1“ – ne traži imena.
+- Kad uz pitanje dobiješ PODATKE IZ APLIKACIJE (spomenuti učenici, mogući učenici i njihovi raniji zapisi), koristi ih: odgovaraj na osnovu onoga što piše u evidenciji. Ako je učenik opisan posredno („učenica kojoj je razrednik 7-2 razrednica“), poveži ga s jednim od MOGUĆIH UČENIKA kad tragovi i zapisi jasno upućuju na njega i reci po čemu si ga prepoznao; ako ih odgovara više, kratko ih nabroj (šifra, razred, šta piše u zapisima) i pitaj na kojeg misli.
 
 IZVOD IZ PROPISA:
 ${PROPIS_TEKST}
@@ -78,8 +80,11 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
     setPoruke(nove);
     sacuvaj(nove);
     setUnos('');
+    // podaci iz aplikacije o učenicima iz pitanja (spomenuti i mogući – „učenica kojoj je Ermina razrednica“)
+    const veze = await kontekstVeza(t, { poRecenicama: true, maxUcenika: 15 }).catch(() => null);
+    const podaciApp = veze?.blok && (veze.rz.direktno.length || veze.rz.kandidati.length) ? `\n\nPODACI IZ APLIKACIJE:\n${await anonimizujSve(veze.blok)}` : '';
     if (!imaKljuc()) {
-      const pun = `${ASISTENT_SISTEM}\n\nTRENUTNO STANJE:\n${kontekstTekst()}\n\nPitanje: ${await anonimizujSve(t)}`;
+      const pun = `${ASISTENT_SISTEM}\n\nTRENUTNO STANJE:\n${kontekstTekst()}${podaciApp}\n\nPitanje: ${await anonimizujSve(t)}`;
       try { await navigator.clipboard.writeText(pun); toast('Kopirano – zalijepi u ChatGPT'); } catch { /* */ }
       const odg = [...nove, { uloga: 'assistant' as const, tekst: 'Nemaš podešen AI ključ, pa sam pitanje (sa svim potrebnim kontekstom) kopirao. Zalijepi ga u ChatGPT. Za odgovore direktno ovdje upiši Claude ili ChatGPT ključ u Postavkama.' }];
       setPoruke(odg); sacuvaj(odg);
@@ -89,7 +94,7 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
     try {
       const anonimne = await Promise.all(nove.slice(-12).map(async (p) => ({ uloga: p.uloga, tekst: p.uloga === 'user' ? await anonimizujSve(p.tekst) : p.tekst })));
       // kontekst se dodaje uz zadnje pitanje (uvijek svjež)
-      anonimne[anonimne.length - 1] = { uloga: 'user', tekst: `TRENUTNO STANJE:\n${kontekstTekst()}\n\nPITANJE: ${anonimne[anonimne.length - 1].tekst}` };
+      anonimne[anonimne.length - 1] = { uloga: 'user', tekst: `TRENUTNO STANJE:\n${kontekstTekst()}${podaciApp}\n\nPITANJE: ${anonimne[anonimne.length - 1].tekst}` };
       let docs: AIDokument[] | undefined;
       if (saDokumentima && zaAI.length) {
         docs = [];

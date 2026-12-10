@@ -75,7 +75,7 @@ export function procitajPlan(odgovor: string): PrijedlogStavke[] {
 export const DAN_DODATAK = `
 Dodatna pravila za ispričan dan:
 - Iz opisa napravi SVE unose koji se mogu prepoznati (razgovori, bilješke s hodnika, saradnja, radionice, zamjene, časovi odjeljenske zajednice, sastanci, usavršavanje, priprema za rad).
-- Ako je učenik u tekstu označen kao „[učenik]“ ili mu šifra nije poznata, napiši „ucenik: ???“.
+- Ako je učenik opisan posredno – samo imenom („[učenik]“), preko razrednika („učenica kojoj je razrednik 7-2 razrednica“), razredom ili kao nastavak ranijeg slučaja – poveži ga s JEDNIM učenikom iz liste MOGUĆI UČENICI (PODACI IZ APLIKACIJE), koristeći tragove i njegove ranije zapise. Ako podaci ne upućuju jasno na jednog, napiši „ucenik: ???“. Nikad ne uzimaj šifru koje nema ni u opisu ni u toj listi.
 - Bilješke i zaključke piši detaljno i stručno, u trećem licu, odvajajući činjenice od izjava.
 - Odgovori SAMO blokovima u jednom bloku koda – bez uvoda i objašnjenja.`;
 

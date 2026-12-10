@@ -16,7 +16,8 @@ import { useImenik } from '../lib/podaci';
 import { obradiBiljesku, obradiSveNeobradjene, razvrstajSve } from '../lib/autoObrada';
 import { imaKljuc } from '../lib/ai';
 import { idi } from '../lib/router';
-import { punoIme, type BrzaBiljeska } from '../types';
+import { napraviRazrjesavac, type Razrjesenje } from '../lib/veze';
+import { punoIme, type BrzaBiljeska, type Ucenik } from '../types';
 
 import { KATEGORIJE_BILJESKI } from '../lib/unosIzTeksta';
 export { KATEGORIJE_BILJESKI };
@@ -47,6 +48,8 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
   const biljeske = useLiveQuery(() => db.brzeBiljeske.orderBy('createdAt').reverse().toArray(), []);
   const analize = useLiveQuery(async () => (await db.analize.orderBy('createdAt').reverse().toArray()).filter((a) => !a.vrsta || a.vrsta === 'analiza'), []);
 
+  // lokalno prepoznavanje učenika po tragovima (samo ime, razrednik, razred, „učenica“…)
+  const rjesavac = useMemo(() => napraviRazrjesavac(ucenici, razredi), [ucenici, razredi]);
   const razredUcenika = sifra ? poSifri.get(sifra)?.razred ?? '' : '';
   const prijedloziOsoba = useMemo(() => {
     const s = new Set<string>();
@@ -61,11 +64,21 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
     if (!tekst.trim()) return;
     const t = new Date().toISOString();
     const noviId = uuid();
-    await db.brzeBiljeske.add({ id: noviId, datum: danasIso(), sifra, ...(sifra ? { sifraRucno: true } : {}), tekst: tekst.trim(), sroceno: '', obradjena: false, kategorija, osobe, createdAt: t, updatedAt: t });
+    // ako učenik nije izabran: poveži ga odmah po tragovima iz teksta (i bez AI-ja)
+    const rz = sifra ? null : rjesavac(tekst);
+    const auto = rz ? (rz.direktno.length === 1 ? rz.direktno[0] : rz.siguran ? rz.jedini : '') : '';
+    const zakljucena = !!auto && !rz?.direktno.includes(auto);
+    const razredAuto = rz?.odjeljenja.length === 1 ? rz.odjeljenja[0] : '';
+    await db.brzeBiljeske.add({
+      id: noviId, datum: danasIso(), sifra: sifra || auto, ...(sifra ? { sifraRucno: true } : {}),
+      ...(zakljucena ? { sifraZakljucena: true, sifraRazlog: rz?.razlog ?? '' } : {}), ...(razredAuto ? { razred: razredAuto } : {}),
+      tekst: tekst.trim(), sroceno: '', obradjena: false, kategorija, osobe, createdAt: t, updatedAt: t,
+    });
     setTekst('');
     setSifra('');
     setOsobe([]);
-    toast(imaKljuc() ? 'Sačuvano ✓ – AI obrađuje…' : 'Bilješka sačuvana ✓');
+    const ko = auto ? ` · 🔗 ${punoIme(poSifri.get(auto)) || auto}` : '';
+    toast(imaKljuc() ? `Sačuvano ✓${ko} – AI obrađuje…` : `Bilješka sačuvana ✓${ko}`);
     if (imaKljuc()) {
       obradiBiljesku(noviId)
         .then((ok) => toast(ok ? '🤖 AI sročio, razvrstao, povezao i arhivirao bilješku' : 'AI nije uspio obraditi – ostaje u neobrađenim'))
@@ -213,7 +226,7 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
               poDanima.map(([datum, lista]) => (
                 <section key={datum} className="dan">
                   <h3 className="dan-naslov">{datum === danas ? 'Danas' : `${nazivDana(datum)}, ${prikaz(datum)}`}</h3>
-                  {lista.map((b) => <KarticaBiljeske key={b.id} b={b} ime={punoIme(poSifri.get(b.sifra))} razred={poSifri.get(b.sifra)?.razred ?? ''} />)}
+                  {lista.map((b) => <KarticaBiljeske key={b.id} b={b} ime={punoIme(poSifri.get(b.sifra))} razred={poSifri.get(b.sifra)?.razred ?? ''} rjesavac={rjesavac} poSifri={poSifri} />)}
                 </section>
               ))
             )}
@@ -278,8 +291,19 @@ function OsobeTagovi({ vrijednost, onChange, prijedlozi }: { vrijednost: string[
   );
 }
 
-function KarticaBiljeske({ b, ime, razred }: { b: BrzaBiljeska; ime: string; razred: string }) {
+function KarticaBiljeske({ b, ime, razred, rjesavac, poSifri }: { b: BrzaBiljeska; ime: string; razred: string; rjesavac: (t: string) => Razrjesenje; poSifri: Map<string, Ucenik> }) {
   const toast = useToast();
+  // bez učenika: ponudi moguće učenike po tragovima iz teksta
+  const moguci = useMemo(() => {
+    if (b.sifra) return [];
+    const rz = rjesavac(b.tekst);
+    const s = rz.direktno.length ? rz.direktno : rz.kandidati.map((k) => k.sifra);
+    return s.length <= 6 ? s : [];
+  }, [b.sifra, b.tekst, rjesavac]);
+  const poveziSa = async (s: string) => {
+    await db.brzeBiljeske.update(b.id, { sifra: s, sifraRucno: true, sifraZakljucena: false, razred: b.razred || poSifri.get(s)?.razred || '', updatedAt: new Date().toISOString() });
+    toast(`Povezano: ${punoIme(poSifri.get(s)) || s} ✓`);
+  };
   const [original, setOriginal] = useState(false);
   const [brisanje, setBrisanje] = useState(false);
   const [uredi, setUredi] = useState(false);
@@ -305,6 +329,23 @@ function KarticaBiljeske({ b, ime, razred }: { b: BrzaBiljeska; ime: string; raz
         {b.razred && !(b.sifra && razred === b.razred) && <span className="oznaka">🏫 {b.razred}</span>}
         {b.obradjena && <span className="oznaka zelena">{b.aiObradjeno ? '🤖 arhivirano' : '✓ arhivirano'}</span>}
       </div>
+      {b.sifra && b.sifraZakljucena && (
+        <div className="veza-traka">
+          <span className="veza-ik" aria-hidden>🔗</span>
+          <span className="rastegni"><strong>{ime || b.sifra}</strong> – povezano po tragovima{b.sifraRazlog ? <small>{b.sifraRazlog}</small> : null}</span>
+          <span className="veza-dugmad">
+            <button type="button" className="chip mali" onClick={() => { void izmijeni({ sifraZakljucena: false, sifraRucno: true }); toast('Potvrđeno ✓'); }}>✓ Tačno</button>
+            <button type="button" className="chip mali" onClick={() => setUredi(true)}>Promijeni</button>
+          </span>
+        </div>
+      )}
+      {!b.sifra && moguci.length > 0 && (
+        <div className="veza-traka">
+          <span className="veza-ik" aria-hidden>🔎</span>
+          <span className="rastegni"><small>Možda se odnosi na:</small></span>
+          {moguci.map((s) => <button key={s} type="button" className="chip mali" onClick={() => void poveziSa(s)}>{punoIme(poSifri.get(s)) || s}{poSifri.get(s)?.razred ? ` · ${poSifri.get(s)?.razred}` : ''}</button>)}
+        </div>
+      )}
       {b.osobe?.length ? <div className="tagovi mali">{b.osobe.map((o) => <span key={o} className="tag">{o}</span>)}</div> : null}
       {b.sroceno && !original ? (
         <>
@@ -371,7 +412,7 @@ function UrediBiljesku({ b, onZatvori }: { b: BrzaBiljeska; onZatvori: () => voi
       <div className="red-dugmadi">
         <button type="button" className="dugme" onClick={onZatvori}>Odustani</button>
         <button type="button" className="dugme primarno" onClick={async () => {
-          await db.brzeBiljeske.update(b.id, { tekst: tekst.trim(), sroceno, sifra, ...(sifra !== b.sifra ? { sifraRucno: !!sifra } : {}), kategorija, razred: razredB, updatedAt: new Date().toISOString() });
+          await db.brzeBiljeske.update(b.id, { tekst: tekst.trim(), sroceno, sifra, ...(sifra !== b.sifra ? { sifraRucno: !!sifra, sifraZakljucena: false } : {}), kategorija, razred: razredB, updatedAt: new Date().toISOString() });
           toast('Sačuvano ✓'); onZatvori();
         }}>Sačuvaj</button>
       </div>

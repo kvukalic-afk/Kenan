@@ -11,10 +11,10 @@ import { kljucGrupe, ponistiPopravku, primijeniPopravku, zadnjaPopravka, type Iz
 import { punoIme, type Ucenik } from '../types';
 
 async function ucitajPlan(): Promise<{ plan: PlanPopravke; ucenici: Ucenik[] }> {
-  const [ucenici, biljeske, razgovori, saradnja, testiranja] = await Promise.all([
-    db.ucenici.toArray(), db.brzeBiljeske.toArray(), db.razgovori.toArray(), db.saradnja.toArray(), db.testiranja.toArray(),
+  const [ucenici, biljeske, razgovori, saradnja, testiranja, razredi] = await Promise.all([
+    db.ucenici.toArray(), db.brzeBiljeske.toArray(), db.razgovori.toArray(), db.saradnja.toArray(), db.testiranja.toArray(), db.razredi.toArray(),
   ]);
-  return { plan: analizirajPodatke({ ucenici, biljeske, razgovori, saradnja, testiranja }), ucenici };
+  return { plan: analizirajPodatke({ ucenici, biljeske, razgovori, saradnja, testiranja, razredi }), ucenici };
 }
 
 /** Broj pronađenih problema (za obavijest na početnoj) – osvježava se kad se podaci promijene. */

@@ -10,20 +10,26 @@ import { ucitajSvePodatke } from './podaci';
 import { sviZapisi } from './zapisi';
 import { jeIspravnaSifra, ocistiSifru } from './sifra';
 import { spominjeUcenika } from './provjeraBiljeski';
-import type { BrzaBiljeska } from '../types';
+import { kontekstVeza, jeOsjetljivo } from './vezeAI';
+import type { Razrjesenje } from './veze';
+import type { BrzaBiljeska, Ucenik } from '../types';
 
 export const OBRADA_SISTEM = `Ti si iskusan školski psiholog u osnovnoj školi u BiH. Dobijaš jednu sirovu bilješku kolege i kratak pregled ranijih zapisa.
 Zadatak:
 1. "sroceno": prepiši bilješku stručno, jasno i sažeto (ijekavica, bosanski jezik, bez izmišljanja činjenica).
 2. "kategorija": izaberi TAČNO jednu od ponuđenih vrsta.
-3. "sifra": šifra učenika (npr. U056) SAMO ako se ta šifra doslovno pojavljuje u tekstu NOVE BILJEŠKE; nikad je ne uzimaj iz ranijih zapisa; inače "". Ako je razgovor s razrednikom/nastavnikom/roditeljem bez konkretnog učenika – "".
+3. "sifra": učenik na kojeg se bilješka odnosi:
+   a) ako je u tekstu NOVE BILJEŠKE šifra (npr. U056) – ta šifra;
+   b) ako je učenik opisan posredno – samo imenom („[učenik]“), preko razrednika („učenica kojoj je razrednik 7-2 razrednica“), razreda, ili kao nastavak ranijeg slučaja („ona djevojčica od prošle sedmice“) – poveži ga: izaberi JEDNU šifru ISKLJUČIVO iz liste MOGUĆI UČENICI, koristeći tragove i njihove ranije zapise (tema, razred, spol, praćenje). Biraj samo kad podaci jasno upućuju na jednog učenika;
+   c) inače "". Ako je razgovor s razrednikom/nastavnikom/roditeljem bez konkretnog učenika – "". Nikad ne biraj učenika kojeg nema ni u tekstu ni u listi MOGUĆI UČENICI.
+3a. "sifraRazlog": ako si šifru izabrao po b), jedna kratka rečenica zašto (npr. „jedina učenica razrednika 7-2 u praćenju; raniji zapis o istoj temi“); inače "".
 4. "osobe": uloge osoba (npr. "razrednik 7-1", "majka", "nastavnik matematike"), bez imena.
 4a. "razred": odjeljenje na koje se bilješka odnosi, TAČNO u obliku iz liste PONUĐENA ODJELJENJA (npr. "6-3"). Prepoznaj ga iz teksta: "šesti razred", "VI-3", "6/3", "razrednica šestog trećeg", "učenik šestog razreda"… Ako je spomenut samo razred bez broja odjeljenja (npr. "šesti razred") a postoji samo jedno takvo odjeljenje, uzmi njega; inače "". Ako je učenik (šifra) poznat, može ostati "".
 5. "veza": 1–2 rečenice – poveži s ranijim zapisima (ponavlja li se, pogoršanje/poboljšanje, šta je ranije dogovoreno). Ako nema veze, "".
 6. "prijedlog": jedan kratak sljedeći korak ako je potreban, inače "".
-Vrati SAMO JSON objekat s ključevima sroceno, kategorija, sifra, razred, osobe, veza, prijedlog.`;
+Vrati SAMO JSON objekat s ključevima sroceno, kategorija, sifra, sifraRazlog, razred, osobe, veza, prijedlog.`;
 
-export interface RezultatObrade { sroceno: string; kategorija: string; sifra: string; razred?: string; osobe: string[]; veza: string; prijedlog: string }
+export interface RezultatObrade { sroceno: string; kategorija: string; sifra: string; sifraRazlog?: string; razred?: string; osobe: string[]; veza: string; prijedlog: string }
 
 export function parsirajOdgovor(t: string): RezultatObrade | null {
   const m = /\{[\s\S]*\}/.exec(t);
@@ -34,6 +40,7 @@ export function parsirajOdgovor(t: string): RezultatObrade | null {
       sroceno: String(o.sroceno ?? '').trim(),
       kategorija: String(o.kategorija ?? '').trim(),
       sifra: ocistiSifru(String(o.sifra ?? '')),
+      sifraRazlog: String(o.sifraRazlog ?? '').trim(),
       razred: String(o.razred ?? '').trim(),
       osobe: Array.isArray(o.osobe) ? o.osobe.map(String).map((x) => x.trim()).filter(Boolean) : [],
       veza: String(o.veza ?? '').trim(),
@@ -51,18 +58,41 @@ async function kontekst(b: BrzaBiljeska): Promise<string> {
     .filter((z) => z.sifre.some((s) => sifreUTekstu.has(s)) || [...sifreUTekstu].some((s) => z.tekst.includes(s)) || z.datum >= granica)
     .sort((a, c) => c.datum.localeCompare(a.datum))
     .slice(0, 25);
-  return relevantni.map((z) => `- ${z.datum} · ${z.naslov}${z.sifre.length ? ` · ${z.sifre.join(', ')}` : ''}: ${z.tekst.replace(/\s+/g, ' ').slice(0, 240)}`).join('\n');
+  return relevantni.map((z) => `- ${z.datum} · ${z.naslov}${z.sifre.length ? ` · ${z.sifre.join(', ')}` : ''}: ${jeOsjetljivo(`${z.naslov} ${z.tekst}`) ? '(osjetljiv sadržaj – ne prikazuje se)' : z.tekst.replace(/\s+/g, ' ').slice(0, 240)}`).join('\n');
 }
 
-const RIMSKI: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4', V: '5', VI: '6', VII: '7', VIII: '8', IX: '9' };
-/** Odjeljenja iz ponuđenog spiska koja su doslovno napisana u tekstu: „6-3“, „6/3“, „6.3“, „VI-3“, „VI3“. */
-export function odjeljenjaUTekstu(tekst: string, odjeljenja: string[]): string[] {
-  const nadjeno = new Set<string>();
-  for (const m of tekst.matchAll(/(?<![\p{L}\d])(IX|VIII|VII|VI|IV|V|III|II|I|[1-9])\s*[-./]?\s*([1-9])(?![\d])/gu)) {
-    const o = `${RIMSKI[m[1]] ?? m[1]}-${m[2]}`;
-    if (odjeljenja.includes(o)) nadjeno.add(o);
+export { odjeljenjaUTekstu } from './veze';
+
+/**
+ * Ko je učenik bilješke, redom:
+ *  1) izabrao ga je psiholog, ili je stari učenik spomenut u tekstu → ostaje
+ *  2) AI-jev izbor – samo ako je učenik spomenut u tekstu ILI je na listi mogućih učenika (tragovi)
+ *  3) tačno jedan učenik spomenut imenom i prezimenom / šifrom
+ *  4) tragovi jasno vode do jednog učenika (npr. samo ime + razred)
+ *  5) ranije zaključen učenik koji i dalje odgovara tragovima
+ * AI nikad ne smije dodijeliti učenika kojeg nema ni u tekstu ni među mogućim.
+ */
+export function izaberiUcenika(
+  b: Pick<BrzaBiljeska, 'sifra' | 'tekst' | 'sroceno' | 'sifraRucno' | 'sifraZakljucena' | 'sifraRazlog'>,
+  r: Pick<RezultatObrade, 'sifra' | 'sifraRazlog'>,
+  rz: Razrjesenje,
+  ucenici: Ucenik[],
+  tekstAnonVeliko: string,
+): { sifra: string; zakljucena: boolean; razlog: string } {
+  const sifre = new Set(ucenici.map((u) => u.sifra));
+  const kand = new Set(rz.kandidati.map((k) => k.sifra));
+  const stari = ucenici.find((u) => u.sifra === b.sifra);
+  if (b.sifra && (b.sifraRucno || (!!stari && spominjeUcenika(`${b.tekst}\n${b.sroceno ?? ''}`, stari)))) {
+    return { sifra: b.sifra, zakljucena: false, razlog: '' };
   }
-  return [...nadjeno];
+  const aiSpomenut = jeIspravnaSifra(r.sifra) && (new RegExp(`\\b${r.sifra}\\b`).test(tekstAnonVeliko) || rz.direktno.includes(r.sifra));
+  if (sifre.has(r.sifra) && (aiSpomenut || kand.has(r.sifra))) {
+    return aiSpomenut ? { sifra: r.sifra, zakljucena: false, razlog: '' } : { sifra: r.sifra, zakljucena: true, razlog: r.sifraRazlog || rz.razlog };
+  }
+  if (rz.direktno.length === 1) return { sifra: rz.direktno[0], zakljucena: false, razlog: '' };
+  if (rz.siguran) return { sifra: rz.jedini, zakljucena: true, razlog: rz.razlog };
+  if (b.sifra && b.sifraZakljucena && kand.has(b.sifra)) return { sifra: b.sifra, zakljucena: true, razlog: b.sifraRazlog ?? rz.razlog };
+  return { sifra: b.sifra, zakljucena: !!b.sifraZakljucena, razlog: b.sifraRazlog ?? '' };
 }
 
 /** Obradi jednu bilješku. Vraća true ako je obrađena. Baca AIGreska ako AI nije dostupan. */
@@ -70,33 +100,27 @@ export async function obradiBiljesku(id: string, opcije: { zadrziTekst?: boolean
   const b = await db.brzeBiljeske.get(id);
   if (!b) return false;
   const ucenici = await db.ucenici.toArray();
-  const sifre = new Set(ucenici.map((u) => u.sifra));
   const odjeljenja = [...new Set([...(await db.razredi.toArray()).map((r) => r.razred), ...ucenici.map((u) => u.razred)].filter(Boolean))].sort();
+  // ko je spomenut i ko sve može biti učenik opisan posredno (razrednik, razred, samo ime…)
+  const { rz, blok } = await kontekstVeza(b.tekst, { iskljuciKljuc: `biljeska:${b.id}` });
   const poruka = await anonimizujSve(
     `PONUĐENE VRSTE: ${KATEGORIJE_BILJESKI.join(' | ')}\nPONUĐENA ODJELJENJA: ${odjeljenja.join(', ') || '(nema)'}\n\nRANIJI ZAPISI:\n${(await kontekst(b)) || '(nema)'}\n\n` +
+    (blok ? `PODACI IZ APLIKACIJE:\n${blok}\n\n` : '') +
     `NOVA BILJEŠKA (${b.datum}${b.sifra ? `, označen učenik ${b.sifra}` : ''}${b.osobe?.length ? `, osobe: ${b.osobe.join(', ')}` : ''}):\n${b.tekst}`,
   );
   const odgovor = await generisi({ sistem: OBRADA_SISTEM, poruke: [{ uloga: 'user', tekst: poruka }], napor: 'low', maxTokens: 1500 });
   const r = parsirajOdgovor(odgovor);
   if (!r) return false;
   const kategorija = KATEGORIJE_BILJESKI.includes(r.kategorija) ? r.kategorija : b.kategorija;
-  // AI smije dodati učenika samo ako ga psiholog nije sam izabrao i ako šifra stvarno postoji
-  // – i samo ako je taj učenik stvarno spomenut u tekstu bilješke (imenom ili šifrom), a ne pogođen iz ranijih zapisa
-  const tekstAnon = (await anonimizujSve(b.tekst)).toUpperCase();
-  const spomenut = jeIspravnaSifra(r.sifra) && new RegExp(`\\b${r.sifra}\\b`).test(tekstAnon);
-  // postojeći učenik ostaje ako ga je izabrao psiholog ili je spomenut u tekstu; inače ga zamijeni AI-jev (spomenuti) učenik
-  const stari = ucenici.find((u) => u.sifra === b.sifra);
-  const stariVazi = !!b.sifra && (!!b.sifraRucno || (!!stari && spominjeUcenika(`${b.tekst}\n${b.sroceno ?? ''}`, stari)));
-  const aiVazi = spomenut && sifre.has(r.sifra);
-  const sifra = stariVazi ? b.sifra : aiVazi ? r.sifra : b.sifra;
+  const izbor = izaberiUcenika(b, r, rz, ucenici, (await anonimizujSve(b.tekst)).toUpperCase());
+  const sifra = izbor.sifra;
   const osobe = [...new Set([...(b.osobe ?? []), ...r.osobe])];
-  // odjeljenje: ručno izabrano > AI > razred učenika > "razrednik X-Y" iz osoba
+  // odjeljenje: ručno > tragovi iz teksta (6-3, „razrednica Ermina“, „šestog trećeg“) > odjeljenje učenika > AI > „razrednik X-Y“ iz osoba
   const izOsoba = osobe.map((o) => /razrednik\S*\s+(\S+)/i.exec(o)?.[1]).find((x) => x && odjeljenja.includes(x));
-  // odjeljenje: ručno > tačno jedno odjeljenje napisano u tekstu (npr. „6-3“) > odjeljenje učenika > AI > „razrednik X-Y“
-  const doslovno = odjeljenjaUTekstu(b.tekst, odjeljenja);
-  const razred = b.razred || (doslovno.length === 1 ? doslovno[0] : '') || ucenici.find((u) => u.sifra === sifra)?.razred || (r.razred && odjeljenja.includes(r.razred) ? r.razred : '') || izOsoba || '';
+  const razred = b.razred || (rz.odjeljenja.length === 1 ? rz.odjeljenja[0] : '') || ucenici.find((u) => u.sifra === sifra)?.razred || (r.razred && odjeljenja.includes(r.razred) ? r.razred : '') || izOsoba || '';
   await db.brzeBiljeske.update(id, {
     sroceno: opcije.zadrziTekst && b.sroceno?.trim() ? b.sroceno : r.sroceno || b.sroceno, kategorija, sifra, razred, osobe,
+    sifraZakljucena: izbor.zakljucena, sifraRazlog: izbor.razlog,
     aiVeza: r.veza, aiPrijedlog: r.prijedlog, aiObradjeno: new Date().toISOString(),
     obradjena: true, updatedAt: new Date().toISOString(),
   });
@@ -122,7 +146,7 @@ export async function razvrstajSve(napredak?: (gotovo: number, ukupno: number) =
   let n = 0;
   for (const [i, b] of lista.entries()) {
     const u = ucenici.find((x) => x.sifra === b.sifra);
-    const ocisti = b.sifra && !b.sifraRucno && (!u || !spominjeUcenika(`${b.tekst}\n${b.sroceno ?? ''}`, u));
+    const ocisti = b.sifra && !b.sifraRucno && !b.sifraZakljucena && (!u || !spominjeUcenika(`${b.tekst}\n${b.sroceno ?? ''}`, u));
     await db.brzeBiljeske.update(b.id, { ...(ocisti ? { sifra: '' } : {}), razred: '' });
     if (await obradiBiljesku(b.id, { zadrziTekst: true })) n++;
     napredak?.(i + 1, lista.length);
