@@ -17,6 +17,7 @@ import {
   najvisiNivo, obradiSociometriju, OBLASTI, pragoviZa, type Informant, type Instrument, type Nivo, type Odgovori, type Rezultat,
 } from '../lib/instrumenti';
 import { IzvjestajTestiranja } from '../components/IzvjestajTestiranja';
+import { parsirajMailove, type UvezeniRezultat } from '../lib/uvozMailova';
 import { punoIme, type Testiranje, type Ucenik } from '../types';
 
 const VRSTA_TESTIRANJA = 'Psihološko testiranje / ispitivanje';
@@ -99,6 +100,7 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
         {sifra && (
           <div className="info-traka"><Ikona ime="ucenici" /><span>Za učenika <strong>{punoIme(u) || sifra}</strong> ({sifra}{u?.razred ? `, ${u.razred}` : ''}) – izaberi instrument.</span></div>
         )}
+        <UvozIzMailova />
         <div className="info-traka"><Ikona ime="zastava" /><span><strong>Skrining, ne dijagnoza.</strong> Za individualnu primjenu treba saglasnost roditelja. Rezultati su povjerljivi i ne daju se učeniku ni razredu.</span></div>
 
         <div className="chipovi filteri" role="group" aria-label="Oblast">
@@ -744,5 +746,87 @@ export function Sociometrija({ testId, razred: pocRazred }: { testId?: string; r
           onPotvrdi={async () => { await obrisi('testiranja', stari.id); toast('Obrisano'); idi('/instrumenti/sociometrija', true); }} />
       )}
     </>
+  );
+}
+
+/** Uvoz jednog ili više rezultata samostalnog popunjavanja zalijepljenih iz e-maila. */
+function UvozIzMailova() {
+  const [otvoren, setOtvoren] = useState(false);
+  const [tekst, setTekst] = useState('');
+  const [stavke, setStavke] = useState<UvezeniRezultat[]>([]);
+  const [radi, setRadi] = useState(false);
+  const { ucenici, poSifri } = useImenik();
+  const toast = useToast();
+
+  const prepoznaj = () => {
+    const r = parsirajMailove(tekst, ucenici);
+    setStavke(r);
+    if (!r.length) toast('Nisam našao nijedan red „ODGOVORI:“ u tekstu.');
+  };
+  const promijeni = (i: number, izm: Partial<UvezeniRezultat>) => setStavke((s) => s.map((x, j) => (j === i ? { ...x, ...izm } : x)));
+
+  const sacuvajSve = async () => {
+    setRadi(true);
+    let n = 0;
+    try {
+      for (const st of stavke) {
+        const u = poSifri.get(st.sifra);
+        if (!st.ins || !u) continue;
+        const { odgovori } = brziUnos(st.ins, st.odgovoriTekst);
+        const rez = bodovanje(st.ins, 'dijete', odgovori);
+        const datum = st.datum || danasIso();
+        const stari = (await db.testiranja.where('sifra').equals(u.sifra).toArray()).find((t) => t.instrument === st.ins!.id && t.datum === datum);
+        const t = new Date().toISOString();
+        const aktivnostId = await upisiUDnevnik({ aktivnostId: stari?.aktivnostId, datum, razred: u.razred, tema: `${st.ins.kratko} – ${u.sifra}`, trajanje: '30', ukljuceno: true });
+        const zapis: Testiranje = {
+          id: stari?.id ?? uuid(), createdAt: stari?.createdAt ?? t, updatedAt: t,
+          datum, instrument: st.ins.id, sifra: u.sifra, razred: u.razred, informant: 'dijete', odgovori,
+          rezultat: rez.skale.map((s) => ({ id: s.id, naziv: s.naziv, vrijednost: s.vrijednost, nivo: s.nivo, opis: s.opis })),
+          upozorenja: rez.upozorenja.map((x) => x.poruka),
+          napomena: stari?.napomena || 'Samostalno popunjavanje (uvezeno iz e-maila).',
+          ...(aktivnostId ? { aktivnostId } : {}),
+        };
+        const misljenje = st.misljenje.trim() || stari?.misljenje;
+        if (misljenje) zapis.misljenje = misljenje;
+        if (stari?.izvjestaj) zapis.izvjestaj = stari.izvjestaj;
+        await db.testiranja.put(zapis);
+        n++;
+      }
+      toast(`Sačuvano u karton: ${n}`);
+      setStavke([]); setTekst(''); setOtvoren(false);
+    } finally { setRadi(false); }
+  };
+
+  if (!otvoren) {
+    return <button type="button" className="dugme sekundarno puno" onClick={() => setOtvoren(true)}>📥 Uvezi rezultate iz e-mailova</button>;
+  }
+  const spremno = stavke.filter((s) => s.ins && poSifri.get(s.sifra)).length;
+  return (
+    <section className="kartica uvoz-mail">
+      <h3>📥 Uvoz rezultata iz e-mailova</h3>
+      <p className="blijedo">Zalijepi jedan ili više mailova (može sve odjednom). Učenik se prepoznaje po imenu i prezimenu ili šifri. Red <code>MIŠLJENJE: …</code> ispod rezultata upisuje se kao mišljenje psihologa.</p>
+      <textarea className="uvoz-polje" rows={8} value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Instrument: … Učenik: … ODGOVORI: …" aria-label="Tekst e-mailova" />
+      <div className="red-dugmad">
+        <button type="button" className="dugme" onClick={prepoznaj} disabled={!tekst.trim()}>Prepoznaj</button>
+        <button type="button" className="dugme sekundarno" onClick={() => { setOtvoren(false); setStavke([]); }}>Zatvori</button>
+      </div>
+      {stavke.length > 0 && (
+        <>
+          <ul className="lista">
+            {stavke.map((s, i) => (
+              <li key={i} className="uvoz-red">
+                <div><strong>{s.ins?.kratko ?? '⚠️ nepoznat instrument'}</strong> · {s.datum ? prikaz(s.datum) : 'bez datuma'} · <span className="blijedo">iz maila: {s.imeIzMaila || '—'} {s.razredIzMaila}</span></div>
+                <select value={s.sifra} onChange={(e) => promijeni(i, { sifra: e.target.value })} aria-label="Učenik">
+                  <option value="">— izaberi učenika —</option>
+                  {ucenici.slice().sort((a, b) => a.sifra.localeCompare(b.sifra)).map((u) => <option key={u.sifra} value={u.sifra}>{u.sifra} · {punoIme(u)} ({u.razred})</option>)}
+                </select>
+                {s.misljenje && <div className="blijedo">💬 mišljenje: {s.misljenje.slice(0, 90)}{s.misljenje.length > 90 ? '…' : ''}</div>}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="dugme puno" disabled={!spremno || radi} onClick={sacuvajSve}>{radi ? 'Spremam…' : `Sačuvaj u karton (${spremno})`}</button>
+        </>
+      )}
+    </section>
   );
 }

@@ -1,0 +1,5 @@
+
+.uvoz-mail { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.uvoz-polje { width: 100%; font-family: ui-monospace, monospace; font-size: .85rem; }
+.uvoz-red { display: grid; gap: .35rem; padding: .6rem 0; }
+.uvoz-red select { max-width: 100%; }
