@@ -16,7 +16,8 @@ import {
   bodovanje, brojStavki, brziUnos, formatVrijednosti, instrument, INSTRUMENTI, KRITERIJI_SOCIOMETRIJE, NAZIV_INFORMANTA, NAZIV_NACINA, NAZIV_NIVOA,
   najvisiNivo, obradiSociometriju, OBLASTI, pragoviZa, type Informant, type Instrument, type Nivo, type Odgovori, type Rezultat,
 } from '../lib/instrumenti';
-import { IzvjestajTestiranja } from '../components/IzvjestajTestiranja';
+import { IzvjestajTestiranja, SISTEM_NALAZA, ulazNalaza } from '../components/IzvjestajTestiranja';
+import { anonimizujSve, generisi, imaKljuc } from '../lib/ai';
 import { parsirajMailove, type UvezeniRezultat } from '../lib/uvozMailova';
 import { punoIme, type Testiranje, type Ucenik } from '../types';
 
@@ -83,6 +84,7 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
   const { poSifri } = useImenik();
   const imeZa = useImeZa();
   const nedavno = useLiveQuery(() => db.testiranja.orderBy('createdAt').reverse().limit(8).toArray(), []);
+  const cekaNalaz = useLiveQuery(() => db.testiranja.filter((t) => !!t.sifra && !t.izvjestaj?.trim()).toArray(), []);
   const u = sifra ? poSifri.get(sifra) : undefined;
   const q = sifra ? `?sifra=${enc(sifra)}` : '';
 
@@ -101,6 +103,13 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
           <div className="info-traka"><Ikona ime="ucenici" /><span>Za učenika <strong>{punoIme(u) || sifra}</strong> ({sifra}{u?.razred ? `, ${u.razred}` : ''}) – izaberi instrument.</span></div>
         )}
         <UvozIzMailova />
+        {cekaNalaz && cekaNalaz.length > 0 && (
+          <>
+            <div className="naslov-sekcije"><h2>🧠 Čeka tvoje mišljenje i nalaz ({cekaNalaz.length})</h2></div>
+            <p className="malo blijedo">Otvori testiranje, upiši svoje stručno mišljenje i pritisni 🧠 Napravi izvještaj – AI poveže rezultat i tvoje mišljenje.</p>
+            <ul className="lista">{cekaNalaz.map((t) => <RedTestiranja key={t.id} t={t} imeZa={imeZa} />)}</ul>
+          </>
+        )}
         <div className="info-traka"><Ikona ime="zastava" /><span><strong>Skrining, ne dijagnoza.</strong> Za individualnu primjenu treba saglasnost roditelja. Rezultati su povjerljivi i ne daju se učeniku ni razredu.</span></div>
 
         <div className="chipovi filteri" role="group" aria-label="Oblast">
@@ -754,7 +763,9 @@ function UvozIzMailova() {
   const [otvoren, setOtvoren] = useState(false);
   const [tekst, setTekst] = useState('');
   const [stavke, setStavke] = useState<UvezeniRezultat[]>([]);
-  const [radi, setRadi] = useState(false);
+  const [radi, setRadi] = useState('');
+  const [mis, setMis] = useState<Record<number, string>>({});
+  const [saAI, setSaAI] = useState(imaKljuc());
   const { ucenici, poSifri } = useImenik();
   const toast = useToast();
 
@@ -766,10 +777,11 @@ function UvozIzMailova() {
   const promijeni = (i: number, izm: Partial<UvezeniRezultat>) => setStavke((s) => s.map((x, j) => (j === i ? { ...x, ...izm } : x)));
 
   const sacuvajSve = async () => {
-    setRadi(true);
-    let n = 0;
+    setRadi('Spremam…');
+    let n = 0, nalaza = 0;
+    const zaAI: { t: Testiranje; ins: Instrument }[] = [];
     try {
-      for (const st of stavke) {
+      for (const [i, st] of stavke.entries()) {
         const u = poSifri.get(st.sifra);
         if (!st.ins || !u) continue;
         const { odgovori } = brziUnos(st.ins, st.odgovoriTekst);
@@ -783,18 +795,27 @@ function UvozIzMailova() {
           datum, instrument: st.ins.id, sifra: u.sifra, razred: u.razred, informant: 'dijete', odgovori,
           rezultat: rez.skale.map((s) => ({ id: s.id, naziv: s.naziv, vrijednost: s.vrijednost, nivo: s.nivo, opis: s.opis })),
           upozorenja: rez.upozorenja.map((x) => x.poruka),
-          napomena: stari?.napomena || 'Samostalno popunjavanje (uvezeno iz e-maila).',
+          napomena: ['Samostalno popunjavanje (uvezeno iz e-maila).', st.misljenje.trim() ? `Radni prijedlog tumačenja: ${st.misljenje.trim()}` : ''].filter(Boolean).join(' '),
           ...(aktivnostId ? { aktivnostId } : {}),
         };
-        const misljenje = st.misljenje.trim() || stari?.misljenje;
+        const misljenje = (mis[i] ?? '').trim() || stari?.misljenje;
         if (misljenje) zapis.misljenje = misljenje;
         if (stari?.izvjestaj) zapis.izvjestaj = stari.izvjestaj;
         await db.testiranja.put(zapis);
+        if (saAI && misljenje) zaAI.push({ t: zapis, ins: st.ins });
         n++;
       }
-      toast(`Sačuvano u karton: ${n}`);
-      setStavke([]); setTekst(''); setOtvoren(false);
-    } finally { setRadi(false); }
+      for (const [k, z] of zaAI.entries()) {
+        setRadi(`AI piše nalaz ${k + 1}/${zaAI.length}…`);
+        try {
+          const r = await generisi({ sistem: SISTEM_NALAZA, poruke: [{ uloga: 'user', tekst: await anonimizujSve(ulazNalaza(z.t, z.ins, z.t.misljenje ?? '')) }], napor: 'medium', maxTokens: 3000 });
+          await db.testiranja.update(z.t.id, { izvjestaj: r.trim(), updatedAt: new Date().toISOString() });
+          nalaza++;
+        } catch { /* nalaz se može napraviti kasnije iz testiranja */ }
+      }
+      toast(`Sačuvano u karton: ${n}${zaAI.length ? ` · AI nalaza: ${nalaza}/${zaAI.length}` : ''}`);
+      setStavke([]); setTekst(''); setMis({}); setOtvoren(false);
+    } finally { setRadi(''); }
   };
 
   if (!otvoren) {
@@ -804,7 +825,7 @@ function UvozIzMailova() {
   return (
     <section className="kartica uvoz-mail">
       <h3>📥 Uvoz rezultata iz e-mailova</h3>
-      <p className="blijedo">Zalijepi jedan ili više mailova (može sve odjednom). Učenik se prepoznaje po imenu i prezimenu ili šifri. Red <code>MIŠLJENJE: …</code> ispod rezultata upisuje se kao mišljenje psihologa.</p>
+      <p className="blijedo">Zalijepi jedan ili više mailova (može sve odjednom). Učenik se prepoznaje po imenu i prezimenu ili šifri. Zatim za svakog učenika upišeš svoje stručno mišljenje, a AI od rezultata i tvog mišljenja napravi nalaz.</p>
       <textarea className="uvoz-polje" rows={8} value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Instrument: … Učenik: … ODGOVORI: …" aria-label="Tekst e-mailova" />
       <div className="red-dugmad">
         <button type="button" className="dugme" onClick={prepoznaj} disabled={!tekst.trim()}>Prepoznaj</button>
@@ -820,11 +841,21 @@ function UvozIzMailova() {
                   <option value="">— izaberi učenika —</option>
                   {ucenici.slice().sort((a, b) => a.sifra.localeCompare(b.sifra)).map((u) => <option key={u.sifra} value={u.sifra}>{u.sifra} · {punoIme(u)} ({u.razred})</option>)}
                 </select>
-                {s.misljenje && <div className="blijedo">💬 mišljenje: {s.misljenje.slice(0, 90)}{s.misljenje.length > 90 ? '…' : ''}</div>}
+                {s.ins && s.odgovoriTekst && (
+                  <div className="malo">{bodovanje(s.ins, 'dijete', brziUnos(s.ins, s.odgovoriTekst).odgovori).skale.map((k) => `${k.naziv}: ${formatVrijednosti(k.vrijednost)}`).join(' · ')}</div>
+                )}
+                {s.misljenje && <details><summary className="blijedo">💡 Radni prijedlog tumačenja</summary><p className="malo">{s.misljenje}</p></details>}
+                <label className="malo" htmlFor={`mis-${i}`}><strong>🧑‍⚕️ Tvoje stručno mišljenje</strong> – šta znaš o učeniku, kako je djelovao, slaže li se rezultat s tvojim zapažanjem</label>
+                <textarea id={`mis-${i}`} rows={3} value={mis[i] ?? ''} onChange={(e) => setMis({ ...mis, [i]: e.target.value })}
+                  placeholder="npr. Poznajem je iz razgovora – mirna, ali se jako brine oko ocjena. Rezultat se slaže s mojim zapažanjem…" />
+                {!(mis[i] ?? '').trim() && <span className="malo blijedo">Bez tvog mišljenja rezultat se sprema, ali AI nalaz se ne pravi.</span>}
               </li>
             ))}
           </ul>
-          <button type="button" className="dugme puno" disabled={!spremno || radi} onClick={sacuvajSve}>{radi ? 'Spremam…' : `Sačuvaj u karton (${spremno})`}</button>
+          {imaKljuc()
+            ? <label className="malo"><input type="checkbox" checked={saAI} onChange={(e) => setSaAI(e.target.checked)} /> Odmah napravi AI nalaz (rezultat + tvoje mišljenje) za svakog s upisanim mišljenjem</label>
+            : <p className="malo blijedo">Nema AI ključa – nakon spremanja otvori testiranje i pritisni 🧠 Napravi izvještaj (preko ChatGPT/Claude).</p>}
+          <button type="button" className="dugme puno" disabled={!spremno || !!radi} onClick={sacuvajSve}>{radi || `Sačuvaj u karton (${spremno})`}</button>
         </>
       )}
     </section>

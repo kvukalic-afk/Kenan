@@ -8,7 +8,7 @@ import { prikaz } from '../lib/datum';
 import { useToast } from './Toast';
 import type { Testiranje } from '../types';
 
-const SISTEM = `Ti si iskusan školski psiholog u osnovnoj školi u BiH. Pišeš stručni psihološki nalaz (izvještaj) o primjeni jednog instrumenta, na bosanskom jeziku, ijekavicom.
+export const SISTEM_NALAZA = `Ti si iskusan školski psiholog u osnovnoj školi u BiH. Pišeš stručni psihološki nalaz (izvještaj) o primjeni jednog instrumenta, na bosanskom jeziku, ijekavicom.
 Pravila:
 - Koristi SAMO podatke koje dobiješ: rezultate skala, zapažanja i mišljenje psihologa. Ništa ne izmišljaj.
 - Mišljenje psihologa je najvažniji izvor – uklopi ga i daj mu prednost; rezultat testa ga dopunjuje, ne poništava.
@@ -23,7 +23,7 @@ Struktura (naslovi tačno ovako, bez markdown zvjezdica):
 5. Preporuke (za učenika, roditelje i nastavnike – kratko, konkretno)
 Dužina: oko 1 stranica.`;
 
-function ulaz(t: Testiranje, ins: Instrument, misljenje: string): string {
+export function ulazNalaza(t: Testiranje, ins: Instrument, misljenje: string): string {
   const sk = t.rezultat.filter((r) => r.vrijednost !== null).map((r) => `- ${r.naziv}: ${formatVrijednosti(r.vrijednost)}${r.opis ? ` (${r.opis})` : ''}`).join('\n');
   return [
     `Instrument: ${ins.naziv} (${ins.kratko})`,
@@ -32,7 +32,7 @@ function ulaz(t: Testiranje, ins: Instrument, misljenje: string): string {
     ins.prevod ? 'Napomena: radni prevod, bez normi za BiH.' : '',
     '', 'REZULTATI:', sk || '(nema)',
     t.upozorenja.length ? `\nUPOZORENJA: ${t.upozorenja.join('; ')}` : '',
-    t.napomena ? `\nZAPAŽANJA TOKOM PRIMJENE: ${t.napomena}` : '',
+    t.napomena ? `\nZAPAŽANJA / RADNI PRIJEDLOG TUMAČENJA (provjeri u odnosu na mišljenje psihologa): ${t.napomena}` : '',
     `\nMIŠLJENJE PSIHOLOGA: ${misljenje.trim() || '(nije upisano – napiši tumačenje samo iz rezultata i jasno naznači da mišljenje psihologa treba dopuniti)'}`,
   ].filter(Boolean).join('\n');
 }
@@ -44,9 +44,9 @@ export function IzvjestajTestiranja({ t, ins }: { t: Testiranje; ins: Instrument
   const [izvjestaj, setIzvjestaj] = useState(t.izvjestaj ?? '');
   const [rucno, setRucno] = useState(false);
 
-  const poruka = async () => anonimizujSve(ulaz(t, ins, misljenje));
+  const poruka = async () => anonimizujSve(ulazNalaza(t, ins, misljenje));
   const napravi = async () => {
-    const r = await ai.posalji({ sistem: SISTEM, poruke: [{ uloga: 'user', tekst: await poruka() }], napor: 'medium', maxTokens: 3000 });
+    const r = await ai.posalji({ sistem: SISTEM_NALAZA, poruke: [{ uloga: 'user', tekst: await poruka() }], napor: 'medium', maxTokens: 3000 });
     if (r) setIzvjestaj(r.trim());
   };
   const sacuvaj = async () => {
@@ -70,7 +70,7 @@ export function IzvjestajTestiranja({ t, ins }: { t: Testiranje; ins: Instrument
         </div>
       )}
       {!ai.automatski && rucno && (
-        <RucniAI pripremi={async () => `${SISTEM}\n\n---\n\n${await poruka()}`} dugme="Koristi kao izvještaj" onOdgovor={(o) => { setIzvjestaj(o.trim()); setRucno(false); }} />
+        <RucniAI pripremi={async () => `${SISTEM_NALAZA}\n\n---\n\n${await poruka()}`} dugme="Koristi kao izvještaj" onOdgovor={(o) => { setIzvjestaj(o.trim()); setRucno(false); }} />
       )}
       {izvjestaj && (
         <>
