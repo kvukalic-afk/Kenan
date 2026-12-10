@@ -1,3 +1,4 @@
+import { VodicZaInstrumente } from '../components/VodicZaInstrumente';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
@@ -10,10 +11,10 @@ import { sacuvajPostavke } from '../db/repo';
 import { usePostavke } from '../lib/podaci';
 import { useToast } from '../components/Toast';
 import { danasIso, prikaz } from '../lib/datum';
-import { idi } from '../lib/router';
+import { idi, useRuta } from '../lib/router';
 import { useImenik } from '../lib/podaci';
 import {
-  bodovanje, brojStavki, brziUnos, formatVrijednosti, instrument, INSTRUMENTI, KRITERIJI_SOCIOMETRIJE, NAZIV_INFORMANTA, NAZIV_NACINA, NAZIV_NIVOA,
+  bodovanje, filtrirajInstrumente, brojStavki, brziUnos, formatVrijednosti, instrument, INSTRUMENTI, KRITERIJI_SOCIOMETRIJE, NAZIV_INFORMANTA, NAZIV_NACINA, NAZIV_NIVOA,
   najvisiNivo, obradiSociometriju, OBLASTI, pragoviZa, type Informant, type Instrument, type Nivo, type Odgovori, type Rezultat,
 } from '../lib/instrumenti';
 import { IzvjestajTestiranja, SISTEM_NALAZA, ulazNalaza } from '../components/IzvjestajTestiranja';
@@ -81,6 +82,9 @@ function useImeZa() {
 
 export function Instrumenti({ sifra }: { sifra?: string }) {
   const [oblast, setOblast] = useState('');
+  const [inf, setInf] = useState<Informant | ''>('');
+  const [trazi, setTrazi] = useState('');
+  const filtrirani = filtrirajInstrumente(trazi, inf, oblast);
   const { poSifri } = useImenik();
   const imeZa = useImeZa();
   const nedavno = useLiveQuery(() => db.testiranja.orderBy('createdAt').reverse().limit(8).toArray(), []);
@@ -95,13 +99,14 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
         <section className="instr-hero">
           <span className="instr-hero-ikona" aria-hidden>🧪</span>
           <div>
-            <h2>{INSTRUMENTI.length} provjerenih instrumenata</h2>
+            <h2>{INSTRUMENTI.length} instrumenata i alata</h2>
             <p>Upitnici, bodovanje i print na jednom mjestu. Rezultat se sprema u karton učenika i u dnevnik rada.</p>
           </div>
         </section>
         {sifra && (
           <div className="info-traka"><Ikona ime="ucenici" /><span>Za učenika <strong>{punoIme(u) || sifra}</strong> ({sifra}{u?.razred ? `, ${u.razred}` : ''}) – izaberi instrument.</span></div>
         )}
+        <VodicZaInstrumente upit={q} />
         <UvozIzMailova />
         {cekaNalaz && cekaNalaz.length > 0 && (
           <>
@@ -112,19 +117,24 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
         )}
         <div className="info-traka"><Ikona ime="zastava" /><span><strong>Skrining, ne dijagnoza.</strong> Za individualnu primjenu treba saglasnost roditelja. Rezultati su povjerljivi i ne daju se učeniku ni razredu.</span></div>
 
+        <label className="polje">Pretraži instrumente<input type="search" value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="Naziv ili skraćenica" /></label>
+        <label className="polje">Ko popunjava?<select value={inf} onChange={(e) => setInf(e.target.value as Informant | '')}>
+          <option value="">Svi</option>{Object.entries(NAZIV_INFORMANTA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></label>
         <div className="chipovi filteri" role="group" aria-label="Oblast">
           <button type="button" className="chip mali" aria-pressed={!oblast} onClick={() => setOblast('')}>Sve</button>
           {OBLASTI.map((o) => <button key={o} type="button" className="chip mali" aria-pressed={oblast === o} onClick={() => setOblast(oblast === o ? '' : o)}>{o}</button>)}
         </div>
 
-        {OBLASTI.filter((o) => !oblast || o === oblast).map((o) => {
-          const lista = INSTRUMENTI.filter((i) => i.oblast === o);
+        {!filtrirani.length && <p role="status">Nema instrumenata za ovaj izbor.</p>}
+        {OBLASTI.map((o) => {
+          const lista = filtrirani.filter((i) => i.oblast === o);
           if (!lista.length) return null;
           return (
             <div key={o}>
               <div className="naslov-sekcije"><h2>{o}</h2></div>
               {lista.map((i) => (
-                <a key={i.id} className={`alat instr nacin-${i.nacin}`} href={`#/instrumenti/${i.id}${q}`}>
+                <a key={i.id} className={`alat instr nacin-${i.nacin}`} href={`#/instrumenti/${i.id}${q}${inf ? (q ? '&' : '?') + 'informant=' + inf : ''}`}>
                   <span className="alat-ikona" aria-hidden>{i.ikona}</span>
                   <span className="rastegni">
                     <strong>{i.kratko} <span className="instr-naziv">· {i.naziv}</span></strong>
@@ -178,11 +188,14 @@ function TabelaGranica({ ins }: { ins: Instrument }) {
 }
 
 export function InstrumentDetalj({ id, sifra }: { id: string; sifra?: string }) {
+  const kandidat = useRuta().upit.get('informant') as Informant;
   const ins = instrument(id);
   const imeZa = useImeZa();
   const primjene = useLiveQuery(async () => (await db.testiranja.where('instrument').equals(id).toArray()).sort((a, b) => b.datum.localeCompare(a.datum) || b.createdAt.localeCompare(a.createdAt)), [id]);
   if (!ins) return (<><Zaglavlje naslov="Instrument" nazadNa="/instrumenti" /><main className="sadrzaj"><Prazno>Nepoznat instrument.</Prazno></main></>);
   const q = sifra ? `sifra=${enc(sifra)}` : '';
+  const upitPrimjene = new URLSearchParams(q);
+  if (ins.informanti.includes(kandidat)) upitPrimjene.set('informant', kandidat);
   const primjenjiv = ['u-appu', 'bodovanje', 'skale'].includes(ins.nacin);
 
   return (
@@ -207,7 +220,7 @@ export function InstrumentDetalj({ id, sifra }: { id: string; sifra?: string }) 
           {ins.upozorenje && <div className="instr-upozorenje"><Ikona ime="zastava" /> {ins.upozorenje}</div>}
 
           <div className="red-dugmadi" style={{ marginTop: 14 }}>
-            {primjenjiv && <a className="dugme primarno" href={`#/instrumenti/${ins.id}/primjena${q ? `?${q}` : ''}`}><Ikona ime="uredi" /> {ins.nacin === 'u-appu' ? 'Primijeni / unesi odgovore' : 'Unesi bodove'}</a>}
+            {primjenjiv && <a className="dugme primarno" href={`#/instrumenti/${ins.id}/primjena${upitPrimjene.size ? `?${upitPrimjene}` : ''}`}><Ikona ime="uredi" /> {ins.nacin === 'u-appu' ? 'Primijeni / unesi odgovore' : 'Unesi bodove'}</a>}
             {ins.nacin === 'alat' && <a className="dugme primarno" href="#/instrumenti/sociometrija/primjena"><Ikona ime="ucenici" /> Novo sociometrijsko ispitivanje</a>}
             {ins.nacin === 'u-appu' && ins.informanti.map((inf) => (
               <a key={inf} className="dugme" href={`#/print/instrument/${ins.id}?informant=${inf}${q ? `&${q}` : ''}`}><Ikona ime="print" /> Upitnik{ins.informanti.length > 1 ? ` – ${KRATKO_INF[inf]}` : ''}</a>

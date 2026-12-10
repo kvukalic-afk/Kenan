@@ -1,3 +1,4 @@
+import { SKOLSKI_LISTOVI } from '../lib/skolskiListovi';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { Dokument } from './Print';
@@ -43,6 +44,12 @@ export function PrintInstrument({ id }: { id: string }) {
   const ins = instrument(id);
   const sifra = ruta.upit.get('sifra') ?? '';
   const o = useOsoba(sifra);
+  const list = SKOLSKI_LISTOVI.find((l) => l.id === id);
+  if (list) return <Dokument naslov={list.naziv} nazivFajla={list.id} postavke={o.postavke} bezPotpisa>
+    <p>Šifra učenika ____________________　 Datum ____________________</p>
+    <p>{list.uputa}</p>
+    {list.polja.map((tekst) => <div className="polje-radnog-lista" key={tekst}><strong>{tekst}</strong></div>)}
+  </Dokument>;
   if (!ins) return <Poruka>Nepoznat instrument.</Poruka>;
   const inf = (ins.informanti.includes(ruta.upit.get('informant') as Informant) ? ruta.upit.get('informant') : ins.informanti[0]) as Informant;
   if (ruta.upit.get('kljuc') === '1') return <KljucBodovanja ins={ins} postavke={o.postavke} />;
