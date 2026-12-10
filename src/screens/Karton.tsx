@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { obrisiUcenika, postaviUPracenju, sacuvajUcenika } from '../db/repo';
 import { Ikona } from '../components/Ikona';
+import { Avatar } from '../components/Avatar';
 import { Modal, Polje, Potvrda, Prazno, Prekidac, SifraPolje } from '../components/Polja';
 import { RedStavke, StatusOznaka, Zaglavlje, type StavkaVremena } from '../components/Okvir';
 import { useToast } from '../components/Toast';
@@ -72,25 +73,32 @@ export function Karton({ sifra }: { sifra: string }) {
     <>
       <Zaglavlje naslov="Karton učenika" nazadNa="/ucenici" />
       <main className="sadrzaj">
-        <section className="kartica">
-          {punoIme(ucenik) && <div className="ime-krupno">{punoIme(ucenik)}</div>}
-          <div className="karton-zaglavlje">
-            <span className={punoIme(ucenik) ? 'oznaka' : 'sifra-krupno'}>{ucenik.sifra}</span>
-            <span><span className="blijedo">Razred</span> <strong>{ucenik.razred || '–'}</strong></span>
-            {podaci.razrednik && <span><span className="blijedo">Razrednik</span> <strong>{podaci.razrednik}</strong></span>}
-            <span className={`oznaka ${ucenik.status === 'Aktivan' ? 'zelena' : ''}`}>{ucenik.status}</span>
-            {zadnji && <StatusOznaka status={zadnji.statusSlucaja} />}
+        <section className="kartica karton-kartica">
+          <div className="karton-vrh">
+            <Avatar u={ucenik} velicina="veliki" />
+            <div className="karton-id">
+              <div className="ime-krupno">{punoIme(ucenik) || ucenik.sifra}</div>
+              <div className="karton-zaglavlje">
+                {punoIme(ucenik) && <span className="oznaka">{ucenik.sifra}</span>}
+                <span><span className="blijedo">Razred</span> <strong>{ucenik.razred || '–'}</strong></span>
+                {podaci.razrednik && <span><span className="blijedo">Razrednik</span> <strong>{podaci.razrednik}</strong></span>}
+              </div>
+              <div className="karton-zaglavlje">
+                <span className={`oznaka ${ucenik.status === 'Aktivan' ? 'zelena' : ''}`}>{ucenik.status}</span>
+                {zadnji && <StatusOznaka status={zadnji.statusSlucaja} />}
+              </div>
+            </div>
           </div>
-          <div style={{ marginTop: 8 }}>
+          <div style={{ marginTop: 12 }}>
             <Prekidac labela="U praćenju" vrijednost={ucenik.uPracenju} onChange={async (v) => { await postaviUPracenju(ucenik.id, v); toast(v ? 'Učenik je u praćenju ✓' : 'Uklonjen iz praćenja ✓'); }} />
           </div>
           {ucenik.napomena && <p className="blok-teksta" style={{ marginTop: 8 }}>{ucenik.napomena}</p>}
-          <div className="red-dugmadi" style={{ marginTop: 12 }}>
-            <a className="dugme primarno" href={`#/novi/razgovor?sifra=${encodeURIComponent(sifra)}`}><Ikona ime="razgovor" /> + Razgovor</a>
-            <a className="dugme" href={`#/novi/saradnja?sifra=${encodeURIComponent(sifra)}`}><Ikona ime="saradnja" /> + Saradnja</a>
-            <a className="dugme" href={`#/biljeske?sifra=${encodeURIComponent(sifra)}`}><Ikona ime="uredi" /> + Bilješka</a>
+          <div className="karton-akcije">
+            <a className="dugme primarno siroko" href={`#/novi/razgovor?sifra=${encodeURIComponent(sifra)}`}><Ikona ime="razgovor" /> Novi razgovor</a>
+            <a className="dugme" href={`#/biljeske?sifra=${encodeURIComponent(sifra)}`}><Ikona ime="uredi" /> Bilješka</a>
+            <a className="dugme" href={`#/novi/saradnja?sifra=${encodeURIComponent(sifra)}`}><Ikona ime="saradnja" /> Saradnja</a>
             <button type="button" className="dugme" onClick={() => setUredi(true)}><Ikona ime="uredi" /> Uredi</button>
-            <a className="dugme" href={`#/print/karton/${encodeURIComponent(sifra)}`}><Ikona ime="print" /> Preuzmi karton za print</a>
+            <a className="dugme" href={`#/print/karton/${encodeURIComponent(sifra)}`}><Ikona ime="print" /> Print</a>
           </div>
           {(() => { const n = sumnjiveBiljeske(podaci.biljeske, ucenik).length; return n > 0 && (
             <button type="button" className="upozorenje-traka" style={{ marginTop: 12, width: '100%', textAlign: 'left', cursor: 'pointer', padding: '12px 14px', borderRadius: 14, border: '1px solid var(--narandzasta)', background: 'rgba(255,159,28,.1)', font: 'inherit' }} onClick={() => setProvjera(true)}>

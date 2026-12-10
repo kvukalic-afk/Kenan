@@ -5,6 +5,7 @@ import { duplikatiUcenika, postaviRazrednika, sacuvajUcenika, spojiUcenike, uklo
 import { jeSumnjivoIme } from '../lib/periodIzvjestaj';
 import { sumnjiveBiljeske } from '../lib/provjeraBiljeski';
 import { Ikona } from '../components/Ikona';
+import { Avatar } from '../components/Avatar';
 import { Modal, Polje, Prazno, SifraPolje } from '../components/Polja';
 import { StatusOznaka, Zaglavlje } from '../components/Okvir';
 import { useToast } from '../components/Toast';
@@ -59,10 +60,12 @@ export function Ucenici({ pocetniFilter }: { pocetniFilter?: string }) {
     <>
       <Zaglavlje naslov="Učenici" />
       <main className="sadrzaj sirok">
-        <a className="alat" href="#/popravka" style={{ marginBottom: 10 }}><span className="alat-ikona" aria-hidden>🛠</span><span className="rastegni"><strong>Popravi i razvrstaj sve</strong><span>duplikati, lažni učenici, pogrešno svrstane bilješke i razgovori</span></span><Ikona ime="desno" /></a>
-        <button type="button" className="alat" style={{ marginBottom: 10, width: '100%', textAlign: 'left' }} onClick={() => setProvjera(true)}><span className="alat-ikona" aria-hidden>🩺</span><span className="rastegni"><strong>Provjera učenika</strong><span>ručno spajanje duplikata i uklanjanje lažnih učenika</span></span><Ikona ime="desno" /></button>
+        <div className="alati-red">
+          <a href="#/popravka"><span aria-hidden>🛠</span><strong>Popravi sve</strong><small>razvrstaj zapise</small></a>
+          <button type="button" onClick={() => setProvjera(true)}><span aria-hidden>🩺</span><strong>Provjera</strong><small>duplikati</small></button>
+          <a href="#/teskoce"><span aria-hidden>🧩</span><strong>Teškoće</strong><small>nalazi i zadaci</small></a>
+        </div>
         {provjera && <ProvjeraUcenika onZatvori={() => setProvjera(false)} />}
-        <a className="alat" href="#/teskoce" style={{ marginBottom: 10 }}><span className="alat-ikona" aria-hidden>🧩</span><span className="rastegni"><strong>Učenici s teškoćama</strong><span>nalazi, otvoreni zadaci, print spiska</span></span><Ikona ime="desno" /></a>
         <div className="pretraga razdvoji">
           <label htmlFor="trazi" className="sr-only">Pretraga po imenu, šifri ili razredu</label>
           <input id="trazi" type="search" className="rastegni" placeholder="Traži ime, šifru ili razred…" value={upit} onChange={(e) => setUpit(e.target.value)} autoComplete="off" />
@@ -95,7 +98,8 @@ export function Ucenici({ pocetniFilter }: { pocetniFilter?: string }) {
           <ul className="lista">
             {prikazani.map(({ u, broj, zadnji }) => (
               <li key={u.id}>
-                <a className="stavka" href={`#/ucenici/${encodeURIComponent(u.sifra)}`}>
+                <a className="stavka stavka-ucenik" href={`#/ucenici/${encodeURIComponent(u.sifra)}`}>
+                  <Avatar u={u} />
                   <span className="glavno">
                     <span className="red1">
                       <span className="sifra-velika">{punoIme(u) || u.sifra}</span>

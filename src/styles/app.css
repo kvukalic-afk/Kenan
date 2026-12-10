@@ -1094,3 +1094,100 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .dugme.veliko { min-height: 56px; font-size: 1.02rem; font-weight: 700; border-radius: 16px; }
 .ucitavanje-kartica { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; background: var(--povrsina); border: 1px solid color-mix(in srgb, var(--rub) 85%, transparent); font-weight: 600; box-shadow: var(--sjena); }
 .spiner { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--primarna-meka); border-top-color: var(--primarna); animation: vrti 0.8s linear infinite; flex: none; }
+
+/* ================= v5: tipografija, avatari, mirniji detalji ================= */
+
+:root {
+  --font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --kartica: var(--povrsina);
+  --radijus: 18px;
+  --sjena: 0 1px 1px rgba(23, 45, 52, 0.04), 0 2px 4px -1px rgba(23, 45, 52, 0.05), 0 10px 24px -14px rgba(23, 45, 52, 0.18);
+  --sjena-hover: 0 2px 4px rgba(23, 45, 52, 0.05), 0 16px 32px -16px rgba(18, 73, 92, 0.32);
+  --rub-tanki: color-mix(in srgb, var(--rub) 78%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sjena: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 24px -14px rgba(0, 0, 0, 0.7);
+    --sjena-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 16px 32px -16px rgba(0, 0, 0, 0.8);
+  }
+}
+
+body {
+  font-feature-settings: 'cv11', 'ss01';
+  background:
+    radial-gradient(1200px 420px at 50% -180px, color-mix(in srgb, var(--primarna) 9%, transparent), transparent 70%),
+    var(--pozadina);
+  background-attachment: fixed;
+}
+h1, h2, h3 { font-weight: 750; letter-spacing: -0.015em; }
+.brojka .v, .pop-broj, .st-br, .sati-broj, .brojka strong { font-variant-numeric: tabular-nums; }
+::selection { background: color-mix(in srgb, var(--primarna) 24%, transparent); }
+:focus-visible { outline: 2.5px solid var(--fokus); outline-offset: 2px; border-radius: 10px; }
+@media (hover: hover) and (min-width: 900px) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--rub-jak) 70%, transparent); border-radius: 99px; border: 2px solid var(--pozadina); }
+  ::-webkit-scrollbar-track { background: transparent; }
+}
+
+/* kartice i liste – tanji rub, mekša sjena */
+.kartica, .lista, .alat, .pop-sekcija, .pop-opcije { border-color: var(--rub-tanki); box-shadow: var(--sjena); }
+.kartica { padding: 18px; }
+.lista { border-radius: var(--radijus); }
+.stavka { transition: background-color 0.16s, transform 0.15s var(--ease); }
+@media (hover: hover) { .stavka:hover { background: color-mix(in srgb, var(--primarna) 5%, var(--povrsina)); } }
+.stavka:active { background: color-mix(in srgb, var(--primarna) 9%, var(--povrsina)); }
+.alat:hover { box-shadow: var(--sjena-hover); }
+.oznaka { border-radius: 8px; padding: 3px 8px; font-weight: 650; }
+.naslov-sekcije h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--tekst-blijed); }
+.dugme { font-weight: 600; }
+.traka h1 { font-weight: 750; letter-spacing: -0.01em; }
+
+/* avatari s inicijalima */
+.avatar {
+  --av: var(--primarna);
+  display: inline-grid; place-items: center; flex: none; border-radius: 50%;
+  width: 40px; height: 40px; font-size: 0.86rem; font-weight: 750; letter-spacing: 0.02em; line-height: 1;
+  color: #fff; background: linear-gradient(140deg, color-mix(in srgb, var(--av) 78%, #fff), var(--av));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 4px 10px -6px color-mix(in srgb, var(--av) 80%, transparent);
+  user-select: none;
+}
+.avatar.mali { width: 32px; height: 32px; font-size: 0.74rem; }
+.avatar.veliki { width: 60px; height: 60px; font-size: 1.25rem; border-radius: 20px; }
+@media (prefers-color-scheme: dark) {
+  .avatar { background: linear-gradient(140deg, color-mix(in srgb, var(--av) 70%, #fff), color-mix(in srgb, var(--av) 85%, #000)); }
+}
+.stavka-ucenik { gap: 14px; }
+.stavka-ucenik .sifra-velika { font-size: 1rem; letter-spacing: -0.005em; }
+
+/* karton – zaglavlje s avatarom i složenim akcijama */
+.karton-kartica { position: relative; overflow: hidden; }
+.karton-kartica::before {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 84px; pointer-events: none; z-index: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primarna) 8%, transparent), transparent);
+}
+.karton-kartica > * { position: relative; z-index: 1; }
+.karton-vrh { display: flex; gap: 14px; align-items: flex-start; }
+.karton-id { min-width: 0; flex: 1; display: grid; gap: 6px; }
+.karton-id .ime-krupno { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.karton-id .karton-zaglavlje { gap: 6px 14px; font-size: 0.92rem; }
+.karton-akcije { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.karton-akcije .dugme { min-height: 46px; justify-content: center; white-space: nowrap; }
+.karton-akcije .siroko { grid-column: 1 / -1; min-height: 50px; }
+@media (min-width: 700px) {
+  .karton-akcije { grid-template-columns: repeat(4, 1fr); }
+  .karton-akcije .siroko { grid-column: 1 / -1; }
+}
+
+/* učenici – kompaktan red alata */
+.alati-red { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.alati-red > a, .alati-red > button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 12px 11px; min-height: 0;
+  border-radius: 16px; background: var(--povrsina); border: 1px solid var(--rub-tanki); box-shadow: var(--sjena);
+  color: inherit; text-decoration: none; font: inherit; text-align: left; cursor: pointer;
+  transition: transform 0.15s var(--ease), box-shadow 0.2s;
+}
+.alati-red > * > span { font-size: 1.25rem; line-height: 1; margin-bottom: 6px; }
+.alati-red strong { font-size: 0.9rem; line-height: 1.2; }
+.alati-red small { font-size: 0.74rem; color: var(--tekst-blijed); line-height: 1.25; }
+@media (hover: hover) { .alati-red > *:hover { transform: translateY(-1px); box-shadow: var(--sjena-hover); } }
+.alati-red > *:active { transform: scale(0.97); }
