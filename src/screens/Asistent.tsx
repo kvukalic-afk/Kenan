@@ -1,3 +1,5 @@
+import { IzborSifre } from '../components/IzborSifre';
+import { dodajSifru } from '../lib/izborUcenika';
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
@@ -164,6 +166,7 @@ export function Asistent({ pocetnoPitanje }: { pocetnoPitanje?: string }) {
       </main>
       <div className="sticky-dno chat-unos">
         <div className="unutra" style={{ flexDirection: 'column', gap: 6 }}>
+          <IzborSifre onIzaberi={(s) => setUnos((t) => dodajSifru(t, s))} />
           {zaAI.length > 0 && (
             <label className="malo blijedo" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <input type="checkbox" checked={saDokumentima} onChange={(e) => setSaDokumentima(e.target.checked)} /> Uključi moje dokumente ({zaAI.length})

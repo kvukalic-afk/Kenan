@@ -1,3 +1,5 @@
+import { prijedloziUcenika, type UcenikZaIzbor } from '../lib/izborUcenika';
+export type { UcenikZaIzbor } from '../lib/izborUcenika';
 import { createPortal } from 'react-dom';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Ikona } from './Ikona';
@@ -6,7 +8,7 @@ import { diktiranjeChatGPT, transkribuj, type VrstaTeksta } from '../lib/ai';
 import { pocniSnimanje, snimanjePodrzano, type Snimac } from '../lib/snimac';
 import { dodajDane, danasIso, parsirajPrikaz, prikaz } from '../lib/datum';
 import { diktiranjePodrzano, dodajNaKraj, slusaj, type Slusanje } from '../lib/govor';
-import { liciNaIme, ocistiSifru, PORUKA_IME, uporediSifre } from '../lib/sifra';
+import { liciNaIme, ocistiSifru, PORUKA_IME } from '../lib/sifra';
 
 // ---------- Okvir polja ----------
 
@@ -254,27 +256,7 @@ export function DatumPolje({ labela, vrijednost, onChange, obavezno, greska, brz
 
 // ---------- Šifra učenika s autocomplete-om ----------
 
-export interface UcenikZaIzbor { sifra: string; razred: string; ime?: string; prezime?: string }
-
-const veliko = (t: string) => t.toLocaleUpperCase('bs');
 const imeUcenika = (u: UcenikZaIzbor) => [u.ime, u.prezime].filter(Boolean).join(' ');
-
-/** Pretraga po šifri, razredu, imenu ili prezimenu. */
-function useAutocomplete(ucenici: UcenikZaIzbor[], upit: string, iskljuci: string[] = []) {
-  const u = veliko(upit.trim());
-  const rijeci = u.split(/\s+/).filter(Boolean);
-  const pogodak = (x: UcenikZaIzbor) => {
-    if (!u) return true;
-    if (x.sifra.includes(u.replace(/\s/g, '')) || veliko(x.razred) === u) return true;
-    const ime = veliko(imeUcenika(x));
-    return rijeci.length > 0 && rijeci.every((r) => ime.split(/\s+/).some((d) => d.startsWith(r)));
-  };
-  return ucenici
-    .filter((x) => !iskljuci.includes(x.sifra) && pogodak(x))
-    .sort((a, b) => (a.sifra.startsWith(u) ? 0 : 1) - (b.sifra.startsWith(u) ? 0 : 1)
-      || (a.prezime ?? '').localeCompare(b.prezime ?? '', 'bs') || uporediSifre(a.sifra, b.sifra))
-    .slice(0, 8);
-}
 
 function RedPrijedloga({ u }: { u: UcenikZaIzbor }) {
   const ime = imeUcenika(u);
@@ -304,7 +286,7 @@ export function SifraPolje({ labela = 'Učenik (ime ili šifra)', vrijednost, on
   }, [vrijednost]);
 
   const trazimIme = !samoSifra && liciNaIme(tekst);
-  const prijedlozi = useAutocomplete(ucenici, tekst);
+  const prijedlozi = prijedloziUcenika(ucenici, tekst);
   const izabran = ucenici.find((u) => u.sifra === vrijednost);
   const tacno = !!izabran && !trazimIme;
   const upozorenje = samoSifra ? sirovoIme : trazimIme && prijedlozi.length === 0 && tekst.trim().length > 2;
@@ -380,7 +362,7 @@ export function TagSifre({ labela, vrijednost, onChange, ucenici }: {
   const [unos, setUnos] = useState('');
   const [otvoreno, setOtvoreno] = useState(false);
   const [upozorenje, setUpozorenje] = useState(false);
-  const prijedlozi = useAutocomplete(ucenici, unos, vrijednost);
+  const prijedlozi = prijedloziUcenika(ucenici, unos, vrijednost);
 
   const dodaj = (s: string) => {
     const c = ocistiSifru(s);

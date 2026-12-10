@@ -1,3 +1,5 @@
+import { IzborSifre } from '../components/IzborSifre';
+import { dodajSifru } from '../lib/izborUcenika';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
@@ -162,6 +164,7 @@ export function UnosIzTeksta() {
               : ai.faza === 'greska' ? <AIGreskaBlok greska={ai.greska} onNazad={() => ai.setFaza('unos')} onPonovo={() => void pretvori()} />
                 : (
                   <>
+                    <IzborSifre onIzaberi={(s) => { const novi = dodajSifru(dan, s); setDan(novi); pisiDan(novi); }} />
                     <TekstPolje labela="Šta si danas radio/la?" vrijednost={dan} onChange={(v) => { setDan(v); pisiDan(v); }} autoFokus
                       placeholder="Ispričaj ili izdiktiraj kako ti dođe: „Prvi čas zamjena u 7-1, matematika. Na odmoru mi je razrednica 6-2 rekla da Marko često plače. Poslije razgovor s majkom učenika iz 8-1 zbog izostanaka, dogovorili da se javi za sedam dana…“" />
                     <div className="info-traka">
