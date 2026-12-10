@@ -175,8 +175,16 @@ export function obrazacImena(rijec: string): string {
  *  2) samo prezime (bilo kako napisano) → [učenik]
  *  3) samo ime, napisano velikim početnim slovom → [učenik]  (malim slovom se ne dira, npr. "ali" ≠ Ali)
  */
+/** Riječi koje nisu imena – „učenik“ s takvim imenom/prezimenom se ne prepoznaje u tekstu. */
+export const NISU_IMENA = new Set(['individualni', 'razgovor', 'razgovora', 'ucenik', 'ucenica', 'učenik', 'učenica', 'razred', 'razreda', 'razrednik', 'razrednica', 'roditelj', 'roditelji', 'majka', 'otac', 'nastavnik', 'nastavnica', 'psiholog', 'pedagog', 'direktor', 'skola', 'škola', 'sa', 'i', 'u', 'na', 'za', 'je', 'se', 'nije', 'bilješka', 'biljeska', 'savjetovanje', 'nepoznat', 'nepoznata', 'novi', 'nova', 'test', 'x', '?', '???']);
+export const jeSumnjivoIme = (ime: string, prezime: string) => {
+  const d = [ime, prezime].map((x) => (x ?? '').trim().toLocaleLowerCase('bs'));
+  return d.some((x) => !x || x.length < 2 || NISU_IMENA.has(x) || /\d/.test(x));
+};
+
 export function anonimizuj(tekst: string, ucenici: Pick<Ucenik, 'sifra' | 'ime' | 'prezime'>[]): string {
   let t = tekst;
+  ucenici = ucenici.filter((x) => !jeSumnjivoIme(x.ime, x.prezime));
   const granica = (src: string) => `(?<!\\p{L})${src}(?!\\p{L})`;
   // kratka imena (Ali, Ena, Ema…) su i obične riječi, pa se kod njih traži veliko početno slovo
   const punaImena: [string, string, number, string][] = [];
@@ -187,6 +195,10 @@ export function anonimizuj(tekst: string, ucenici: Pick<Ucenik, 'sifra' | 'ime' 
       punaImena.push([`${oi}\\s+${op}`, x.sifra, ime.length + prez.length, z], [`${op}\\s+${oi}`, x.sifra, ime.length + prez.length, z]);
     }
   }
+  // isto ime kod više učenika (duplikat) → ne pogađaj šifru
+  const brojac = new Map<string, Set<string>>();
+  for (const [src, sifra] of punaImena) brojac.set(src.toLowerCase(), new Set([...(brojac.get(src.toLowerCase()) ?? []), sifra]));
+  for (const pi of punaImena) if ((brojac.get(pi[0].toLowerCase())?.size ?? 0) > 1) pi[1] = '[učenik – isto ime ima više učenika]';
   punaImena.sort((a, b) => b[2] - a[2]);
   for (const [src, sifra, , z] of punaImena) t = t.replace(new RegExp(granica(src), z), sifra);
 

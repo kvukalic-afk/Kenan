@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { postaviRazrednika, sacuvajUcenika, uuid } from '../db/repo';
+import { duplikatiUcenika, postaviRazrednika, sacuvajUcenika, spojiUcenike, ukloniUcenikaZadrziZapise, uuid } from '../db/repo';
+import { jeSumnjivoIme } from '../lib/periodIzvjestaj';
+import { sumnjiveBiljeske } from '../lib/provjeraBiljeski';
 import { Ikona } from '../components/Ikona';
 import { Modal, Polje, Prazno, SifraPolje } from '../components/Polja';
 import { StatusOznaka, Zaglavlje } from '../components/Okvir';
@@ -22,6 +24,7 @@ export function Ucenici({ pocetniFilter }: { pocetniFilter?: string }) {
   const [uvoz, setUvoz] = useState(false);
   const [novi, setNovi] = useState(false);
   const [razrednici, setRazrednici] = useState(false);
+  const [provjera, setProvjera] = useState(false);
 
   const podaci = useLiveQuery(async () => {
     const [ucenici, razgovori, razredi] = await Promise.all([db.ucenici.toArray(), db.razgovori.toArray(), db.razredi.toArray()]);
@@ -56,6 +59,8 @@ export function Ucenici({ pocetniFilter }: { pocetniFilter?: string }) {
     <>
       <Zaglavlje naslov="Učenici" />
       <main className="sadrzaj sirok">
+        <button type="button" className="alat" style={{ marginBottom: 10, width: '100%', textAlign: 'left' }} onClick={() => setProvjera(true)}><span className="alat-ikona" aria-hidden>🩺</span><span className="rastegni"><strong>Provjera učenika</strong><span>duplikati, lažni učenici, pogrešno svrstane bilješke</span></span><Ikona ime="desno" /></button>
+        {provjera && <ProvjeraUcenika onZatvori={() => setProvjera(false)} />}
         <a className="alat" href="#/teskoce" style={{ marginBottom: 10 }}><span className="alat-ikona" aria-hidden>🧩</span><span className="rastegni"><strong>Učenici s teškoćama</strong><span>nalazi, otvoreni zadaci, print spiska</span></span><Ikona ime="desno" /></a>
         <div className="pretraga razdvoji">
           <label htmlFor="trazi" className="sr-only">Pretraga po imenu, šifri ili razredu</label>
@@ -300,6 +305,67 @@ function Razrednici({ razredi, postojeci, onZatvori }: { razredi: string[]; post
           <button type="submit" className="dugme primarno">Sačuvaj</button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+function ProvjeraUcenika({ onZatvori }: { onZatvori: () => void }) {
+  const toast = useToast();
+  const p = useLiveQuery(async () => {
+    const [ucenici, biljeske, razgovori, testiranja] = await Promise.all([db.ucenici.toArray(), db.brzeBiljeske.toArray(), db.razgovori.toArray(), db.testiranja.toArray()]);
+    return { ucenici, biljeske, razgovori, testiranja };
+  }, []);
+  const [cilj, setCilj] = useState<Record<string, string>>({});
+  if (!p) return null;
+  const sort = (a: Ucenik, b: Ucenik) => uporediSifre(a.sifra, b.sifra);
+  const dup = duplikatiUcenika(p.ucenici);
+  const sumnjivi = p.ucenici.filter((u) => jeSumnjivoIme(u.ime, u.prezime)).sort(sort);
+  const pogresne = p.ucenici.map((u) => ({ u, n: sumnjiveBiljeske(p.biljeske, u).length, uk: p.biljeske.filter((b) => b.sifra === u.sifra).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+  const brojZapisa = (u: Ucenik) => p.razgovori.filter((r) => r.sifra === u.sifra).length + p.testiranja.filter((t) => t.sifra === u.sifra).length;
+  const opis = (u: Ucenik) => `${u.sifra} · ${punoIme(u) || '(bez imena)'} · ${u.razred || 'bez razreda'}`;
+
+  const spoji = async (iz: Ucenik, uSifra: string) => {
+    const u = p.ucenici.find((x) => x.sifra === uSifra);
+    if (!u) return;
+    if (!confirm(`Spojiti ${opis(iz)} u ${opis(u)}? Svi zapisi prelaze na ${u.sifra}, a ${iz.sifra} se uklanja.`)) return;
+    const n = await spojiUcenike(iz, u);
+    toast(`✓ ${iz.sifra} spojen u ${u.sifra} (${n} zapisa premješteno)`);
+  };
+  const ukloni = async (iz: Ucenik) => {
+    if (!confirm(`Ukloniti ${opis(iz)}? Bilješke i ostali zapisi ostaju, samo bez ovog učenika.`)) return;
+    const n = await ukloniUcenikaZadrziZapise(iz);
+    toast(`✓ ${iz.sifra} uklonjen · ${n} zapisa ostalo bez učenika (možeš ih ponovo razvrstati u Bilješkama)`);
+  };
+  const Akcije = ({ u, prijedlozi }: { u: Ucenik; prijedlozi: Ucenik[] }) => (
+    <div className="red-dugmadi" style={{ flexWrap: 'wrap' }}>
+      <select value={cilj[u.sifra] ?? ''} onChange={(e) => setCilj({ ...cilj, [u.sifra]: e.target.value })} aria-label={`Spoji ${u.sifra} u`}>
+        <option value="">Spoji u… (pravi učenik)</option>
+        {prijedlozi.filter((x) => x.sifra !== u.sifra).map((x) => <option key={x.sifra} value={x.sifra}>{opis(x)}</option>)}
+      </select>
+      <button type="button" className="dugme" disabled={!cilj[u.sifra]} onClick={() => void spoji(u, cilj[u.sifra])}>🔗 Spoji</button>
+      {brojZapisa(u) === 0 && <button type="button" className="dugme" onClick={() => void ukloni(u)}>🗑 Ukloni (zapisi ostaju)</button>}
+    </div>
+  );
+  const sviSort = [...p.ucenici].sort(sort);
+  const nista = !dup.length && !sumnjivi.length && !pogresne.length;
+  return (
+    <Modal naslov="🩺 Provjera učenika" onZatvori={onZatvori}>
+      {nista && <p>✓ Sve izgleda uredno – nema duplikata, sumnjivih učenika ni pogrešno svrstanih bilješki.</p>}
+      {dup.length > 0 && (<>
+        <h3>Isti učenik upisan više puta ({dup.length})</h3>
+        <p className="malo blijedo">Zbog duplikata AI ne zna kojem učeniku pripada bilješka. Spoji duplikat u pravog učenika (obično onaj s nižom šifrom i tačnim razredom).</p>
+        {dup.map((g) => <div key={g[0].sifra} className="kartica" style={{ marginBottom: 8 }}>{g.sort(sort).map((u) => <div key={u.sifra} style={{ marginBottom: 6 }}><strong>{opis(u)}</strong> · {brojZapisa(u)} razgovora/testiranja<Akcije u={u} prijedlozi={g} /></div>)}</div>)}
+      </>)}
+      {sumnjivi.length > 0 && (<>
+        <h3>Sumnjivi učenici ({sumnjivi.length})</h3>
+        <p className="malo blijedo">Bez imena, ili im je ime obična riječ (npr. „razgovor“) – takvi „učenici“ znaju pokupiti tuđe bilješke. AI ih više ne koristi za prepoznavanje.</p>
+        {sumnjivi.map((u) => <div key={u.sifra} className="kartica" style={{ marginBottom: 8 }}><strong>{opis(u)}</strong> · <a href={`#/ucenici/${encodeURIComponent(u.sifra)}`}>otvori karton</a><Akcije u={u} prijedlozi={sviSort} /></div>)}
+      </>)}
+      {pogresne.length > 0 && (<>
+        <h3>Bilješke kod učenika koji u njima nije spomenut</h3>
+        <p className="malo blijedo">Otvori karton i pritisni narandžasto dugme 🧹 da se te bilješke ponovo razvrstaju.</p>
+        <ul className="lista">{pogresne.map(({ u, n, uk }) => <li key={u.sifra}><a className="stavka" href={`#/ucenici/${encodeURIComponent(u.sifra)}`}><span className="glavno"><span className="red1"><strong>{opis(u)}</strong></span><span className="red2">{n} od {uk} bilješki ne spominje ovog učenika</span></span></a></li>)}</ul>
+      </>)}
     </Modal>
   );
 }

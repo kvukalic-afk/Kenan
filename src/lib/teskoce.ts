@@ -34,6 +34,9 @@ export function uskladi(redovi: RedTeskoca[], ucenici: Ucenik[]): StavkaUskladji
       return (a === q || b === q) && (!r.razred || !u.razred || u.razred.split('-')[0] === r.razred.split('-')[0]);
     });
     if (kandidati.length === 1) return { r, ucenik: kandidati[0], ime: kandidati[0].ime, prezime: kandidati[0].prezime };
+    // isto ime, drugi razred (npr. spisak iz prošle godine) – ne pravi duplikat ako je ime jedinstveno
+    const poImenu = ucenici.filter((u) => { const a = n(`${u.ime} ${u.prezime}`), b = n(`${u.prezime} ${u.ime}`), q = n(r.imePrezime); return a === q || b === q; });
+    if (poImenu.length === 1) return { r, ucenik: poImenu[0], ime: poImenu[0].ime, prezime: poImenu[0].prezime };
     // nov učenik: pretpostavka „Prezime Ime“ ako je prvo slovo prezimena ćirilično/… – koristi redoslijed kako je upisan: Ime Prezime
     const ime = dijelovi[0] ?? '', prezime = dijelovi.slice(1).join(' ');
     return { r, novaSifra: `U${String(sljedeci++).padStart(3, '0')}`, ime, prezime };

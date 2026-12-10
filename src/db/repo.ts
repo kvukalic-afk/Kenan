@@ -217,3 +217,57 @@ export async function obrisiSvePodatke() {
   await db.open();
   await inicijalizuj();
 }
+
+/** Spoji duplikat učenika u pravog: svi zapisi prelaze na `u`, duplikat se uklanja (ništa se ne briše od zapisa). */
+export async function spojiUcenike(iz: Ucenik, u: Ucenik): Promise<number> {
+  if (iz.sifra === u.sifra) return 0;
+  const t = sada();
+  let n = 0;
+  await db.transaction('rw', [db.ucenici, db.razgovori, db.saradnja, db.brzeBiljeske, db.analize, db.obrasci, db.testiranja, db.radionice, db.obrisano], async () => {
+    for (const tab of [db.razgovori, db.saradnja, db.brzeBiljeske, db.analize, db.obrasci, db.testiranja] as const) {
+      n += await (tab as typeof db.razgovori).where('sifra').equals(iz.sifra).modify({ sifra: u.sifra, updatedAt: t });
+    }
+    n += await db.radionice.filter((r) => (r.ucenicizaPracenje ?? []).includes(iz.sifra)).modify((r) => {
+      r.ucenicizaPracenje = [...new Set(r.ucenicizaPracenje.map((s) => (s === iz.sifra ? u.sifra : s)))];
+      r.updatedAt = t;
+    });
+    const dopuna: Partial<Ucenik> = { updatedAt: t };
+    if (iz.sTeskocama && !u.sTeskocama) dopuna.sTeskocama = true;
+    if (iz.teskoce && !(u.teskoce ?? '').includes(iz.teskoce)) dopuna.teskoce = [u.teskoce, iz.teskoce].filter(Boolean).join('; ');
+    if (iz.teskoceZadatak && !u.teskoceZadatak) dopuna.teskoceZadatak = iz.teskoceZadatak;
+    if (iz.napomena && !(u.napomena ?? '').includes(iz.napomena)) dopuna.napomena = [u.napomena, iz.napomena].filter(Boolean).join('\n');
+    if (iz.uPracenju && !u.uPracenju) dopuna.uPracenju = true;
+    await db.ucenici.update(u.id, dopuna);
+    await db.ucenici.delete(iz.id);
+    await db.obrisano.put({ id: iz.id, tabela: 'ucenici', deletedAt: t });
+  });
+  return n;
+}
+
+const normIme = (s: string) => s.toLocaleLowerCase('bs').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/\s+/g, ' ').trim();
+
+/** Grupe učenika s istim imenom i prezimenom (vjerovatni duplikati). */
+export function duplikatiUcenika(ucenici: Ucenik[]): Ucenik[][] {
+  const m = new Map<string, Ucenik[]>();
+  for (const x of ucenici) {
+    if (!x.ime?.trim() || !x.prezime?.trim()) continue;
+    const k = [normIme(x.ime), normIme(x.prezime)].sort().join('|');
+    m.set(k, [...(m.get(k) ?? []), x]);
+  }
+  return [...m.values()].filter((g) => g.length > 1);
+}
+
+/** Ukloni (lažnog) učenika, a sve zapise zadrži – samo im se skida šifra. */
+export async function ukloniUcenikaZadrziZapise(iz: Ucenik): Promise<number> {
+  const t = sada();
+  let n = 0;
+  await db.transaction('rw', [db.ucenici, db.razgovori, db.saradnja, db.brzeBiljeske, db.analize, db.obrasci, db.testiranja, db.radionice, db.obrisano], async () => {
+    for (const tab of [db.saradnja, db.brzeBiljeske, db.analize, db.obrasci] as const) {
+      n += await (tab as typeof db.saradnja).where('sifra').equals(iz.sifra).modify({ sifra: '', updatedAt: t });
+    }
+    n += await db.radionice.filter((r) => (r.ucenicizaPracenje ?? []).includes(iz.sifra)).modify((r) => { r.ucenicizaPracenje = r.ucenicizaPracenje.filter((s) => s !== iz.sifra); r.updatedAt = t; });
+    await db.ucenici.delete(iz.id);
+    await db.obrisano.put({ id: iz.id, tabela: 'ucenici', deletedAt: t });
+  });
+  return n;
+}
