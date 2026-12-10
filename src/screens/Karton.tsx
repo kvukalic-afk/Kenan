@@ -260,7 +260,7 @@ function ProvjeraBiljeski({ lista, sifra, onZatvori }: { lista: BrzaBiljeska[]; 
       let k = 0;
       for (const id of ids) {
         setRadi(`🤖 AI ponovo razvrstava ${++k}/${ids.length}…`);
-        try { await obradiBiljesku(id); } catch { /* ostaje bez učenika */ }
+        try { await obradiBiljesku(id, { zadrziTekst: true }); } catch { /* ostaje bez učenika */ }
       }
     }
     toast(`✓ ${ids.length} ${ids.length === 1 ? 'bilješka uklonjena' : 'bilješki uklonjeno'} iz kartona ${sifra}${imaKljuc() ? ' i ponovo razvrstano' : ''}`);

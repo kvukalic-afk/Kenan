@@ -819,7 +819,7 @@ function UvozIzMailova() {
   };
 
   if (!otvoren) {
-    return <button type="button" className="dugme sekundarno puno" onClick={() => setOtvoren(true)}>📥 Uvezi rezultate iz e-mailova</button>;
+    return <button type="button" className="dugme blok" onClick={() => setOtvoren(true)}>📥 Uvezi rezultate iz e-mailova</button>;
   }
   const spremno = stavke.filter((s) => s.ins && poSifri.get(s.sifra)).length;
   return (
@@ -855,7 +855,7 @@ function UvozIzMailova() {
           {imaKljuc()
             ? <label className="malo"><input type="checkbox" checked={saAI} onChange={(e) => setSaAI(e.target.checked)} /> Odmah napravi AI nalaz (rezultat + tvoje mišljenje) za svakog s upisanim mišljenjem</label>
             : <p className="malo blijedo">Nema AI ključa – nakon spremanja otvori testiranje i pritisni 🧠 Napravi izvještaj (preko ChatGPT/Claude).</p>}
-          <button type="button" className="dugme puno" disabled={!spremno || !!radi} onClick={sacuvajSve}>{radi || `Sačuvaj u karton (${spremno})`}</button>
+          <button type="button" className="dugme primarno blok" disabled={!spremno || !!radi} onClick={sacuvajSve}>{radi || `Sačuvaj u karton (${spremno})`}</button>
         </>
       )}
     </section>

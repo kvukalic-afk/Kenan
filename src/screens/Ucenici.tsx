@@ -59,7 +59,8 @@ export function Ucenici({ pocetniFilter }: { pocetniFilter?: string }) {
     <>
       <Zaglavlje naslov="Učenici" />
       <main className="sadrzaj sirok">
-        <button type="button" className="alat" style={{ marginBottom: 10, width: '100%', textAlign: 'left' }} onClick={() => setProvjera(true)}><span className="alat-ikona" aria-hidden>🩺</span><span className="rastegni"><strong>Provjera učenika</strong><span>duplikati, lažni učenici, pogrešno svrstane bilješke</span></span><Ikona ime="desno" /></button>
+        <a className="alat" href="#/popravka" style={{ marginBottom: 10 }}><span className="alat-ikona" aria-hidden>🛠</span><span className="rastegni"><strong>Popravi i razvrstaj sve</strong><span>duplikati, lažni učenici, pogrešno svrstane bilješke i razgovori</span></span><Ikona ime="desno" /></a>
+        <button type="button" className="alat" style={{ marginBottom: 10, width: '100%', textAlign: 'left' }} onClick={() => setProvjera(true)}><span className="alat-ikona" aria-hidden>🩺</span><span className="rastegni"><strong>Provjera učenika</strong><span>ručno spajanje duplikata i uklanjanje lažnih učenika</span></span><Ikona ime="desno" /></button>
         {provjera && <ProvjeraUcenika onZatvori={() => setProvjera(false)} />}
         <a className="alat" href="#/teskoce" style={{ marginBottom: 10 }}><span className="alat-ikona" aria-hidden>🧩</span><span className="rastegni"><strong>Učenici s teškoćama</strong><span>nalazi, otvoreni zadaci, print spiska</span></span><Ikona ime="desno" /></a>
         <div className="pretraga razdvoji">

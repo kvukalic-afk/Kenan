@@ -18,3 +18,13 @@ describe('parsiranje razreda', () => {
     expect(parsirajOdgovor('{"sroceno":"x","kategorija":"","sifra":"","razred":" 6-3 ","osobe":[],"veza":"","prijedlog":""}')?.razred).toBe('6-3');
   });
 });
+
+import { odjeljenjaUTekstu } from '../src/lib/autoObrada';
+describe('odjeljenje iz teksta', () => {
+  it('prepoznaje 6-3, VI-3, 6/3 i ne pogađa datume', () => {
+    const o = ['6-3', '7-2', '8-1'];
+    expect(odjeljenjaUTekstu('grupa iz 6-3 se svađala', o)).toEqual(['6-3']);
+    expect(odjeljenjaUTekstu('učenici VI-3 i 7/2', o)).toEqual(['6-3', '7-2']);
+    expect(odjeljenjaUTekstu('dana 10.12.2026 u 9-1', o)).toEqual([]);
+  });
+});

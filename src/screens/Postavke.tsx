@@ -40,6 +40,7 @@ export function Postavke({ otvoriKopiju }: { otvoriKopiju?: boolean }) {
     <>
       <Zaglavlje naslov="Postavke" nazadNa="/" />
       <main className="sadrzaj">
+        <a className="alat" href="#/popravka" style={{ marginBottom: 12 }}><span className="alat-ikona" aria-hidden>🛠</span><span className="rastegni"><strong>Popravi i razvrstaj sve</strong><span>provjera svih učenika i zapisa, ponovno AI razvrstavanje, poništavanje</span></span><Ikona ime="desno" /></a>
         <section className="kartica">
           <h2>Škola i psiholog</h2>
           <Polje labela="Naziv škole" id="p-skola">

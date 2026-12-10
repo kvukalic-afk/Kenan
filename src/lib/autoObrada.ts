@@ -54,8 +54,19 @@ async function kontekst(b: BrzaBiljeska): Promise<string> {
   return relevantni.map((z) => `- ${z.datum} · ${z.naslov}${z.sifre.length ? ` · ${z.sifre.join(', ')}` : ''}: ${z.tekst.replace(/\s+/g, ' ').slice(0, 240)}`).join('\n');
 }
 
+const RIMSKI: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4', V: '5', VI: '6', VII: '7', VIII: '8', IX: '9' };
+/** Odjeljenja iz ponuđenog spiska koja su doslovno napisana u tekstu: „6-3“, „6/3“, „6.3“, „VI-3“, „VI3“. */
+export function odjeljenjaUTekstu(tekst: string, odjeljenja: string[]): string[] {
+  const nadjeno = new Set<string>();
+  for (const m of tekst.matchAll(/(?<![\p{L}\d])(IX|VIII|VII|VI|IV|V|III|II|I|[1-9])\s*[-./]?\s*([1-9])(?![\d])/gu)) {
+    const o = `${RIMSKI[m[1]] ?? m[1]}-${m[2]}`;
+    if (odjeljenja.includes(o)) nadjeno.add(o);
+  }
+  return [...nadjeno];
+}
+
 /** Obradi jednu bilješku. Vraća true ako je obrađena. Baca AIGreska ako AI nije dostupan. */
-export async function obradiBiljesku(id: string): Promise<boolean> {
+export async function obradiBiljesku(id: string, opcije: { zadrziTekst?: boolean } = {}): Promise<boolean> {
   const b = await db.brzeBiljeske.get(id);
   if (!b) return false;
   const ucenici = await db.ucenici.toArray();
@@ -73,13 +84,19 @@ export async function obradiBiljesku(id: string): Promise<boolean> {
   // – i samo ako je taj učenik stvarno spomenut u tekstu bilješke (imenom ili šifrom), a ne pogođen iz ranijih zapisa
   const tekstAnon = (await anonimizujSve(b.tekst)).toUpperCase();
   const spomenut = jeIspravnaSifra(r.sifra) && new RegExp(`\\b${r.sifra}\\b`).test(tekstAnon);
-  const sifra = b.sifra || (spomenut && sifre.has(r.sifra) ? r.sifra : '');
+  // postojeći učenik ostaje ako ga je izabrao psiholog ili je spomenut u tekstu; inače ga zamijeni AI-jev (spomenuti) učenik
+  const stari = ucenici.find((u) => u.sifra === b.sifra);
+  const stariVazi = !!b.sifra && (!!b.sifraRucno || (!!stari && spominjeUcenika(`${b.tekst}\n${b.sroceno ?? ''}`, stari)));
+  const aiVazi = spomenut && sifre.has(r.sifra);
+  const sifra = stariVazi ? b.sifra : aiVazi ? r.sifra : b.sifra;
   const osobe = [...new Set([...(b.osobe ?? []), ...r.osobe])];
   // odjeljenje: ručno izabrano > AI > razred učenika > "razrednik X-Y" iz osoba
   const izOsoba = osobe.map((o) => /razrednik\S*\s+(\S+)/i.exec(o)?.[1]).find((x) => x && odjeljenja.includes(x));
-  const razred = b.razred || (r.razred && odjeljenja.includes(r.razred) ? r.razred : '') || ucenici.find((u) => u.sifra === sifra)?.razred || izOsoba || '';
+  // odjeljenje: ručno > tačno jedno odjeljenje napisano u tekstu (npr. „6-3“) > odjeljenje učenika > AI > „razrednik X-Y“
+  const doslovno = odjeljenjaUTekstu(b.tekst, odjeljenja);
+  const razred = b.razred || (doslovno.length === 1 ? doslovno[0] : '') || ucenici.find((u) => u.sifra === sifra)?.razred || (r.razred && odjeljenja.includes(r.razred) ? r.razred : '') || izOsoba || '';
   await db.brzeBiljeske.update(id, {
-    sroceno: r.sroceno || b.sroceno, kategorija, sifra, razred, osobe,
+    sroceno: opcije.zadrziTekst && b.sroceno?.trim() ? b.sroceno : r.sroceno || b.sroceno, kategorija, sifra, razred, osobe,
     aiVeza: r.veza, aiPrijedlog: r.prijedlog, aiObradjeno: new Date().toISOString(),
     obradjena: true, updatedAt: new Date().toISOString(),
   });
@@ -105,9 +122,9 @@ export async function razvrstajSve(napredak?: (gotovo: number, ukupno: number) =
   let n = 0;
   for (const [i, b] of lista.entries()) {
     const u = ucenici.find((x) => x.sifra === b.sifra);
-    const ocisti = b.sifra && (!u || !spominjeUcenika(`${b.tekst}\n${b.sroceno ?? ''}`, u));
+    const ocisti = b.sifra && !b.sifraRucno && (!u || !spominjeUcenika(`${b.tekst}\n${b.sroceno ?? ''}`, u));
     await db.brzeBiljeske.update(b.id, { ...(ocisti ? { sifra: '' } : {}), razred: '' });
-    if (await obradiBiljesku(b.id)) n++;
+    if (await obradiBiljesku(b.id, { zadrziTekst: true })) n++;
     napredak?.(i + 1, lista.length);
   }
   return n;

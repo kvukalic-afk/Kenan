@@ -61,7 +61,7 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra }: { pocetniTab?: string
     if (!tekst.trim()) return;
     const t = new Date().toISOString();
     const noviId = uuid();
-    await db.brzeBiljeske.add({ id: noviId, datum: danasIso(), sifra, tekst: tekst.trim(), sroceno: '', obradjena: false, kategorija, osobe, createdAt: t, updatedAt: t });
+    await db.brzeBiljeske.add({ id: noviId, datum: danasIso(), sifra, ...(sifra ? { sifraRucno: true } : {}), tekst: tekst.trim(), sroceno: '', obradjena: false, kategorija, osobe, createdAt: t, updatedAt: t });
     setTekst('');
     setSifra('');
     setOsobe([]);
@@ -371,7 +371,7 @@ function UrediBiljesku({ b, onZatvori }: { b: BrzaBiljeska; onZatvori: () => voi
       <div className="red-dugmadi">
         <button type="button" className="dugme" onClick={onZatvori}>Odustani</button>
         <button type="button" className="dugme primarno" onClick={async () => {
-          await db.brzeBiljeske.update(b.id, { tekst: tekst.trim(), sroceno, sifra, kategorija, razred: razredB, updatedAt: new Date().toISOString() });
+          await db.brzeBiljeske.update(b.id, { tekst: tekst.trim(), sroceno, sifra, ...(sifra !== b.sifra ? { sifraRucno: !!sifra } : {}), kategorija, razred: razredB, updatedAt: new Date().toISOString() });
           toast('Sačuvano ✓'); onZatvori();
         }}>Sačuvaj</button>
       </div>

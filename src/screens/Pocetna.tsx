@@ -15,6 +15,7 @@ import { sljedeceObaveze, spremnost } from '../lib/dokumentacija';
 import { brifingZaAI, napraviBrifing, type Brifing } from '../lib/brifing';
 import { BRIFING_SISTEM } from '../lib/aiAlati';
 import { nazivAI } from '../lib/ai';
+import { useBrojProblema } from './Popravka';
 
 function pozdrav(): string {
   const h = new Date().getHours();
@@ -29,6 +30,7 @@ function pinPodsjetnikSkriven(): boolean {
 const mn = (n: number, jedan: string, dva: string, pet: string) => (n % 10 === 1 && n % 100 !== 11 ? jedan : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? dva : pet);
 
 export function Pocetna() {
+  const brojProblema = useBrojProblema();
   const postavke = usePostavke();
   const kon = useKontrola();
   const [bezPinaSkriveno, setBezPinaSkriveno] = useState(pinPodsjetnikSkriven);
@@ -98,6 +100,14 @@ export function Pocetna() {
             <Ikona ime="iskra" /> Šta da danas prvo uradim?
           </button>
         </section>
+
+        {brojProblema > 0 && (
+          <a className="obavijest-popravka" href="#/popravka">
+            <span className="op-ikona" aria-hidden>🛠</span>
+            <span className="rastegni"><strong>{brojProblema} {brojProblema === 1 ? 'zapis treba' : 'zapisa treba'} provjeriti</strong><span>Pogrešno svrstane bilješke ili duplikati učenika – popravi jednim dodirom</span></span>
+            <Ikona ime="desno" />
+          </a>
+        )}
 
         <a className="brza-biljeska" href="#/biljeske">
           <span className="bb-ikona"><Ikona ime="uredi" /></span>

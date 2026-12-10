@@ -33,6 +33,7 @@ import { InstrumentDetalj, Instrumenti, Primjena, Sociometrija } from './screens
 import { Popuni } from './screens/Popuni';
 import { Pretraga } from './screens/Pretraga';
 import { Teskoce } from './screens/Teskoce';
+import { Popravka } from './screens/Popravka';
 import { RasporedCasova } from './screens/RasporedCasova';
 import { ProgramRadionica, RadionicaProgramaDetalj } from './screens/ProgramRadionica';
 import { PrintProgram, PrintProgramRadionica, PrintRadniList } from './print/PrintProgram';
@@ -170,6 +171,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
   else if (d0 === 'ai') ekran = <PametniAlati />;
   else if (d0 === 'popuni' && d1) { navigacija = false; ekran = <Popuni key={d1} id={d1} email={ruta.upit.get('m') ?? undefined} skola={ruta.upit.get('s') ?? undefined} />; }
   else if (d0 === 'raspored') ekran = <RasporedCasova key={ruta.upit.get('odjeljenje') ?? ''} odjeljenje={ruta.upit.get('odjeljenje') ?? undefined} />;
+  else if (d0 === 'popravka') ekran = <Popravka />;
   else if (d0 === 'teskoce') ekran = <Teskoce urediSifru={ruta.upit.get('sifra') ?? undefined} />;
   else if (d0 === 'kalendar') ekran = <Kalendar od={ruta.upit.get('od') ?? undefined} do={ruta.upit.get('do') ?? undefined} />;
   else if (d0 === 'pretraga') ekran = <Pretraga pocetno={ruta.upit.get('q') ?? ''} />;

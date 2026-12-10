@@ -160,13 +160,31 @@ export function sazetakPerioda(b: BrojePerioda, od: string, do_: string): string
  * "Marija" → Marij…, "Petar" → Petar…/Petr… (nepostojano a), "Petrović" → Petrović… (Petrovića, Petrovićem).
  */
 export function obrazacImena(rijec: string): string {
-  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const osnove = new Set<string>([rijec]);
   const bezSamoglasnika = rijec.replace(/[aeiou]$/i, '');
   if (bezSamoglasnika.length >= 3) osnove.add(bezSamoglasnika);
   const nepostojano = /^(.{2,})a([^aeiou])$/i.exec(rijec);
   if (nepostojano) osnove.add(nepostojano[1] + nepostojano[2]);
-  return `(?:${[...osnove].sort((a, b) => b.length - a.length).map(esc).join('|')})\\p{L}{0,3}`;
+  return `(?:${[...osnove].sort((a, b) => b.length - a.length).map(bezKvacica).join('|')})\\p{L}{0,3}`;
+}
+
+/** Regex izvor koji ne mari za kvačice: „Testčević“ = „Testcevic“ = „Testčevic“, „Đulić“ = „Djulic“. */
+export function bezKvacica(rijec: string): string {
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const GRUPE: Record<string, string> = { c: 'cčć', č: 'cčć', ć: 'cčć', s: 'sš', š: 'sš', z: 'zž', ž: 'zž' };
+  let out = '';
+  for (let i = 0; i < rijec.length; i++) {
+    const ch = rijec[i], mal = ch.toLocaleLowerCase('bs'), veliko = ch !== mal;
+    const sljedece = (rijec[i + 1] ?? '').toLocaleLowerCase('bs');
+    if (mal === 'đ' || (mal === 'd' && sljedece === 'j')) {
+      out += veliko ? '(?:Đ|D[jJ])' : '(?:đ|dj)';
+      if (mal === 'd') i++;
+    } else if (GRUPE[mal]) {
+      const g = veliko ? GRUPE[mal].toLocaleUpperCase('bs') : GRUPE[mal];
+      out += `[${g}]`;
+    } else out += esc(ch);
+  }
+  return out;
 }
 
 /**
