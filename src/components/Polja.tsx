@@ -218,7 +218,7 @@ export function DatumPolje({ labela, vrijednost, onChange, obavezno, greska, brz
     if (v === '') { setNeispravno(false); onChange(''); return; }
     const iso = parsirajPrikaz(v);
     setNeispravno(!iso);
-    if (iso) onChange(iso);
+    onChange(iso ?? v);
   };
 
   const otvoriKalendar = () => {

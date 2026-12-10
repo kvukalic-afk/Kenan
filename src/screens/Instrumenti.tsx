@@ -10,7 +10,7 @@ import { linkZaPopunjavanje, ProfilPrikaz, QRKod } from '../components/Profil';
 import { sacuvajPostavke } from '../db/repo';
 import { usePostavke } from '../lib/podaci';
 import { useToast } from '../components/Toast';
-import { danasIso, prikaz } from '../lib/datum';
+import { izIso, danasIso, prikaz } from '../lib/datum';
 import { idi, useRuta } from '../lib/router';
 import { useImenik } from '../lib/podaci';
 import {
@@ -413,6 +413,7 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
   };
 
   const sacuvaj = async () => {
+    if (!izIso(datum)) return setGreska('Upiši ispravan datum primjene.');
     if (!sifra) return setGreska('Izaberi učenika.');
     if (!ucenik) return setGreska('Učenik s tom šifrom nije u appu – dodaj ga prvo u Učenike.');
     setCuva(true);
@@ -617,6 +618,7 @@ export function Sociometrija({ testId, razred: pocRazred }: { testId?: string; r
   });
 
   const sacuvaj = async () => {
+    if (!izIso(datum)) return toast('Upiši ispravan datum ispitivanja.', 'greska');
     if (!razred || !djeca.length) return;
     setCuva(true);
     try {

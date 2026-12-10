@@ -12,7 +12,7 @@
 // Parser je tolerantan: ignoriše ``` ograde, **bold**, crtice na početku reda,
 // velika/mala slova i naša slova u nazivima polja.
 
-import { dodajDane, parsirajPrikaz } from './datum';
+import { dodajDane, izIso, parsirajPrikaz } from './datum';
 import { jeIspravnaSifra, normalizujRazred, ocistiSifru } from './sifra';
 import type { Aktivnost, BrzaBiljeska, Kategorija, Radionica, Razgovor, Saradnja, StavkaSifrarnika, Ucenik, VrstaUnosa } from '../types';
 
@@ -107,7 +107,7 @@ function parsirajDatum(v: string, osnova: string): string | null {
   if (n === 'sutra') return dodajDane(osnova, 1);
   const za = /^(?:za |\+ ?)?(\d{1,3}) ?dan[a]?$/.exec(n) ?? /^\+ ?(\d{1,3})$/.exec(v.trim());
   if (za) return dodajDane(osnova, Number(za[1]));
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) return v.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) return izIso(v.trim()) ? v.trim() : null;
   return parsirajPrikaz(v.trim().replace(/\.$/, ''));
 }
 
