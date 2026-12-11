@@ -7,7 +7,7 @@
 // - Bez ključa radi rezervni način: "kopiraj za AI" → zalijepi u ChatGPT/Claude → zalijepi odgovor.
 
 import { anonimizuj, zamijeniPunaImena } from './periodIzvjestaj';
-import { zamijeniRazrednike } from './veze';
+import { napraviRazrjesavac, sifrirajPrepoznate, zamijeniRazrednike } from './veze';
 import { db } from '../db/db';
 
 // ---------- postavke ----------
@@ -94,9 +94,11 @@ export const diktiranjeChatGPT = () => {
 // ---------- anonimizacija ----------
 
 /** Imena učenika → šifre; imena razrednika → "razrednik 7-1". Spisak se čita iz baze. */
-export async function anonimizujSve(tekst: string): Promise<string> {
+export async function anonimizujSve(tekst: string, opcije: { poznati?: string[] } = {}): Promise<string> {
   if (!tekst) return tekst;
   const [ucenici, razredi] = await Promise.all([db.ucenici.toArray(), db.razredi.toArray()]);
+  // 0) samo ime / prezime učenika kojeg je aplikacija sigurno prepoznala (ili ga je psiholog izabrao) → šifra
+  tekst = sifrirajPrepoznate(tekst, napraviRazrjesavac(ucenici, razredi), (opcije.poznati ?? []).filter(Boolean));
   // 1) puna imena učenika → šifre (prije razrednika: isto prezime učenika i razrednika je često)
   // 2) razrednici (puno ime, prezime ili samo ime u kontekstu) → „razrednik 7-2“
   // 3) preostala imena i prezimena učenika → [učenik]

@@ -17,6 +17,7 @@ import { obradiBiljesku, obradiSveNeobradjene, razvrstajSve } from '../lib/autoO
 import { imaKljuc } from '../lib/ai';
 import { idi } from '../lib/router';
 import { napraviRazrjesavac, type Razrjesenje } from '../lib/veze';
+import { sifreUImena } from '../lib/izborUcenika';
 import { cekaPotvrdu, moguciZaBiljesku } from '../lib/sedmica';
 import { punoIme, type BrzaBiljeska, type Ucenik } from '../types';
 
@@ -356,7 +357,7 @@ function KarticaBiljeske({ b, ime, razred, rjesavac, poSifri }: { b: BrzaBiljesk
       {b.sroceno && !original ? (
         <>
           <div className="ai-oznaka">✨ Stručno sročeno</div>
-          <p className="tekst-biljeske">{b.sroceno}</p>
+          <p className="tekst-biljeske">{sifreUImena(b.sroceno, poSifri)}</p>
           <button type="button" className="dugme tiho malo" style={{ minHeight: 32, padding: '2px 6px' }} onClick={() => setOriginal(true)}>Prikaži original</button>
         </>
       ) : (
@@ -367,8 +368,8 @@ function KarticaBiljeske({ b, ime, razred, rjesavac, poSifri }: { b: BrzaBiljesk
       )}
       {(b.aiVeza || b.aiPrijedlog) && (
         <div className="ai-veza">
-          {b.aiVeza && <p><strong>🔗 Veza:</strong> {b.aiVeza}</p>}
-          {b.aiPrijedlog && <p><strong>➜ Prijedlog:</strong> {b.aiPrijedlog}</p>}
+          {b.aiVeza && <p><strong>🔗 Veza:</strong> {sifreUImena(b.aiVeza, poSifri)}</p>}
+          {b.aiPrijedlog && <p><strong>➜ Prijedlog:</strong> {sifreUImena(b.aiPrijedlog, poSifri)}</p>}
         </div>
       )}
       <div className="red-dugmadi akcije" style={{ marginTop: 10 }}>

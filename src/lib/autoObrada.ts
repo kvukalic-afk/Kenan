@@ -95,6 +95,16 @@ export function izaberiUcenika(
   return { sifra: b.sifra, zakljucena: !!b.sifraZakljucena, razlog: b.sifraRazlog ?? '' };
 }
 
+/** Ako je bilješka samo o jednom učeniku, „[učenik]“ / „nepoznati učenik“ u AI tekstu → njegova šifra. */
+export function popuniUcenika(tekst: string, sifra: string, rz: Pick<Razrjesenje, 'direktno' | 'kandidati'>): string {
+  if (!tekst || !sifra) return tekst;
+  const drugi = new Set([...rz.direktno, ...rz.kandidati.map((k) => k.sifra)].filter((s) => s !== sifra));
+  if (drugi.size) return tekst;
+  return tekst
+    .replace(/\[u[čc]eni(?:k|ca)[^\]]*\]/gi, sifra)
+    .replace(/\b(nepoznat(?:i|a|og|oj|om|u)?|neimenovan(?:i|a|og|oj|om|u)?)\s+(u[čc]eni(?:k|ca|ka|ku|kom|ce|ci|com|cu))\b/gi, `$2 ${sifra}`);
+}
+
 /** Obradi jednu bilješku. Vraća true ako je obrađena. Baca AIGreska ako AI nije dostupan. */
 export async function obradiBiljesku(id: string, opcije: { zadrziTekst?: boolean } = {}): Promise<boolean> {
   const b = await db.brzeBiljeske.get(id);
@@ -103,23 +113,27 @@ export async function obradiBiljesku(id: string, opcije: { zadrziTekst?: boolean
   const odjeljenja = [...new Set([...(await db.razredi.toArray()).map((r) => r.razred), ...ucenici.map((u) => u.razred)].filter(Boolean))].sort();
   // ko je spomenut i ko sve može biti učenik opisan posredno (razrednik, razred, samo ime…)
   const { rz, blok } = await kontekstVeza(b.tekst, { iskljuciKljuc: `biljeska:${b.id}` });
+  // učenik kojeg je psiholog izabrao (ili ga je aplikacija povezala po imenu) – njegovo ime u tekstu ide AI-ju kao šifra
+  const poznati = b.sifra && (b.sifraRucno || !b.sifraZakljucena) ? [b.sifra] : [];
   const poruka = await anonimizujSve(
     `PONUĐENE VRSTE: ${KATEGORIJE_BILJESKI.join(' | ')}\nPONUĐENA ODJELJENJA: ${odjeljenja.join(', ') || '(nema)'}\n\nRANIJI ZAPISI:\n${(await kontekst(b)) || '(nema)'}\n\n` +
     (blok ? `PODACI IZ APLIKACIJE:\n${blok}\n\n` : '') +
     `NOVA BILJEŠKA (${b.datum}${b.sifra ? `, označen učenik ${b.sifra}` : ''}${b.osobe?.length ? `, osobe: ${b.osobe.join(', ')}` : ''}):\n${b.tekst}`,
+    { poznati },
   );
   const odgovor = await generisi({ sistem: OBRADA_SISTEM, poruke: [{ uloga: 'user', tekst: poruka }], napor: 'low', maxTokens: 1500 });
   const r = parsirajOdgovor(odgovor);
   if (!r) return false;
   const kategorija = KATEGORIJE_BILJESKI.includes(r.kategorija) ? r.kategorija : b.kategorija;
-  const izbor = izaberiUcenika(b, r, rz, ucenici, (await anonimizujSve(b.tekst)).toUpperCase());
+  const izbor = izaberiUcenika(b, r, rz, ucenici, (await anonimizujSve(b.tekst, { poznati })).toUpperCase());
   const sifra = izbor.sifra;
+  const sroceno = popuniUcenika(r.sroceno, sifra, rz);
   const osobe = [...new Set([...(b.osobe ?? []), ...r.osobe])];
   // odjeljenje: ručno > tragovi iz teksta (6-3, „razrednica Ermina“, „šestog trećeg“) > odjeljenje učenika > AI > „razrednik X-Y“ iz osoba
   const izOsoba = osobe.map((o) => /razrednik\S*\s+(\S+)/i.exec(o)?.[1]).find((x) => x && odjeljenja.includes(x));
   const razred = b.razred || (rz.odjeljenja.length === 1 ? rz.odjeljenja[0] : '') || ucenici.find((u) => u.sifra === sifra)?.razred || (r.razred && odjeljenja.includes(r.razred) ? r.razred : '') || izOsoba || '';
   await db.brzeBiljeske.update(id, {
-    sroceno: opcije.zadrziTekst && b.sroceno?.trim() ? b.sroceno : r.sroceno || b.sroceno, kategorija, sifra, razred, osobe,
+    sroceno: opcije.zadrziTekst && b.sroceno?.trim() ? b.sroceno : sroceno || b.sroceno, kategorija, sifra, razred, osobe,
     sifraZakljucena: izbor.zakljucena, sifraRazlog: izbor.razlog,
     aiVeza: r.veza, aiPrijedlog: r.prijedlog, aiObradjeno: new Date().toISOString(),
     obradjena: true, updatedAt: new Date().toISOString(),
