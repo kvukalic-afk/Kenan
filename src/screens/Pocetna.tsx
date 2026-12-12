@@ -13,6 +13,8 @@ import { punoIme } from '../types';
 import { useKontrola } from '../lib/useKontrola';
 import { sljedeceObaveze, spremnost } from '../lib/dokumentacija';
 import { brifingZaAI, napraviBrifing, type Brifing } from '../lib/brifing';
+import { ponuditiZatvaranje, pregledSedmice } from '../lib/sedmica';
+import { napraviRazrjesavac } from '../lib/veze';
 import { BRIFING_SISTEM } from '../lib/aiAlati';
 import { nazivAI } from '../lib/ai';
 import { useBrojProblema } from './Popravka';
@@ -37,14 +39,14 @@ export function Pocetna() {
   const [aiBrifing, setAiBrifing] = useState(false);
   const pinUkljucen = useLiveQuery(async () => !!(await db.postavke.get('postavke'))?.pinHash, []);
   const podaci = useLiveQuery(async () => {
-    const [razgovori, radionice, saradnja, ucenici, aktivnosti, brzeBiljeske] = await Promise.all([
+    const [razgovori, radionice, saradnja, ucenici, aktivnosti, brzeBiljeske, razredi] = await Promise.all([
       db.razgovori.toArray(), db.radionice.toArray(), db.saradnja.toArray(), db.ucenici.toArray(), db.aktivnosti.toArray(),
-      db.brzeBiljeske.toArray(),
+      db.brzeBiljeske.toArray(), db.razredi.toArray(),
     ]);
     const dani = new Map<string, number>();
     for (const x of [...razgovori, ...radionice, ...saradnja, ...aktivnosti, ...brzeBiljeske]) dani.set(x.datum, (dani.get(x.datum) ?? 0) + 1);
     const plan = new Set(razgovori.map((r) => r.datumSljedecegKontakta).filter(Boolean));
-    return { razgovori, radionice, saradnja, ucenici, aktivnosti, brzeBiljeske, dani: { broj: dani, plan } };
+    return { razgovori, radionice, saradnja, ucenici, aktivnosti, brzeBiljeske, razredi, dani: { broj: dani, plan } };
   }, []);
 
   if (!podaci || !kon) return <Zaglavlje naslov="Evidencija psihologa" />;
@@ -57,6 +59,8 @@ export function Pocetna() {
     danas, razgovori: podaci.razgovori, biljeske: podaci.brzeBiljeske, ucenici: podaci.ucenici,
     ulaz: podaci, obaveze: kon.stanje, pocetakRada: postavke.pocetakRada,
   });
+
+  const ps = pregledSedmice({ danas, ulaz: podaci, biljeske: podaci.brzeBiljeske, ucenici: podaci.ucenici, rjesavac: napraviRazrjesavac(podaci.ucenici, podaci.razredi), zadnjaKopija: postavke.zadnjaKopija });
 
   const brojke = [
     { v: podaci.razgovori.filter((r) => r.datum?.startsWith(mjesec)).length, o: 'razgovora' },
@@ -125,6 +129,20 @@ export function Pocetna() {
           <a href="#/novi/aktivnost"><span className="bu-ikona aktivnost"><Ikona ime="aktivnost" /></span>Aktivnost</a>
         </div>
 
+        {ponuditiZatvaranje(danas, ps) && (
+          <a className="obavijest-popravka sedmica-poziv" href="#/sedmica">
+            <span className="op-ikona" aria-hidden>{ps.potvrda.length ? '🔗' : '🗓'}</span>
+            <span className="rastegni">
+              <strong>{ps.potvrda.length ? `${ps.potvrda.length} ${mn(ps.potvrda.length, 'bilješka čeka', 'bilješke čekaju', 'bilješki čeka')} potvrdu učenika` : 'Zatvori sedmicu za 5 minuta'}</strong>
+              <span>{ps.ostalo} {mn(ps.ostalo, 'stvar', 'stvari', 'stvari')} za sređivanje: {[
+                ps.neobradjene && 'neobrađene bilješke', ps.potvrda.length && 'veze s učenicima', ps.bezUcenika.length && 'bilješke bez učenika',
+                ps.nepotpuni.length && 'nepotpuni razgovori', ps.kasne.length && 'kontakti koji kasne', ps.trebaKopija && 'sigurnosna kopija',
+              ].filter(Boolean).join(', ')}</span>
+            </span>
+            <Ikona ime="desno" />
+          </a>
+        )}
+
         <SedmicaTraka danas={danas} dani={podaci.dani} />
 
         <BrifingKartice b={b} imeZa={imeZa} />
@@ -138,6 +156,7 @@ export function Pocetna() {
             <a href="#/instrumenti"><span className="al-ik" style={{ background: '#b0457a' }}>🧪</span>Instrumenti</a>
             <a href="#/teskoce"><span className="al-ik" style={{ background: '#c77d1a' }}>🧩</span>Teškoće</a>
             <a href="#/ai"><span className="al-ik" style={{ background: '#7b5ea7' }}>✨</span>Pametni alati</a>
+            <a href="#/sedmica"><span className="al-ik" style={{ background: '#3d6fb6' }}>✅</span>Zatvori sedmicu{ps.ostalo > 0 && <span className="znacka mala" aria-label={`${ps.ostalo} za sređivanje`}>{ps.ostalo}</span>}</a>
           </div>
           {sljedeceObaveze(kon.stanje, 1).map((o) => (
             <a key={o.id} className={`podsjetnik-red-blok ${o.kasni ? 'kasni' : ''}`} href={`#${o.link ?? '/dokumentacija'}`}>{o.kasni ? '⚠ Kasni: ' : 'Sljedeći rok: '}{o.def.naziv}{!o.kasni ? ` · ${prikaz(o.rok)}` : ''}</a>

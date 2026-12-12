@@ -1,11 +1,11 @@
-import { IzborSifre } from '../components/IzborSifre';
-import { dodajSifru } from '../lib/izborUcenika';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { osigurajUcenika, uuid, sacuvajAktivnost, sacuvajRadionicu, sacuvajRazgovor, sacuvajSaradnju } from '../db/repo';
 import { Ikona } from '../components/Ikona';
-import { AutoTextarea, Modal, Polje, TekstPolje } from '../components/Polja';
+import { AutoTextarea, Modal, Polje, SifraPolje, TekstPolje } from '../components/Polja';
+import { IzborSifre } from '../components/IzborSifre';
+import { dodajSifru } from '../lib/izborUcenika';
 import { AIGreskaBlok, AIRazmislja, RucniAI, useAIPoziv } from '../components/AIRad';
 import { anonimizujSve, nazivAI } from '../lib/ai';
 import { kontekstVeza } from '../lib/vezeAI';
@@ -57,8 +57,8 @@ export function UnosIzTeksta() {
   const [snimanje, setSnimanje] = useState(false);
   const [rucno, setRucno] = useState('');
   const podaci = useLiveQuery(async () => {
-    const [ucenici, sifrarnik] = await Promise.all([db.ucenici.toArray(), db.sifrarnik.toArray()]);
-    return { ucenici, sifrarnik };
+    const [ucenici, sifrarnik, razredi] = await Promise.all([db.ucenici.toArray(), db.sifrarnik.toArray(), db.razredi.toArray()]);
+    return { ucenici, sifrarnik, razredi };
   }, []);
   const poSifri = useMemo(() => new Map((podaci?.ucenici ?? []).map((u) => [u.sifra, u])), [podaci]);
   // šta je poslano AI-ju (anonimizovano) i koje je učenike aplikacija prepoznala u opisu – za provjeru AI-jevih šifri
@@ -109,8 +109,11 @@ export function UnosIzTeksta() {
       }
       (u.podaci as { sifra?: string }).sifra = '';
       u.noviUcenici = u.noviUcenici.filter((n) => n.sifra !== s);
-      if (u.tip === 'razgovor') u.greske.push(`AI je naveo učenika ${s}, a on nije spomenut u tvom opisu – upiši šifru u bloku.`);
-      else u.upozorenja.push(`AI je naveo učenika ${s}, a nije spomenut u opisu – uklonjeno.`);
+      const g = `AI je naveo učenika ${s}, a on nije spomenut u tvom opisu – izaberi učenika ispod.`;
+      u.ucenikProblem = g;
+      u.kandidati = [...new Set([...(vezeDana?.direktno ?? []), ...(vezeDana?.kandidati.map((x) => x.sifra) ?? [])])].slice(0, 8);
+      if (u.tip === 'razgovor') u.greske.push(g);
+      else u.upozorenja.push(`AI je naveo učenika ${s}, a nije spomenut u opisu – uklonjeno (možeš izabrati ispod).`);
     }
     setPregled(r);
     setIzabrani(new Set(r.map((x, i) => (x.greske.length ? -1 : i)).filter((i) => i >= 0)));
@@ -198,8 +201,15 @@ export function UnosIzTeksta() {
           <>
             <p className="blijedo malo">Pronađeno {pregled.length} {pregled.length === 1 ? 'unos' : 'unosa'}. Provjeri ih i označi koje želiš sačuvati.</p>
             {pregled.map((u, i) => (
-              <KarticaPregleda key={i} u={u} poSifri={poSifri} ukljucen={izabrani.has(i)}
-                onPrebaci={(v) => { const s = new Set(izabrani); if (v) s.add(i); else s.delete(i); setIzabrani(s); }} />
+              <KarticaPregleda key={i} u={u} poSifri={poSifri} ucenici={podaci.ucenici} ukljucen={izabrani.has(i)}
+                onPrebaci={(v) => { const s = new Set(izabrani); if (v) s.add(i); else s.delete(i); setIzabrani(s); }}
+                onUcenik={(sifra) => {
+                  const novi = pregled.map((x, j) => (j === i ? postaviUcenika(x, sifra, poSifri) : x));
+                  setPregled(novi);
+                  const s = new Set(izabrani);
+                  if (!novi[i].greske.length) s.add(i);
+                  setIzabrani(s);
+                }} />
             ))}
           </>
         )}
@@ -241,9 +251,19 @@ export function UnosIzTeksta() {
   );
 }
 
-function KarticaPregleda({ u, poSifri, ukljucen, onPrebaci }: {
-  u: ParsiranUnos; poSifri: Map<string, Ucenik>; ukljucen: boolean; onPrebaci: (v: boolean) => void;
+/** Psiholog je izabrao učenika u pregledu: upiši ga u blok i ukloni grešku/upozorenje o učeniku. */
+function postaviUcenika(u: ParsiranUnos, sifra: string, poSifri: Map<string, Ucenik>): ParsiranUnos {
+  const problem = u.ucenikProblem;
+  const bez = (lista: string[]) => lista.filter((g) => g !== problem && !(problem && g.startsWith(problem.replace(/ – izaberi ispod.*$/, ''))));
+  const podaci = { ...u.podaci, sifra } as typeof u.podaci & { sifra: string; razred?: string };
+  if (u.tip === 'razgovor' && !(podaci as { razred?: string }).razred) (podaci as { razred?: string }).razred = poSifri.get(sifra)?.razred ?? '';
+  return { ...u, podaci, greske: bez(u.greske), upozorenja: [...bez(u.upozorenja), `Učenik ${sifra} izabran ručno ✓`], ucenikProblem: undefined, kandidati: undefined } as ParsiranUnos;
+}
+
+function KarticaPregleda({ u, poSifri, ucenici, ukljucen, onPrebaci, onUcenik }: {
+  u: ParsiranUnos; poSifri: Map<string, Ucenik>; ucenici: Ucenik[]; ukljucen: boolean; onPrebaci: (v: boolean) => void; onUcenik: (sifra: string) => void;
 }) {
+  const [izbor, setIzbor] = useState('');
   const ucenik = (s: string) => {
     if (!s) return '';
     const x = poSifri.get(s);
@@ -288,6 +308,23 @@ function KarticaPregleda({ u, poSifri, ukljucen, onPrebaci }: {
       </dl>
       {u.greske.map((g) => <p key={g} className="greska-tekst" style={{ color: 'var(--crvena)', fontWeight: 600, margin: '8px 0 0' }}>✗ {g}</p>)}
       {u.upozorenja.map((g) => <p key={g} className="malo" style={{ color: 'var(--narandzasta)', margin: '6px 0 0' }}>⚠ {g}</p>)}
+      {u.ucenikProblem && u.tip !== 'radionica' && (
+        <div className="izbor-ucenika-pregled">
+          {!!u.kandidati?.length && (
+            <div className="tagovi" style={{ marginTop: 8 }}>
+              <span className="malo blijedo" style={{ alignSelf: 'center' }}>Možda:</span>
+              {u.kandidati.map((s) => (
+                <button key={s} type="button" className="chip mali" onClick={() => onUcenik(s)}>
+                  {punoIme(poSifri.get(s)) || s}{poSifri.get(s)?.razred ? ` · ${poSifri.get(s)?.razred}` : ''}
+                </button>
+              ))}
+            </div>
+          )}
+          <SifraPolje labela="Izaberi učenika" vrijednost={izbor} ucenici={ucenici}
+            onChange={(s) => { setIzbor(s); if (poSifri.has(s)) onUcenik(s); }}
+            onIzaberi={(x) => onUcenik(x.sifra)} />
+        </div>
+      )}
     </section>
   );
 }

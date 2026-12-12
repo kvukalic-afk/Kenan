@@ -14,6 +14,7 @@
 
 import { dodajDane, izIso, parsirajPrikaz } from './datum';
 import { jeIspravnaSifra, normalizujRazred, ocistiSifru } from './sifra';
+import { napraviRazrjesavac, type RazredZaVeze, type Razrjesenje } from './veze';
 import type { Aktivnost, BrzaBiljeska, Kategorija, Radionica, Razgovor, Saradnja, StavkaSifrarnika, Ucenik, VrstaUnosa } from '../types';
 
 export const KATEGORIJE_BILJESKI = ['Hodnik / u prolazu', 'Informativni razgovor', 'Opservacija', 'Telefon / poruka', 'Sastanak', 'Ostalo'];
@@ -34,12 +35,18 @@ interface Meta {
   greske: string[]; // blokiraju snimanje
   upozorenja: string[]; // ne blokiraju
   noviUcenici: { sifra: string; razred: string }[];
+  /** učenik nije jednoznačno određen: tekst greške/upozorenja koji nestaje kad psiholog izabere učenika */
+  ucenikProblem?: string;
+  /** mogući učenici (šifre) za brzi izbor u pregledu */
+  kandidati?: string[];
 }
 
 export interface Kontekst {
   ucenici: Pick<Ucenik, 'sifra' | 'ime' | 'prezime' | 'razred'>[];
   sifrarnik: Pick<StavkaSifrarnika, 'kategorija' | 'naziv' | 'sakriveno'>[];
   danas: string; // YYYY-MM-DD
+  /** razredi s razrednicima – za prepoznavanje „učenice kojoj je Ermina razrednica“ */
+  razredi?: RazredZaVeze[];
 }
 
 export const norm = (s: string) =>
@@ -128,22 +135,62 @@ export function uskladi(vrijednost: string, opcije: string[], naziv: string): [s
   return [vrijednost.trim(), `${naziv} „${vrijednost.trim()}“ nije u šifrarniku – biće sačuvano kako piše.`];
 }
 
-function nadjiUcenika(v: string, k: Kontekst): { sifra: string; postoji: boolean; greska?: string } {
-  const t = v.trim();
-  if (!t) return { sifra: '', postoji: false };
+/** Vrijednosti koje znače „učenik nije poznat“ (AI ih piše kad nije siguran). */
+const NEODREDJEN = /^(\?+|-+|—|–|\/|x|n\/?a|nema|nije poznat\p{L}*|nepoznat\p{L}*|neodre\p{L}*|\[u[čc]eni\p{L}*[^\]]*\]|u[čc]eni(k|ca))$/iu;
+
+export interface NadjenUcenik { sifra: string; postoji: boolean; greska?: string; upozorenje?: string; kandidati?: string[]; neodredjen?: boolean }
+
+/**
+ * Učenik iz polja „ucenik:“ – tolerantno, jer AI i psiholog pišu svakako:
+ *  „U010“, „u010“, „U010 (Lana)“, „Lana Testić, 7-2“, „Testić Lana“, „Lanom“,
+ *  „Lana iz 7-2“, „???“, „[učenik]“. Kad samo polje nije dovoljno, gledaju se tragovi u tekstu bloka.
+ */
+export function nadjiUcenika(v: string, k: Kontekst, rj?: (t: string) => Razrjesenje, tekstBloka = ''): NadjenUcenik {
+  const t = (v ?? '').trim().replace(/^["'„“”]+|["'„“”.]+$/g, '').trim();
+  const rjes = rj ?? napraviRazrjesavac(k.ucenici, k.razredi ?? []);
+  const izTeksta = (osnova: Omit<NadjenUcenik, 'sifra' | 'postoji'>): NadjenUcenik => {
+    // polje ne kaže ko je – možda tekst bloka kaže (puno ime, šifra ili sigurno prepoznato ime)
+    const rz = tekstBloka.trim() ? rjes(tekstBloka) : null;
+    if (rz?.direktno.length === 1 && !rz.kandidati.length) return { sifra: rz.direktno[0], postoji: true, upozorenje: `Učenik ${rz.direktno[0]} prepoznat iz teksta zapisa.` };
+    if (rz?.siguran && rz.jedini) return { sifra: rz.jedini, postoji: true, upozorenje: `🔗 Učenik ${rz.jedini} prepoznat iz teksta (${rz.razlog}) – provjeri.` };
+    const kand = [...new Set([...(osnova.kandidati ?? []), ...(rz ? [...rz.direktno, ...rz.kandidati.map((x) => x.sifra)] : [])])].slice(0, 8);
+    return { sifra: '', postoji: false, ...osnova, kandidati: kand };
+  };
+  if (!t || NEODREDJEN.test(t)) return izTeksta({ neodredjen: true });
+
+  // 1) postojeća šifra bilo gdje u polju („U010 (Lana)“, „U010 – 7-2“)
+  const postojece = new Set(k.ucenici.map((u) => u.sifra));
+  const tokeni = t.split(/[\s,;()[\]/–—:|]+/).map(ocistiSifru).filter(Boolean);
+  const nadjene = [...new Set(tokeni.filter((x) => postojece.has(x)))];
+  if (nadjene.length === 1) return { sifra: nadjene[0], postoji: true };
+  if (nadjene.length > 1) return { sifra: '', postoji: false, greska: `U polju je više šifri (${nadjene.join(', ')}) – ostavi jednu.`, kandidati: nadjene };
+
+  // 2) nova šifra (ima cifru, bez razmaka) – npr. učenik kojeg tek treba kreirati
   const s = ocistiSifru(t);
-  if (s === t.toUpperCase().replace(/\s/g, '') && jeIspravnaSifra(s)) {
-    return { sifra: s, postoji: k.ucenici.some((u) => u.sifra === s) };
-  }
-  // po imenu (bilo kojim redom), bez obzira na naša slova
+  if (!/\s/.test(t) && s === t.toUpperCase() && jeIspravnaSifra(s) && /\d/.test(s)) return { sifra: s, postoji: false };
+
+  // 3) tačno ime i prezime (bilo kojim redom), bez obzira na naša slova
   const n = norm(t);
   const pogodci = k.ucenici.filter((u) => {
     const a = norm(`${u.ime ?? ''} ${u.prezime ?? ''}`), b = norm(`${u.prezime ?? ''} ${u.ime ?? ''}`);
-    return a === n || b === n;
+    return !!a.trim() && (a === n || b === n);
   });
   if (pogodci.length === 1) return { sifra: pogodci[0].sifra, postoji: true };
-  if (pogodci.length > 1) return { sifra: '', postoji: false, greska: `Više učenika se zove „${t}“ – upiši šifru.` };
-  return { sifra: '', postoji: false, greska: `Nepoznat učenik „${t}“ – upiši šifru (npr. U056).` };
+
+  // 4) prepoznavanje kao u bilješkama: padeži, samo ime/prezime, ime + odjeljenje, razrednik…
+  const rz = rjes(t);
+  if (rz.direktno.length === 1 && !rz.kandidati.length) return { sifra: rz.direktno[0], postoji: true };
+  if (rz.siguran && rz.jedini) return { sifra: rz.jedini, postoji: true, upozorenje: `🔗 „${t}“ → ${rz.jedini} (${rz.razlog}).` };
+  const kandidati = [...new Set([...pogodci.map((u) => u.sifra), ...rz.direktno, ...rz.kandidati.map((x) => x.sifra)])];
+  // ime iz polja + tragovi iz teksta bloka (npr. odjeljenje) mogu zajedno suziti na jednog
+  if (kandidati.length > 1 && tekstBloka.trim()) {
+    const rz2 = rjes(`${t}. ${tekstBloka}`);
+    const uz = rz2.siguran && rz2.jedini && kandidati.includes(rz2.jedini) ? rz2.jedini : '';
+    if (uz) return { sifra: uz, postoji: true, upozorenje: `🔗 „${t}“ → ${uz} (${rz2.razlog}) – provjeri.` };
+  }
+  if (kandidati.length > 1) return { sifra: '', postoji: false, greska: `Više učenika odgovara „${t}“ – izaberi ispod.`, kandidati: kandidati.slice(0, 8) };
+  if (kandidati.length === 1) return { sifra: kandidati[0], postoji: true, upozorenje: `🔗 „${t}“ → ${kandidati[0]} – provjeri.` };
+  return izTeksta({ greska: `Nepoznat učenik „${t}“ – izaberi ispod ili upiši šifru (npr. U056).` });
 }
 
 const broj = (v: string): number | null => {
@@ -154,6 +201,7 @@ const broj = (v: string): number | null => {
 // ---------- glavni parser ----------
 
 export function parsirajTekst(tekst: string, k: Kontekst): ParsiranUnos[] {
+  const rj = napraviRazrjesavac(k.ucenici, k.razredi ?? []);
   const linije = (tekst || '').replace(/\r/g, '').split('\n');
   const blokovi: { red: number; tip: TipBloka; vrstaAktivnosti?: string; polja: Record<string, string>; nepoznata: string[] }[] = [];
   let tren: (typeof blokovi)[number] | null = null;
@@ -208,21 +256,28 @@ export function parsirajTekst(tekst: string, k: Kontekst): ParsiranUnos[] {
       if (upoz) upozorenja.push(upoz);
       return v;
     };
+    const meta: Meta = { red: b.red, greske, upozorenja, noviUcenici };
+    // tekst bloka (bez polja učenika) – za prepoznavanje učenika kad polje nije dovoljno
+    const tekstBloka = Object.entries(p).filter(([a]) => a !== 'ucenik' && a !== 'datum').map(([, v]) => v).join('. ');
     const ucenikIz = (polje: string, obavezan: boolean, razredZaNovog: string) => {
-      if (!p[polje]) {
-        if (obavezan) greske.push('Nedostaje učenik (šifra).');
+      const r = nadjiUcenika(p[polje] ?? '', k, rj, tekstBloka);
+      if (r.upozorenje) upozorenja.push(r.upozorenje);
+      if (r.kandidati?.length) meta.kandidati = r.kandidati;
+      if (!r.sifra) {
+        const poruka = r.greska ?? (obavezan ? (p[polje] ? `Učenik nije određen („${p[polje]}“) – izaberi ispod.` : 'Nedostaje učenik – izaberi ispod ili upiši šifru.') : '');
+        if (!poruka) return '';
+        meta.ucenikProblem = poruka;
+        // bilješka/saradnja ne moraju imati učenika: samo upozorenje, ne blokira snimanje
+        if (obavezan) greske.push(poruka);
+        else upozorenja.push(`${poruka.replace(/ – izaberi ispod.*$/, '')} – sačuvaće se bez učenika, ili izaberi ispod.`);
         return '';
       }
-      const r = nadjiUcenika(p[polje], k);
-      if (r.greska) { greske.push(r.greska); return ''; }
       if (!r.postoji) {
-        if (!razredZaNovog) greske.push(`Učenik ${r.sifra} ne postoji – dodaj red „razred: …“ da se kreira.`);
+        if (!razredZaNovog) { const g = `Učenik ${r.sifra} ne postoji – dodaj red „razred: …“ da se kreira ili izaberi ispod.`; greske.push(g); meta.ucenikProblem = g; }
         else { noviUcenici.push({ sifra: r.sifra, razred: razredZaNovog }); upozorenja.push(`Nov učenik ${r.sifra} (${razredZaNovog}) biće kreiran.`); }
       }
       return r.sifra;
     };
-
-    const meta = { red: b.red, greske, upozorenja, noviUcenici };
 
     if (b.tip === 'biljeska') {
       const sifra = ucenikIz('ucenik', false, normalizujRazred(p.razred ?? ''));
@@ -264,8 +319,9 @@ export function parsirajTekst(tekst: string, k: Kontekst): ParsiranUnos[] {
       const razred = normalizujRazred(p.razred ?? '');
       const sifre: string[] = [];
       for (const dio of (p.ucenicizaPracenje ?? '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)) {
-        const r = nadjiUcenika(dio, k);
-        if (r.greska) greske.push(r.greska);
+        const r = nadjiUcenika(dio, k, rj);
+        if (r.upozorenje) upozorenja.push(r.upozorenje);
+        if (r.greska || r.neodredjen) upozorenja.push(`${r.greska ?? `Učenik „${dio}“ nije određen`} – preskočen u listi za praćenje.`);
         else {
           sifre.push(r.sifra);
           if (!r.postoji) upozorenja.push(`Nov učenik ${r.sifra} biće kreiran.`);

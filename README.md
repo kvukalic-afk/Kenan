@@ -234,10 +234,30 @@ Otvaraju se preko kartice **Pametni alati** na Početnoj, iz **+ menija** ili iz
 
 - zna Pedagoške standarde USK (11 područja, 40-satna sedmica), tvoju kontrolnu listu i šta app sve može;
 - **pri svakom pitanju dobije svjež pregled stanja:** spremnost, šta kasni, šta je sljedeće, koliko je unosa ovog mjeseca. Tako te sam podsjeća na rokove i obaveze;
-- čita tvoje dokumente označene „AI smije čitati“ (PDF i tekst);
+- uz pojedinačnu poruku može dobiti priloge: dugme **Prilozi** nudi dokumente označene „AI“ u Mojim dokumentima (tekst se šalje bez imena; PDF ide u izvornom obliku, zato samo javni materijali);
+- kad u pitanju spomeneš učenika (šifrom, sa **@ime** ili opisom „učenica kojoj je … razrednica“), dobije njegove ranije zapise, bez imena. Zapise o nasilju i samopovređivanju ne dobija;
 - ima brza pitanja: *Šta mi fali za inspekciju?*, *Plan za ovu sedmicu*, *Koje obrasce trebam imati?*, *Kako postupiti kod nasilja?*…
+- pitanje se vidi odmah, a polje ostaje popunjeno dok ne stigne odgovor (ništa se ne gubi ako veza pukne);
+- **Izvezi za AI** (ili rad bez ključa): pregledaš tačan tekst, kopiraš ga u ChatGPT, a odgovor zalijepiš nazad i on ostaje u razgovoru.
 
-Asistent ne vidi tvoje bilješke o učenicima, samo zbirne brojeve i stanje dokumentacije.
+### ⚡ Brze fraze i @učenici (u svakom dužem polju za tekst)
+
+- Kucaj **@** i početak imena ili prezimena (`@lan`, `@test`, bez kvačica). Izaberi učenika i u tekst se upiše njegova **šifra**. Veza s učenikom je tada sigurna, a AI ne vidi ime. Ispod polja piše ko je koja šifra.
+- Kucaj **/** i početak naziva fraze (`/povj`, `/rod`, `/uputa`). Ubaci se gotova rečenica. Datumi: `/danas`, `/sad`, `/sutra`, `/za7`, `/za14`.
+- Fraze uređuješ u **Postavke → Brze fraze**. Idu i u sigurnosnu kopiju.
+
+### ✅ Zatvori sedmicu (petkom, za 5 minuta)
+
+Početna → Alati → **Zatvori sedmicu**. Od četvrtka, ili kad neka bilješka čeka potvrdu učenika, poziv se pojavi i na Početnoj. Na jednom mjestu je:
+
+1. neobrađene bilješke (obradi sve jednim dodirom);
+2. učenici povezani po tragovima: **✓ Tačno** ili **Potvrdi sve**;
+3. bilješke bez učenika koje su vjerovatno o nekome: dodirni pravog učenika ili **Nije o učeniku**;
+4. razgovori ove sedmice bez zaključka, statusa ili sljedećeg koraka;
+5. dogovoreni kontakti koji kasne;
+6. sigurnosna kopija.
+
+Dole su brojke sedmice, područja 40-satne sedmice bez unosa i izvještaj za sedmicu (pregled i print).
 
 ### Podešavanje AI-ja: ChatGPT ili Claude
 

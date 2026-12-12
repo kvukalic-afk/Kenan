@@ -185,6 +185,8 @@ export interface Razrjesenje {
   razlog: string;
   /** opis tragova za AI – bez imena */
   tragoviAI: string;
+  /** gdje je u tekstu nađeno samo ime / prezime kojeg učenika (pozicije u ulaznom tekstu) */
+  mjesta?: { sifra: string; od: number; duz: number }[];
 }
 
 const PRAZNO: Razrjesenje = { direktno: [], kandidati: [], jedini: '', siguran: false, jacina: 'nema', odjeljenja: [], razredi: [], razlog: '', tragoviAI: '' };
@@ -251,13 +253,16 @@ export function napraviRazrjesavac(ucenici: UcenikZaVeze[], razredi: RazredZaVez
 
     // 4) samo ime / samo prezime učenika
     const poImenu = new Map<string, number>(); // šifra → broj pogodaka (ime + prezime = 2)
+    const mjesta: { sifra: string; od: number; duz: number }[] = [];
     for (const s of sastavljeni) {
       if (direktno.has(s.u.sifra)) continue;
       for (const [re, naziv] of [[s.ime, 'ime'], [s.prezime, 'prezime']] as const) {
         if (!re) continue;
         re.lastIndex = 0;
-        const m = re.exec(maska);
+        const sve = [...maska.matchAll(re)];
+        const m = sve[0];
         if (m) { poImenu.set(s.u.sifra, (poImenu.get(s.u.sifra) ?? 0) + 1); dodajRazlog(s.u.sifra, `${naziv} „${m[0]}“ iz teksta`); }
+        for (const x of sve) mjesta.push({ sifra: s.u.sifra, od: x.index ?? 0, duz: x[0].length });
       }
     }
 
@@ -327,7 +332,7 @@ export function napraviRazrjesavac(ucenici: UcenikZaVeze[], razredi: RazredZaVez
     ].filter(Boolean).join('; ');
     return {
       direktno: [...direktno], kandidati, jedini, siguran, jacina: izvor === 'ime' ? 'ime' : jacina, ...baza,
-      razlog: dijelovi.join(' · '), tragoviAI,
+      razlog: dijelovi.join(' · '), tragoviAI, mjesta,
     };
   };
 }
@@ -356,4 +361,44 @@ export function razrijesiPoRecenicama(tekst: string, r: (t: string) => Razrjesen
     razlog: [...new Set(sJedinim.map((x) => x.razlog))].join(' | '),
     tragoviAI: [...new Set(sJedinim.map((x) => x.tragoviAI))].join(' | '),
   };
+}
+
+/**
+ * Prije anonimizacije: učenik napisan samo imenom ili prezimenom („sa Lanom“), kojeg je
+ * aplikacija SIGURNO prepoznala (jedini s tim imenom, ili ime + odjeljenje), dobija svoju šifru
+ * („sa U062“) – da AI zna tačno o kome je riječ, umjesto da vidi samo „[učenik]“.
+ * `poznati`: šifre koje je psiholog sam izabrao za ovaj zapis – njihovo ime u tekstu se uvijek šifrira.
+ * Radi po rečenicama (prethodna rečenica je kontekst za odjeljenje / razrednika).
+ */
+export function sifrirajPrepoznate(
+  tekst: string,
+  rj: (t: string) => Razrjesenje,
+  poznati: string[] = [],
+): string {
+  if (!tekst?.trim()) return tekst;
+  const dijelovi = tekst.split(/((?<=[.!?])[ \t]+|\n+)/);
+  let prethodna = '';
+  return dijelovi.map((d, i) => {
+    if (i % 2 === 1 || !d.trim()) return d;
+    // prvo sama rečenica; tek ako nije dovoljna, uz prethodnu (npr. odjeljenje rečeno ranije)
+    let rz = rj(d), pomak = 0;
+    if (!(rz.siguran && rz.jedini) && prethodna) {
+      const uz = rj(`${prethodna} ${d}`);
+      if (uz.siguran && uz.jedini) { rz = uz; pomak = prethodna.length + 1; }
+    }
+    prethodna = d;
+    const ciljevi = new Set(poznati);
+    if (rz.siguran && rz.jedini) ciljevi.add(rz.jedini);
+    const mjesta = (rz.mjesta ?? [])
+      .filter((m) => ciljevi.has(m.sifra) && m.od >= pomak)
+      .map((m) => ({ ...m, od: m.od - pomak }))
+      .sort((a, b) => b.od - a.od || b.duz - a.duz);
+    let t = d, kraj = Infinity;
+    for (const m of mjesta) {
+      if (m.od + m.duz > kraj) continue; // preklapanje (ime i prezime jedno do drugog već zamijenjeni)
+      t = t.slice(0, m.od) + m.sifra + t.slice(m.od + m.duz);
+      kraj = m.od;
+    }
+    return t.replace(/\b(U\d{2,4})\s+\1\b/g, '$1'); // „Lana Testić“ (ime + prezime odvojeno) → jedna šifra
+  }).join('');
 }

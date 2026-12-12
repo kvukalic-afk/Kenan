@@ -197,6 +197,8 @@ export interface Postavke {
   /** kontakti za učenike s teškoćama (Stručno tijelo, CRIP…) */
   teskoceKontakti?: string;
   imenaUDokumentima?: boolean; // imena učenika u printu i Excelu (zadano: da)
+  /** brze fraze za „/“ u tekst poljima (prazno = zadane) */
+  fraze?: { kljuc: string; tekst: string }[];
   zadnjaKopija: string; // ISO ili ''
   updatedAt: string;
 }
