@@ -84,7 +84,7 @@ var SEED_PROIZVODI = [
 var TIPOVI = ['SALE', 'UNDO_SALE', 'RESTOCK', 'ADJUSTMENT', 'NAPOMENA', 'POTROSNJA', 'KASA_IZLAZ', 'TRENING_KLIJENTA'];
 var MAX_PROIZVODA_U_PREGLEDU = 40;
 var TIPOVI_PROIZVODA = ['roba', 'usluga', 'dnevna', 'clanarina', 'trener'];
-var VERZIJA_SEME = '19';
+var VERZIJA_SEME = '20';
 var DANI = ['pon', 'uto', 'sri', 'cet', 'pet', 'sub', 'ned'];   // povećaj kad se mijenja struktura tabela — nadogradnja se radi sama pri prvom otvaranju
 
 /* ═══════════════════════════════════════════════════════════════
@@ -822,6 +822,39 @@ function osigurajTabele_(formatiraj) {
       svojstva_().setProperty('SEED_ELITE_1128', '1');
     }
   } catch (e) { logMigracija_('SEED_ELITE_1128', e); }
+
+  // dostava Belamionix 12.12. (vlasnik): nabavne +10% za dostavu, novi Somersby, dopuna u otvorenu smjenu ako postoji
+  try {
+    if (!svojstva_().getProperty('SEED_DOSTAVA_1212')) {
+      svojstva_().setProperty('SEED_DOSTAVA_1212', '1');
+      var tp12 = tabela_(TAB.PROIZVODI), ima12 = {};
+      tp12.redovi.forEach(function (r) {
+        var id = s_(r.product_id); ima12[id] = true;
+        var nova = { voda05: 0.66, voda1: 0.77, powerade: 1.98 }[id];
+        if (nova !== undefined) { azurirajRed_(tp12, r, { nabavna_cijena: nova }); uradjeno.push(s_(r.naziv) + ': nabavna ' + nova); }
+      });
+      if (!ima12.somersby) {
+        var o12 = {};
+        KOLONE.PROIZVODI.forEach(function (k) { o12[k] = ''; });
+        Object.assign(o12, { product_id: 'somersby', kategorija: 'Sokovi', naziv: 'Somersby jagoda 0%', cijena: 3, nabavna_cijena: 1.93,
+          prati_zalihu: true, aktivan: true, redoslijed: 85, minimum: 4, clanarina_mjeseci: 0, tip: 'roba', dodao: 'Kenan', jedinica: '', paket: 0 });
+        dodajRedove_(tabela_(TAB.PROIZVODI), [o12]); uradjeno.push('dodan Somersby jagoda 0%');
+      }
+      var sm12 = null;
+      tabela_(TAB.SMJENE).redovi.forEach(function (r) { if (s_(r.status) === 'OPEN') sm12 = r; });
+      if (sm12) {
+        var sid12 = s_(sm12.shift_id), t12 = sada_(), tInv12 = tabela_(TAB.INVENTURA), uInv = {};
+        tInv12.redovi.forEach(function (r) { if (s_(r.shift_id) === sid12) uInv[s_(r.product_id)] = true; });
+        if (!uInv.somersby) dodajRedove_(tInv12, [{ shift_id: sid12, datum: datum_(sm12.datum), radnik: s_(sm12.radnik), product_id: 'somersby', proizvod: 'Somersby jagoda 0%', pocetno_stanje: 0, mjera: 'kom' }]);
+        var nazivi = { voda05: 'Voda 0,5 L', voda1: 'Voda 1 L', powerade: 'PowerRade', somersby: 'Somersby jagoda 0%' };
+        dodajRedove_(tabela_(TAB.DOGADJAJI), [['voda05', 48], ['voda1', 48], ['powerade', 42], ['somersby', 24]].map(function (x) {
+          return { event_id: 'E-dostava1212-' + x[0], shift_id: sid12, datum: t12.datum, timestamp: t12.ts, radnik: s_(sm12.radnik),
+            tip_dogadjaja: 'RESTOCK', product_id: x[0], proizvod: nazivi[x[0]], kolicina: x[1], cijena: 0, ukupno: 0, napomena: 'Dostava Belamionix 12.12. (unio vlasnik)' };
+        }));
+        uradjeno.push('dopuna dostave upisana u otvorenu smjenu');
+      }
+    }
+  } catch (e) { logMigracija_('SEED_DOSTAVA_1212', e); }
 
   // nalog vlasnika Kenana: vlastiti PIN (postavlja se jednom; poslije ga Kenan mijenja u Vlasnik → Postavke)
   try {

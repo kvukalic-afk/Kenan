@@ -998,3 +998,18 @@ test('dnevni izvještaj: broji dnevne, mjesečne, treninge i pića; stiže i kad
   assert.match(b, /JOŠ OTVORENA/);
   assert.match(b, /Danas ništa nije upisano na tebe/);
 });
+
+test('dostava 12.12.: nabavne +10%, novi Somersby, dopuna u otvorenu smjenu (jednom)', () => {
+  const g = napraviOkruzenje({ sada: SAT });
+  g.setupSpreadsheet();
+  ok(g.startShift({ shift_id: 'DS', radnik: 'Edin', pocetna: pocetno(g, { voda05: 5 }), kasa_pocetna: '0' }));
+  delete g.__props.SEED_DOSTAVA_1212; delete g.__props.VERZIJA_SEME;
+  const b = ok(g.getBootstrap());
+  const p = id => g.__tabela('PROIZVODI').find(x => x.product_id === id);
+  assert.deepEqual([p('voda05').nabavna_cijena, p('voda1').nabavna_cijena, p('powerade').nabavna_cijena, p('somersby').nabavna_cijena], [0.66, 0.77, 1.98, 1.93]);
+  assert.ok(b.proizvodi.some(x => x.product_id === 'somersby'));
+  const z = ok(g.closeShift('DS', pocetno(g, { voda05: 53, voda1: 48, powerade: 42, somersby: 24 }), '0', ''));
+  assert.equal(z.izvjestaj.broj_razlika, 0, 'dopuna je upisana pa se sve poklapa');
+  delete g.__props.VERZIJA_SEME; ok(g.getBootstrap());
+  assert.equal(g.__tabela('DOGADJAJI').filter(d => d.tip_dogadjaja === 'RESTOCK').length, 4, 'ne ponavlja se');
+});
