@@ -9,7 +9,8 @@ import {
 } from '../lib/instrumenti';
 import { sortirajRazred } from '../screens/Instrumenti';
 import { linkZaPopunjavanje, ProfilPrikaz, QRKod } from '../components/Profil';
-import { bodovanje } from '../lib/instrumenti';
+import { bodovanje, opisPrimjene } from '../lib/instrumenti';
+import { percentilIz, standardniIzPercentila } from '../lib/zadaci';
 import { punoIme, type Testiranje } from '../types';
 import './print.css';
 
@@ -311,7 +312,7 @@ function RezultatInstrumenta({ t }: { t: Testiranje }) {
           <tr><th>Razred</th><td>{t.razred}</td></tr>
           {o.razrednik && <tr><th>Razrednik</th><td>{o.razrednik}</td></tr>}
           <tr><th>Datum primjene</th><td>{prikaz(t.datum)}</td></tr>
-          <tr><th>Popunio</th><td>{NAZIV_INFORMANTA[inf] ?? t.informant}</td></tr>
+          <tr><th>{ins.nacin === 'zadatak' || ins.unosUputa || ins.nacinPrimjene ? 'Način primjene' : 'Popunio'}</th><td>{opisPrimjene(ins, t.informant)}</td></tr>
           <tr><th>Instrument</th><td>{ins.izvorni} ({ins.kratko})</td></tr>
         </tbody>
       </table>
@@ -320,16 +321,20 @@ function RezultatInstrumenta({ t }: { t: Testiranje }) {
       <table className="tabela">
         <thead><tr><th>Skala</th><th className="n" style={{ width: '14%' }}>Rezultat</th><th style={{ width: '46%' }}>Tumačenje</th></tr></thead>
         <tbody>
-          {t.rezultat.map((r) => (
-            <tr key={r.id} className={r.id === 'uk' ? 'zbir' : ''}>
-              <td>{r.naziv}</td>
-              <td className="n">{formatVrijednosti(r.vrijednost)}</td>
-              <td className={KLASA_PRINT[r.nivo as Nivo] ?? ''}>{r.opis}</td>
-            </tr>
-          ))}
+          {t.rezultat.map((r) => {
+            const sk = ins.skale.find((x) => x.id === r.id);
+            const dodatak = r.vrijednost === null || !sk ? '' : sk.percentil ? ` (ekvivalent ≈ ${standardniIzPercentila(r.vrijednost)})` : sk.sd ? ` (${formatVrijednosti(percentilIz(r.vrijednost, sk.sr, sk.sd))}. percentil)` : '';
+            return (
+              <tr key={r.id} className={r.id === 'uk' ? 'zbir' : ''}>
+                <td>{r.naziv}</td>
+                <td className="n">{formatVrijednosti(r.vrijednost)}{r.vrijednost !== null && sk?.jedinica ? ` ${sk.jedinica}` : ''}</td>
+                <td className={KLASA_PRINT[r.nivo as Nivo] ?? ''}>{r.opis}{dodatak}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
-      {ins.nacin !== 'skale' && Object.keys(t.odgovori).length > 0 && (
+      {ins.nacin !== 'skale' && ins.nacin !== 'zadatak' && Object.keys(t.odgovori).length > 0 && (
         <>
           <h2>Odgovori</h2>
           {ins.nacin === 'u-appu' ? (
@@ -344,13 +349,20 @@ function RezultatInstrumenta({ t }: { t: Testiranje }) {
           )}
         </>
       )}
+      {t.detalji && <div className="blok"><h2>Tok zadatka</h2><div className="sadrzaj-bloka" style={{ minHeight: 0 }}>{t.detalji}</div></div>}
       {t.napomena && <div className="blok"><h2>Zapažanja tokom primjene</h2><div className="sadrzaj-bloka" style={{ minHeight: 0 }}>{t.napomena}</div></div>}
       {t.izvjestaj ? <div className="blok"><h2>Psihološki nalaz i mišljenje</h2><div className="sadrzaj-bloka" style={{ minHeight: 0, whiteSpace: 'pre-wrap' }}>{t.izvjestaj}</div></div>
         : t.misljenje ? <div className="blok"><h2>Mišljenje psihologa</h2><div className="sadrzaj-bloka" style={{ minHeight: 0, whiteSpace: 'pre-wrap' }}>{t.misljenje}</div></div> : null}
       <h2>Napomena o tumačenju</h2>
       <ul className="p-lista">
         {ins.tumacenje.map((x) => <li key={x}>{x}</li>)}
-        <li>Instrument je skrining, a ne dijagnostičko sredstvo. Rezultat se tumači zajedno s razgovorom, opservacijom i podacima roditelja i nastavnika. {ins.prevod ? 'Korišten je radni prevod bez normi za BiH.' : ''}</li>
+        {ins.nacin === 'zadatak' ? (
+          <li>Zadatak na računaru prema poznatoj eksperimentalnoj paradigmi, bez standardizovanih normi. Rezultat opisuje učinak u zadatku, nije IQ i ne služi za dijagnozu; tumači se uz opservaciju, razgovor i podatke iz škole.</li>
+        ) : ins.unosUputa ? (
+          <li>Rezultati su prepisani iz zapisnika standardizovanog testa. Percentili su izračunati iz standardnih rezultata uz pretpostavku normalne raspodjele.</li>
+        ) : (
+          <li>Instrument je skrining, a ne dijagnostičko sredstvo. Rezultat se tumači zajedno s razgovorom, opservacijom i podacima roditelja i nastavnika. {ins.prevod ? 'Korišten je radni prevod bez normi za BiH.' : ''}</li>
+        )}
       </ul>
       <p className="malo-print">Izvor: {ins.izvor}</p>
     </Dokument>

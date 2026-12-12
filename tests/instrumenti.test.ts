@@ -4,9 +4,9 @@ import { bodovanje, brziUnos, brojStavki, hollandKod, instrument, INSTRUMENTI, n
 const sve = (n: number, v: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i + 1), v]));
 
 describe('definicije instrumenata', () => {
-  it('ima 27 instrumenata s jedinstvenim ID-om i poznatom oblašću', () => {
-    expect(INSTRUMENTI).toHaveLength(27);
-    expect(new Set(INSTRUMENTI.map((i) => i.id)).size).toBe(27);
+  it('ima 43 instrumenta s jedinstvenim ID-om i poznatom oblašću', () => {
+    expect(INSTRUMENTI).toHaveLength(43);
+    expect(new Set(INSTRUMENTI.map((i) => i.id)).size).toBe(43);
     for (const i of INSTRUMENTI) expect(OBLASTI).toContain(i.oblast);
   });
 
@@ -132,7 +132,7 @@ describe('sociometrija', () => {
 describe('instrumenti za ličnost, karijeru i učenje', () => {
   it('samostalni instrumenti imaju opis profila za svaku skalu', () => {
     const sam = INSTRUMENTI.filter((i) => i.samostalno);
-    expect(sam.map((i) => i.id).sort()).toEqual(['gse', 'ipip50', 'navike', 'riasec', 'sel', 'smds', 'vrijednosti']);
+    expect(sam.map((i) => i.id).sort()).toEqual(['gse', 'ipip50', 'navike', 'riasec', 'sel', 'smds', 'sseit', 'tsis', 'vrijednosti']);
     for (const i of sam) for (const s of i.skale) expect(i.profil?.[s.id], `${i.id}/${s.id}`).toBeTruthy();
   });
 

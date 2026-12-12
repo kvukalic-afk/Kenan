@@ -166,6 +166,8 @@ export interface Testiranje extends Zapis {
   rezultat: { id: string; naziv: string; vrijednost: number | null; nivo: string; opis: string }[];
   upozorenja: string[];
   napomena: string;
+  /** tok zadatka na računaru (po zadacima, vremena, greške) */
+  detalji?: string;
   /** mišljenje psihologa i AI izvještaj (nalaz) */
   misljenje?: string;
   izvjestaj?: string;

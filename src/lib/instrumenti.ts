@@ -25,8 +25,19 @@ export interface Skala {
   /** zbir drugih skala (npr. SDQ ukupne teškoće) */
   izSkala?: string[];
   nacin?: 'zbir' | 'prosjek';
-  /** za direktan unos bodova skale (SDQ) */
+  /** za direktan unos bodova skale (SDQ, WISC indeksi, rezultati zadataka) */
   max?: number;
+  /** najmanja vrijednost koja se može upisati (npr. 40 za WISC indeks) */
+  min?: number;
+  /** norma za standardni rezultat (npr. 100 i 15) – app računa percentil */
+  sr?: number;
+  sd?: number;
+  /** vrijednost je percentil – app računa ekvivalentni standardni rezultat */
+  percentil?: boolean;
+  /** za poređenje s drugim testiranim učenicima: je li bolje više ili manje (npr. vrijeme) */
+  smjer?: 'vise' | 'manje';
+  /** jedinica rezultata zadatka (s, ms) */
+  jedinica?: string;
   pragovi?: Prag[] | Partial<Record<Informant, Prag[]>>;
 }
 export interface Opcija { v: number; t: string }
@@ -34,9 +45,10 @@ export interface DodatnoPitanje { id: string; tekst: string; opcije: Opcija[]; a
 
 /**
  * u-appu: pitanja, print i bodovanje u appu · bodovanje: službeni obrazac + bodovanje u appu
- * skale: unos bodova podskala (SDQ) · link: samo opis i link · alat: sociometrija · obrazac: obrazac za print
+ * skale: unos bodova podskala (SDQ, WISC, Raven) · link: samo opis i link · alat: sociometrija, kalkulator
+ * obrazac: obrazac za print · zadatak: izvedbeni zadatak na računaru/tabletu (app mjeri i boduje)
  */
-export type Nacin = 'u-appu' | 'bodovanje' | 'skale' | 'link' | 'alat' | 'obrazac';
+export type Nacin = 'u-appu' | 'bodovanje' | 'skale' | 'link' | 'alat' | 'obrazac' | 'zadatak';
 
 export interface Instrument {
   id: string;
@@ -76,6 +88,16 @@ export interface Instrument {
   hollandKod?: boolean;
   /** posebno bodovanje stavke (npr. AQ-10: „slažem se“ = 1 samo na određenim pitanjima); prima redni broj i odgovor */
   bodStavke?: (stavka: number, v: number) => number;
+  /** uputa iznad polja za unos bodova (nacin 'skale') */
+  unosUputa?: string;
+  /** kako se primjenjuje, umjesto „Popunio: …“ (npr. psiholog vodi zadatak) */
+  nacinPrimjene?: string;
+  /** indeksi koji čine profil (WISC): app računa jake i slabe strane u odnosu na prosjek indeksa */
+  profilIndeksa?: string[];
+  /** nazivi nivoa za ovaj instrument (npr. kod sposobnosti „Ispod prosjeka“ umjesto „Povišeno“) */
+  naziviNivoa?: Partial<Record<Nivo, string>>;
+  /** dugme i link za alat (sociometrija, kalkulator) */
+  alat?: { dugme: string; link: string };
 }
 
 export interface ProfilSkale {
@@ -88,7 +110,7 @@ export interface ProfilSkale {
   boja?: string;
 }
 
-export const OBLASTI = ['Opšti skrining', 'Anksioznost', 'Raspoloženje', 'Trauma i rizik', 'Pažnja i ponašanje', 'Neurorazvoj', 'Slika o sebi i dobrobit', 'Ličnost i karijera', 'Učenje i vještine', 'Odnosi u razredu', 'Praćenje'] as const;
+export const OBLASTI = ['Opšti skrining', 'Anksioznost', 'Raspoloženje', 'Trauma i rizik', 'Pažnja i ponašanje', 'Neurorazvoj', 'Kognitivne sposobnosti', 'Emocionalna i socijalna inteligencija', 'Slika o sebi i dobrobit', 'Ličnost i karijera', 'Učenje i vještine', 'Odnosi u razredu', 'Praćenje'] as const;
 export type Oblast = (typeof OBLASTI)[number];
 
 export const NAZIV_NACINA: Record<Nacin, string> = {
@@ -98,7 +120,10 @@ export const NAZIV_NACINA: Record<Nacin, string> = {
   link: 'Službeni obrazac',
   alat: 'Alat u appu',
   obrazac: 'Obrazac za print',
+  zadatak: 'Zadatak na računaru',
 };
+
+import { KOGNITIVNI } from './instrumentiKognitivni';
 
 const RADNI_PREVOD = 'Radni prevod za školsku praksu (nije validiran na uzorku iz BiH). Rezultat tumači oprezno, kao skrining, i najviše ga koristi za poređenje istog djeteta kroz vrijeme.';
 
@@ -1198,6 +1223,7 @@ export const INSTRUMENTI: Instrument[] = [
       'Rezultati su povjerljivi: ne objavljuju se razredu i ne pokazuju učenicima.',
     ],
     skale: [],
+    alat: { dugme: 'Novo sociometrijsko ispitivanje', link: '#/instrumenti/sociometrija/primjena' },
     licenca: 'Metoda, nije zaštićena.',
     izvor: 'Moreno, J. L. (1934). Who shall survive? Washington, DC: Nervous and Mental Disease Publishing.',
     linkovi: [],
@@ -1653,6 +1679,7 @@ export const INSTRUMENTI: Instrument[] = [
     upozorenje: 'Skrining, ne dijagnoza. Rezultat ne saopštavaj kao „dijete je autistično“ – razgovaraj o konkretnim opažanjima i o koristi stručne procjene.',
     prevod: RADNI_PREVOD,
   },
+  ...KOGNITIVNI,
 ];
 
 export function instrument(id: string): Instrument | undefined {
@@ -1679,6 +1706,14 @@ export interface Rezultat {
   upozorenja: Upozorenje[];
   odgovoreno: number;
   ukupnoPitanja: number;
+}
+
+/** Ko je dao odgovore / kako je instrument primijenjen – za liste, karton i print. */
+export function opisPrimjene(ins: Instrument | undefined, informant: string): string {
+  if (ins?.nacinPrimjene) return ins.nacinPrimjene;
+  if (ins?.nacin === 'zadatak') return 'Zadatak na računaru (vodi psiholog)';
+  if (ins?.unosUputa) return 'Prepisano iz zapisnika testa';
+  return NAZIV_INFORMANTA[informant as Informant] ?? informant;
 }
 
 export function brojStavki(ins: Instrument): number {
