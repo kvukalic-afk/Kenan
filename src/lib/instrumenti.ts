@@ -1,3 +1,5 @@
+import { normIme } from './duplikati';
+
 // Psihološki instrumenti za školskog psihologa (skrining, ne dijagnostika).
 //
 // Pitanja su u appu samo za instrumente čija licenca dozvoljava prevod i umnožavanje
@@ -731,9 +733,9 @@ export const INSTRUMENTI: Instrument[] = [
     ],
     tumacenje: ['Bodovanje u T-vrijednostima je u priručniku KIDSCREEN. Postoji validirana srpska verzija.'],
     skale: [],
-    licenca: 'Besplatan za nekomercijalnu upotrebu, uz registraciju na stranici KIDSCREEN.',
+    licenca: 'Slobodan pristup službenim obrascima bez registracije. Koristi objavljenu jezičku verziju i poštuj uslove nosioca prava.',
     izvor: 'Ravens-Sieberer, U. i sar. (2010). Reliability, construct and criterion validity of the KIDSCREEN-10 score. Quality of Life Research, 19, 1487–1500.',
-    linkovi: [{ naziv: 'KIDSCREEN – registracija i obrasci', url: 'https://www.kidscreen.org/' }],
+    linkovi: [{ naziv: 'Službene jezičke verzije', url: 'https://www.kidscreen.org/english/questionnaires/language-versions-view-and-download/' }, { naziv: 'Uslovi korištenja', url: 'https://www.kidscreen.org/english/terms-of-use/' }],
   },
 
   // ---------------- Ličnost i karijera ----------------
@@ -1467,4 +1469,21 @@ export function obradiSociometriju(sifre: string[], izbori: Record<string, strin
     bezUzajamnog: redovi.filter((r) => r.uzajamni === 0 && !r.odsutan).map((r) => r.sifra),
     najbiraniji: redovi.filter((r) => r.status.startsWith('Najbiraniji')).map((r) => r.sifra),
   };
+}
+
+export function filtrirajInstrumente(upit: string, inf: Informant | '', oblast: string) {
+  const tekst = normIme(upit);
+  return INSTRUMENTI.filter((i) => (!inf || i.informanti.includes(inf)) && (!oblast || i.oblast === oblast)
+    && normIme([i.kratko, i.naziv, i.izvorni, i.oblast].join(' ')).includes(tekst));
+}
+
+export function provjeriOdgovore(ins: Instrument, odgovori: Odgovori): string {
+  const skale = ins.skale.filter((s) => !s.izSkala);
+  const nedostaju = ins.nacin === 'skale' ? skale.filter((s) => {
+    const v = odgovori['s:' + s.id];
+    return !Number.isInteger(v) || v < 0 || v > (s.max ?? 10);
+  }).length : Array.from({ length: brojStavki(ins) }, (_, i) => i + 1)
+    .filter((i) => !ins.odgovori?.some((o) => o.v === odgovori[String(i)])).length;
+  if (!nedostaju) return '';
+  return ins.nacin === 'skale' ? `Dopuni bodove podskala. Preostalo: ${nedostaju}.` : `Dopuni odgovore prije snimanja. Preostalo: ${nedostaju}.`;
 }

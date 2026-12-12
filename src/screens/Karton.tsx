@@ -209,7 +209,11 @@ function UrediUcenika({ ucenik, onZatvori }: { ucenik: Ucenik; onZatvori: () => 
   const sacuvaj = async () => {
     if (!jeIspravnaSifra(p.sifra)) return setGreska('Upiši ispravnu šifru.');
     if (p.sifra !== ucenik.sifra && sviUcenici.some((u) => u.sifra === p.sifra)) return setGreska('Ta šifra je već zauzeta.');
-    await sacuvajUcenika({ ...p, ime: (p.ime ?? '').trim(), prezime: (p.prezime ?? '').trim() });
+    try {
+      await sacuvajUcenika({ ...p, ime: (p.ime ?? '').trim(), prezime: (p.prezime ?? '').trim() });
+    } catch (e) {
+      return setGreska(e instanceof Error && e.name === 'ConstraintError' ? 'Ta šifra je već zauzeta.' : 'Snimanje nije uspjelo. Pokušaj ponovo.');
+    }
     toast('Sačuvano ✓');
     onZatvori();
     if (p.sifra !== ucenik.sifra) idi(`/ucenici/${encodeURIComponent(p.sifra)}`, true);

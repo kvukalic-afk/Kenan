@@ -223,7 +223,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
       : d1 === 'radni-list' ? <PrintRadniList id={d2} />
       : d1 === 'sociometrija' ? <PrintSociometrijaUpitnik razred={d2} />
       : d1 === 'plan' ? <PrintPlan godina={Number(d2)} mjesec={d3} />
-      : d1 === 'dnevnik' ? <PrintDnevnik mjesec={d2} uvid={ruta.upit.get('uvid') === '1'} />
+      : d1 === 'dnevnik' ? <PrintDnevnik mjesec={d2} doDatuma={ruta.upit.get('do') ?? undefined} uvid={ruta.upit.get('uvid') === '1'} />
       : d1 === 'uvid-ucenici' ? <PrintUvidUcenici od={d2} do={d3} />
       : d1 === 'period' ? <PrintPeriod od={d2} do={d3} biljeske={ruta.upit.get('biljeske') === '1'} />
       : d1 === 'teskoce' ? <PrintTeskoce />
