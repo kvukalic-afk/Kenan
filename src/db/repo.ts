@@ -65,20 +65,21 @@ export async function osigurajUcenika(sifra: string, razred: string, ime = '', p
 }
 
 export async function sacuvajUcenika(podaci: Omit<Ucenik, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }): Promise<Ucenik> {
-  const t = sada();
-  const stari = podaci.id ? await db.ucenici.get(podaci.id) : undefined;
-  const zapis: Ucenik = {
-    ...podaci,
-    razred: normalizujRazred(podaci.razred),
-    id: stari?.id ?? uuid(),
-    createdAt: stari?.createdAt ?? t,
-    updatedAt: t,
-  };
-  await db.transaction('rw', [db.ucenici, db.razgovori, db.saradnja, db.radionice, db.testiranja], async () => {
+  return db.transaction('rw', [db.ucenici, db.razgovori, db.saradnja, db.radionice, db.testiranja,
+    db.brzeBiljeske, db.analize, db.obrasci, db.nacrti], async () => {
+    const t = sada();
+    const stari = podaci.id ? await db.ucenici.get(podaci.id) : undefined;
+    const zapis: Ucenik = {
+      ...podaci,
+      razred: normalizujRazred(podaci.razred),
+      id: stari?.id ?? uuid(),
+      createdAt: stari?.createdAt ?? t,
+      updatedAt: t,
+    };
     if (stari && stari.sifra !== zapis.sifra) await promijeniSifruU(stari.sifra, zapis.sifra);
     await db.ucenici.put(zapis);
+    return zapis;
   });
-  return zapis;
 }
 
 /** Promjena šifre se prenosi na sve zapise tog učenika. */
@@ -91,8 +92,23 @@ async function promijeniSifruU(stara: string, nova: string) {
     r.updatedAt = t;
   });
   await db.testiranja.where('sifra').equals(stara).modify({ sifra: nova, updatedAt: t });
+  await db.brzeBiljeske.where('sifra').equals(stara).modify({ sifra: nova, updatedAt: t });
+  await db.analize.where('sifra').equals(stara).modify({ sifra: nova, updatedAt: t });
+  await db.obrasci.filter((o) => o.sifra === stara || o.polja.ucenik === stara).modify((o) => {
+    if (o.sifra === stara) o.sifra = nova;
+    if (o.polja.ucenik === stara) o.polja.ucenik = nova;
+    o.updatedAt = t;
+  });
+  await db.nacrti.toCollection().modify((n) => {
+    const lista = n.podaci.ucenicizaPracenje;
+    const imaListu = Array.isArray(lista) && lista.includes(stara);
+    if (n.podaci.sifra !== stara && !imaListu) return false;
+    if (n.podaci.sifra === stara) n.podaci.sifra = nova;
+    if (imaListu) n.podaci.ucenicizaPracenje = lista.map((s) => s === stara ? nova : s);
+    n.updatedAt = t;
+  });
   // sociometrija: izbori su zapisani po šiframa
-  await db.testiranja.filter((z) => !!z.izbori && (stara in z.izbori! || Object.values(z.izbori!).some((l) => l.includes(stara)))).modify((z) => {
+  await db.testiranja.filter((z) => !!z.odsutni?.includes(stara) || (!!z.izbori && (stara in z.izbori || Object.values(z.izbori).some((l) => l.includes(stara))))).modify((z) => {
     const novi: Record<string, string[]> = {};
     for (const [k, l] of Object.entries(z.izbori ?? {})) novi[k === stara ? nova : k] = l.map((s) => (s === stara ? nova : s));
     z.izbori = novi;
