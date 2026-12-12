@@ -73,7 +73,7 @@ export function Radionice({ pocetniPrikaz = 'radionice' }: { pocetniPrikaz?: Pri
 
         {!podaci ? null : jeRad ? (
           podaci.radionice.length === 0 ? (
-            <Prazno>Još nema radionica. Dodaj prvu preko dugmeta +.</Prazno>
+            <Prazno>Još nema radionica. Dodaj prvu preko dugmeta + (na računaru „Novi unos“).</Prazno>
           ) : radionice.length === 0 ? (
             <Prazno>Nema radionica za izabrani filter.</Prazno>
           ) : (
@@ -96,7 +96,7 @@ export function Radionice({ pocetniPrikaz = 'radionice' }: { pocetniPrikaz?: Pri
             </>
           )
         ) : podaci.aktivnosti.length === 0 ? (
-          <Prazno>Još nema ostalih aktivnosti (zamjene, čas odjeljenske zajednice, dežurstvo…). Dodaj prvu preko dugmeta + → Ostala aktivnost.</Prazno>
+          <Prazno>Još nema ostalih aktivnosti (zamjene, čas odjeljenske zajednice, dežurstvo…). Dodaj prvu preko dugmeta + (na računaru „Novi unos“) → Ostala aktivnost.</Prazno>
         ) : aktivnosti.length === 0 ? (
           <Prazno>Nema aktivnosti za izabrani filter.</Prazno>
         ) : (

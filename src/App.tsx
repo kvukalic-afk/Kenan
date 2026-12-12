@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db/db';
 import { inicijalizuj } from './db/repo';
-import { DonjaNavigacija, NAZIV_VRSTE, PlutajuceDugme } from './components/Okvir';
+import { BocnaNavigacija, DonjaNavigacija, kljucBocne, NAZIV_VRSTE, PlutajuceDugme } from './components/Okvir';
 import { Modal } from './components/Polja';
 import { ToastProvider } from './components/Toast';
 import { prikazVremena } from './lib/datum';
@@ -150,8 +150,43 @@ function Zakljucavanje() {
   );
 }
 
+/** Prečice tastature za rad na računaru. */
+function usePrecice(aktivne: boolean) {
+  useEffect(() => {
+    if (!aktivne) return;
+    const tipka = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const kuca = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      const mod = e.ctrlKey || e.metaKey;
+      // Ctrl/Cmd + K (ili „/“ van polja): globalna pretraga
+      if ((mod && e.key.toLowerCase() === 'k') || (!kuca && !mod && e.key === '/')) {
+        e.preventDefault();
+        idi('/pretraga');
+        return;
+      }
+      // Ctrl/Cmd + S ili Ctrl/Cmd + Enter: sačuvaj (glavno dugme forme ili kompozera)
+      if (mod && (e.key.toLowerCase() === 's' || e.key === 'Enter')) {
+        // Dok je otvoren prozor (modal), čuva se samo ono što je u njemu izričito označeno – ništa iza njega.
+        const uModalu = !!document.querySelector('.modal');
+        const dugme = (uModalu ? ['.modal [data-sacuvaj]:not(:disabled)'] : ['.sticky-dno .dugme.primarno:not(:disabled):not(.opasno)', '[data-sacuvaj]:not(:disabled)'])
+          .map((sel) => document.querySelector<HTMLButtonElement>(sel)).find(Boolean);
+        if (dugme) { e.preventDefault(); dugme.click(); }
+        else if (e.key.toLowerCase() === 's') e.preventDefault();
+        return;
+      }
+      if (e.altKey && !mod && !e.shiftKey) {
+        const put = ({ KeyB: '/biljeske', KeyR: '/novi/razgovor', KeyU: '/ucenici', KeyP: '/', KeyI: '/instrumenti', KeyD: '/dokumentacija', KeyK: '/kalendar' } as Record<string, string>)[e.code];
+        if (put) { e.preventDefault(); idi(put); }
+      }
+    };
+    window.addEventListener('keydown', tipka);
+    return () => window.removeEventListener('keydown', tipka);
+  }, [aktivne]);
+}
+
 function Ekrani({ otkljucano }: { otkljucano: boolean }) {
   const ruta = useRuta();
+  const postavkeApp = useLiveQuery(() => db.postavke.get('postavke'), []);
   const [d0, d1, d2, d3] = ruta.dijelovi;
   const izNacrta = ruta.upit.get('nacrt') === '1';
 
@@ -236,8 +271,12 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
 
   const aktivniTab = ['ucenici', 'radionice'].includes(d0) ? d0 : d0 === 'teskoce' ? 'ucenici' : ['dokumentacija', 'uvid', 'statistika', 'izvjestaj', 'plan', 'instrumenti'].includes(d0) ? 'dokumentacija' : ['program'].includes(d0) ? 'radionice' : d0 ? '-' : '';
 
+  const bocna = d0 !== 'popuni' && d0 !== 'print';
+  usePrecice(otkljucano && bocna);
+
   return (
-    <div className="app">
+    <div className={`app${bocna ? ' sa-bocnom' : ''}`}>
+      {bocna && <BocnaNavigacija aktivno={kljucBocne(d0)} skola={postavkeApp?.nazivSkole} />}
       {ekran}
       {navigacija && <DonjaNavigacija aktivno={aktivniTab} />}
       {fab && <PlutajuceDugme />}

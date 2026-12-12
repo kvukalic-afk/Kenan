@@ -4,6 +4,7 @@ import { Polje } from './Polja';
 import { AIGreskaBlok, AIRazmislja, RucniAI, useAIPoziv } from './AIRad';
 import { anonimizujSve } from '../lib/ai';
 import { formatVrijednosti, type Instrument } from '../lib/instrumenti';
+import { analizaProfila, percentilIz, standardniIzPercentila } from '../lib/zadaci';
 import { prikaz } from '../lib/datum';
 import { useToast } from './Toast';
 import type { Testiranje } from '../types';
@@ -24,13 +25,26 @@ Struktura (naslovi tačno ovako, bez markdown zvjezdica):
 Dužina: oko 1 stranica.`;
 
 export function ulazNalaza(t: Testiranje, ins: Instrument, misljenje: string): string {
-  const sk = t.rezultat.filter((r) => r.vrijednost !== null).map((r) => `- ${r.naziv}: ${formatVrijednosti(r.vrijednost)}${r.opis ? ` (${r.opis})` : ''}`).join('\n');
+  const sk = t.rezultat.filter((r) => r.vrijednost !== null).map((r) => {
+    const s = ins.skale.find((x) => x.id === r.id);
+    const v = r.vrijednost as number;
+    const dod = s?.percentil ? `, ekvivalentni standardni ≈ ${standardniIzPercentila(v)}` : s?.sd ? `, ${formatVrijednosti(percentilIz(v, s.sr, s.sd))}. percentil` : '';
+    return `- ${r.naziv}: ${formatVrijednosti(v)}${s?.jedinica ? ` ${s.jedinica}` : ''}${dod}${r.opis ? ` (${r.opis})` : ''}`;
+  }).join('\n');
+  const profil = ins.profilIndeksa
+    ? analizaProfila(ins.profilIndeksa.map((id) => ({ id, vrijednost: t.rezultat.find((r) => r.id === id)?.vrijednost ?? NaN })).filter((x) => !Number.isNaN(x.vrijednost)))
+    : null;
+  const nazivSkale = (id: string) => ins.skale.find((x) => x.id === id)?.naziv ?? id;
   return [
     `Instrument: ${ins.naziv} (${ins.kratko})`,
     `Učenik: ${t.sifra || '-'}, razred ${t.razred}; informant: ${t.informant}; datum: ${prikaz(t.datum)}`,
     `Skala odgovora / tumačenje instrumenta: ${ins.tumacenje.join(' ')}`,
     ins.prevod ? 'Napomena: radni prevod, bez normi za BiH.' : '',
     '', 'REZULTATI:', sk || '(nema)',
+    profil ? `\nPROFIL INDEKSA: prosjek ${formatVrijednosti(profil.prosjek)}, raspon ${profil.raspon}.${profil.stavke.filter((x) => x.oznaka).map((x) => ` ${nazivSkale(x.id)}: ${x.razlika > 0 ? '+' : ''}${formatVrijednosti(x.razlika)} (relativna ${x.oznaka}).`).join('')}${profil.ukupniUpitan ? ' Raspon ≥ 23 – ukupni IQ slabo opisuje sposobnosti, opiši profil.' : ''}` : '',
+    t.detalji ? `\nTOK ZADATKA: ${t.detalji}` : '',
+    ins.nacin === 'zadatak' ? '\nVAŽNO: ovo je zadatak na računaru bez standardizovanih normi. Ne navodi IQ, percentile ni dijagnozu; opiši učinak, tok rada i preporuke, uz napomenu da je potrebna dalja procjena standardizovanim testom ako postoji sumnja na teškoće.' : '',
+    ins.unosUputa ? '\nVAŽNO: rezultati su prepisani iz zapisnika standardizovanog testa; koristi opisne kategorije i percentile, ne izvodi dijagnozu samo iz brojeva.' : '',
     t.upozorenja.length ? `\nUPOZORENJA: ${t.upozorenja.join('; ')}` : '',
     t.napomena ? `\nZAPAŽANJA / RADNI PRIJEDLOG TUMAČENJA (provjeri u odnosu na mišljenje psihologa): ${t.napomena}` : '',
     `\nMIŠLJENJE PSIHOLOGA: ${misljenje.trim() || '(nije upisano – napiši tumačenje samo iz rezultata i jasno naznači da mišljenje psihologa treba dopuniti)'}`,

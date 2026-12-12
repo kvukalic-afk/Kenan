@@ -73,7 +73,9 @@ export function Karton({ sifra }: { sifra: string }) {
   return (
     <>
       <Zaglavlje naslov="Karton učenika" nazadNa="/ucenici" />
-      <main className="sadrzaj">
+      <main className="sadrzaj siroko-desktop">
+        <div className="karton-raspored">
+        <div className="karton-lijevo">
         <section className="kartica karton-kartica">
           <div className="karton-vrh">
             <Avatar u={ucenik} velicina="veliki" />
@@ -132,7 +134,9 @@ export function Karton({ sifra }: { sifra: string }) {
             <Ikona ime="desno" />
           </a>
         </section>
+        </div>
 
+        <div className="karton-desno">
         {podaci.testiranja.length > 0 && (
           <>
             <div className="naslov-sekcije"><h2>Instrumenti</h2><span className="blijedo malo">{podaci.testiranja.length}</span></div>
@@ -187,6 +191,8 @@ export function Karton({ sifra }: { sifra: string }) {
             ))}
           </ul>
         )}
+        </div>
+        </div>
       </main>
       {uredi && <UrediUcenika ucenik={ucenik} onZatvori={() => setUredi(false)} />}
       {provjera && <ProvjeraBiljeski lista={sumnjiveBiljeske(podaci.biljeske, ucenik)} sifra={sifra} onZatvori={() => setProvjera(false)} />}

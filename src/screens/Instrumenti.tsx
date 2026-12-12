@@ -16,20 +16,21 @@ import { idi, useRuta } from '../lib/router';
 import { useImenik } from '../lib/podaci';
 import {
   bodovanje, provjeriOdgovore, filtrirajInstrumente, brojStavki, brziUnos, formatVrijednosti, instrument, INSTRUMENTI, KRITERIJI_SOCIOMETRIJE, NAZIV_INFORMANTA, NAZIV_NACINA, NAZIV_NIVOA,
-  najvisiNivo, obradiSociometriju, OBLASTI, pragoviZa, type Informant, type Instrument, type Nivo, type Odgovori, type Rezultat,
+  najvisiNivo, obradiSociometriju, OBLASTI, opisPrimjene, pragoviZa, type Informant, type Instrument, type Nivo, type Odgovori, type Rezultat,
 } from '../lib/instrumenti';
 import { IzvjestajTestiranja, SISTEM_NALAZA, ulazNalaza } from '../components/IzvjestajTestiranja';
 import { anonimizujSve, generisi, imaKljuc } from '../lib/ai';
 import { parsirajMailove, type UvezeniRezultat } from '../lib/uvozMailova';
 import { punoIme, type Testiranje, type Ucenik } from '../types';
+import { Kalkulator, LokalnoPoredjenje, StandardniPanel, ZadatakPokretac, type IshodZadatka } from './Zadaci';
 
-
+const PRIMJENJIVI: Instrument['nacin'][] = ['u-appu', 'bodovanje', 'skale', 'zadatak'];
 export const KLASA_NIVOA: Record<Nivo, string> = { uredno: 'zelena', granicno: 'narandzasta', povisen: 'crvena', alarm: 'crvena hitno', info: 'primarna' };
 const KRATKO_INF: Record<Informant, string> = { dijete: 'učenik', roditelj: 'roditelj', nastavnik: 'nastavnik' };
 const enc = encodeURIComponent;
 
-export function NivoOznaka({ nivo, children }: { nivo: Nivo; children?: ReactNode }) {
-  const tekst = children ?? NAZIV_NIVOA[nivo];
+export function NivoOznaka({ nivo, children, ins }: { nivo: Nivo; children?: ReactNode; ins?: Instrument }) {
+  const tekst = children ?? ins?.naziviNivoa?.[nivo] ?? NAZIV_NIVOA[nivo];
   if (!tekst) return null;
   return <span className={`oznaka ${KLASA_NIVOA[nivo]}`}>{tekst}</span>;
 }
@@ -48,9 +49,11 @@ export function linkTestiranja(t: Testiranje): string {
 
 export function RedTestiranja({ t, imeZa, prikaziUcenika = true }: { t: Testiranje; imeZa: (s: string) => string; prikaziUcenika?: boolean }) {
   const ins = instrument(t.instrument);
-  const nivo = nivoTestiranja(t);
   const glavna = t.rezultat.find((r) => r.id === 'uk') ?? t.rezultat[0];
+  // kod testova sposobnosti oznaka prati ukupni rezultat, ne najslabiji indeks
+  const nivo = ins?.naziviNivoa ? ((glavna?.nivo as Nivo) ?? 'info') : nivoTestiranja(t);
   const ko = t.sifra ? imeZa(t.sifra) : `Razred ${t.razred}`;
+  const jedinicaGlavne = ins?.skale.find((s) => s.id === glavna?.id)?.jedinica;
   return (
     <li>
       <a className="stavka" href={linkTestiranja(t)}>
@@ -58,11 +61,11 @@ export function RedTestiranja({ t, imeZa, prikaziUcenika = true }: { t: Testiran
         <span className="glavno">
           <span className="red1">
             <span className="oznaka instrument">{ins?.kratko ?? t.instrument}</span>
-            <span>{prikaziUcenika ? ko : NAZIV_INFORMANTA[t.informant as Informant] ?? ''}</span>
-            {nivo !== 'info' && nivo !== 'uredno' && <NivoOznaka nivo={nivo} />}
+            <span>{prikaziUcenika ? ko : opisPrimjene(ins, t.informant)}</span>
+            {nivo !== 'info' && nivo !== 'uredno' && <NivoOznaka nivo={nivo} ins={ins} />}
           </span>
           <span className="red2">
-            {t.instrument === 'sociometrija' ? t.kriterij : glavna ? `${glavna.naziv}: ${formatVrijednosti(glavna.vrijednost)}${glavna.opis ? ` – ${glavna.opis}` : ''}` : ''}
+            {t.instrument === 'sociometrija' ? t.kriterij : glavna ? `${glavna.naziv}: ${formatVrijednosti(glavna.vrijednost)}${glavna.vrijednost !== null && jedinicaGlavne ? ` ${jedinicaGlavne}` : ''}${glavna.opis ? ` – ${glavna.opis}` : ''}` : ''}
           </span>
         </span>
         <span className="desno broj">{prikaz(t.datum)}</span>
@@ -96,7 +99,7 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
   return (
     <>
       <Zaglavlje naslov="Psihološki instrumenti" nazadNa={sifra ? `/ucenici/${enc(sifra)}` : '/'} />
-      <main className="sadrzaj">
+      <main className="sadrzaj siroko-desktop">
         <section className="instr-hero">
           <span className="instr-hero-ikona" aria-hidden>🧪</span>
           <div>
@@ -133,7 +136,8 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
           if (!lista.length) return null;
           return (
             <div key={o}>
-              <div className="naslov-sekcije"><h2>{o}</h2></div>
+              <div className="naslov-sekcije"><h2>{o}</h2><span className="blijedo malo">{lista.length}</span></div>
+              <div className="instr-katalog">
               {lista.map((i) => (
                 <a key={i.id} className={`alat instr nacin-${i.nacin}`} href={`#/instrumenti/${i.id}${q}${inf ? (q ? '&' : '?') + 'informant=' + inf : ''}`}>
                   <span className="alat-ikona" aria-hidden>{i.ikona}</span>
@@ -145,6 +149,7 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
                   <Ikona ime="desno" />
                 </a>
               ))}
+              </div>
             </div>
           );
         })}
@@ -197,7 +202,7 @@ export function InstrumentDetalj({ id, sifra }: { id: string; sifra?: string }) 
   const q = sifra ? `sifra=${enc(sifra)}` : '';
   const upitPrimjene = new URLSearchParams(q);
   if (ins.informanti.includes(kandidat)) upitPrimjene.set('informant', kandidat);
-  const primjenjiv = ['u-appu', 'bodovanje', 'skale'].includes(ins.nacin);
+  const primjenjiv = PRIMJENJIVI.includes(ins.nacin);
 
   return (
     <>
@@ -221,8 +226,8 @@ export function InstrumentDetalj({ id, sifra }: { id: string; sifra?: string }) 
           {ins.upozorenje && <div className="instr-upozorenje"><Ikona ime="zastava" /> {ins.upozorenje}</div>}
 
           <div className="red-dugmadi" style={{ marginTop: 14 }}>
-            {primjenjiv && <a className="dugme primarno" href={`#/instrumenti/${ins.id}/primjena${upitPrimjene.size ? `?${upitPrimjene}` : ''}`}><Ikona ime="uredi" /> {ins.nacin === 'u-appu' ? 'Primijeni / unesi odgovore' : 'Unesi bodove'}</a>}
-            {ins.nacin === 'alat' && <a className="dugme primarno" href="#/instrumenti/sociometrija/primjena"><Ikona ime="ucenici" /> Novo sociometrijsko ispitivanje</a>}
+            {primjenjiv && <a className="dugme primarno" href={`#/instrumenti/${ins.id}/primjena${upitPrimjene.size ? `?${upitPrimjene}` : ''}`}><Ikona ime="uredi" /> {ins.nacin === 'u-appu' ? 'Primijeni / unesi odgovore' : ins.nacin === 'zadatak' ? 'Pokreni zadatak' : ins.nacin === 'skale' && ins.unosUputa ? 'Unesi rezultate' : 'Unesi bodove'}</a>}
+            {ins.alat && <a className="dugme primarno" href={ins.alat.link}><Ikona ime={ins.id === 'sociometrija' ? 'ucenici' : 'uredi'} /> {ins.alat.dugme}</a>}
             {ins.nacin === 'u-appu' && ins.informanti.map((inf) => (
               <a key={inf} className="dugme" href={`#/print/instrument/${ins.id}?informant=${inf}${q ? `&${q}` : ''}`}><Ikona ime="print" /> Upitnik{ins.informanti.length > 1 ? ` – ${KRATKO_INF[inf]}` : ''}</a>
             ))}
@@ -304,6 +309,7 @@ function PopunjavanjeNaMobitelu({ ins }: { ins: Instrument }) {
 // ======================= Primjena (upitnik / bodovanje) =======================
 
 function PanelRezultata({ rez, ins }: { rez: Rezultat; ins: Instrument }) {
+  const jedinica = (id: string) => ins.skale.find((s) => s.id === id)?.jedinica;
   return (
     <section className="kartica instr-rezultat" aria-live="polite">
       <h2>Rezultat</h2>
@@ -315,13 +321,14 @@ function PanelRezultata({ rez, ins }: { rez: Rezultat; ins: Instrument }) {
           {rez.skale.map((s) => (
             <tr key={s.id} className={s.id === 'uk' ? 'ukupno' : ''}>
               <th scope="row">{s.naziv}</th>
-              <td className="broj">{formatVrijednosti(s.vrijednost)}</td>
+              <td className="broj">{formatVrijednosti(s.vrijednost)}{s.vrijednost !== null && jedinica(s.id) ? <span className="blijedo malo"> {jedinica(s.id)}</span> : null}</td>
               <td>{s.nivo !== 'info' ? <NivoOznaka nivo={s.nivo}>{s.opis}</NivoOznaka> : <span className="blijedo malo">{s.opis}</span>}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {ins.nacin !== 'skale' && <p className="malo blijedo" style={{ margin: '8px 0 0' }}>Odgovoreno {rez.odgovoreno} od {rez.ukupnoPitanja}. Rezultat je orijentacioni – tumači ga uz razgovor, opservaciju i podatke iz drugih izvora.</p>}
+      {ins.nacin !== 'skale' && ins.nacin !== 'zadatak' && <p className="malo blijedo" style={{ margin: '8px 0 0' }}>Odgovoreno {rez.odgovoreno} od {rez.ukupnoPitanja}. Rezultat je orijentacioni – tumači ga uz razgovor, opservaciju i podatke iz drugih izvora.</p>}
+      {ins.nacin === 'zadatak' && <p className="malo blijedo" style={{ margin: '8px 0 0' }}>Zadatak nema standardizovane norme – rezultat opisuje učinak, nije IQ. Tumači ga uz opservaciju toka rada i podatke iz drugih izvora.</p>}
     </section>
   );
 }
@@ -341,7 +348,10 @@ function DnevnikPolje({ uDnevnik, setUDnevnik, trajanje, setTrajanje }: { uDnevn
 
 export function Primjena({ id, testId, sifra: pocetnaSifra, informant: pocInf }: { id: string; testId?: string; sifra?: string; informant?: string }) {
   const ins = instrument(id);
-  if (!ins || !['u-appu', 'bodovanje', 'skale'].includes(ins.nacin)) {
+  if (ins?.id === 'kalkulator') {
+    return (<><Zaglavlje naslov="Kalkulator standardnih rezultata" nazadNa="/instrumenti/kalkulator" /><main className="sadrzaj"><Kalkulator /></main></>);
+  }
+  if (!ins || !PRIMJENJIVI.includes(ins.nacin)) {
     return (<><Zaglavlje naslov="Primjena" nazadNa="/instrumenti" /><main className="sadrzaj"><Prazno>Ovaj instrument se ne boduje u appu.</Prazno></main></>);
   }
   return <PrimjenaForma key={`${id}:${testId ?? ''}`} ins={ins} testId={testId} pocetnaSifra={pocetnaSifra} pocInf={pocInf} />;
@@ -363,13 +373,15 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
   const [greska, setGreska] = useState('');
   const [brisanje, setBrisanje] = useState(false);
   const [cuva, setCuva] = useState(false);
+  const [detalji, setDetalji] = useState('');
+  const [radi, setRadi] = useState(false);
 
   useEffect(() => {
     if (!testId) return;
     db.testiranja.get(testId).then((t) => {
       setStari(t ?? null);
       if (!t) return;
-      setSifra(t.sifra); setInf(t.informant as Informant); setDatum(t.datum); setOdg(t.odgovori ?? {}); setNapomena(t.napomena ?? '');
+      setSifra(t.sifra); setInf(t.informant as Informant); setDatum(t.datum); setOdg(t.odgovori ?? {}); setNapomena(t.napomena ?? ''); setDetalji(t.detalji ?? '');
       setUDnevnik(!!t.aktivnostId);
       if (t.aktivnostId) db.aktivnosti.get(t.aktivnostId).then((a) => a?.trajanjeMin && setTrajanje(String(a.trajanjeMin)));
     });
@@ -413,6 +425,7 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
         rezultat: rez.skale.map((s) => ({ id: s.id, naziv: s.naziv, vrijednost: s.vrijednost, nivo: s.nivo, opis: s.opis })),
         upozorenja: rez.upozorenja.map((u) => u.poruka),
         napomena: napomena.trim(),
+        ...(detalji ? { detalji } : {}),
       };
       const snimljen = await snimiTestiranje(zapis, { datum, razred: ucenik.razred, tema, trajanje, ukljuceno: uDnevnik });
       toast(stari ? 'Izmjene sačuvane ✓' : 'Sačuvano u karton učenika ✓');
@@ -424,6 +437,23 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
       setCuva(false);
     }
   };
+
+  const zavrsenZadatak = (i: IshodZadatka) => {
+    setOdg(Object.fromEntries(Object.entries(i.vrijednosti).map(([k, v]) => [`s:${k}`, v])));
+    setDetalji(i.detalji);
+    setRadi(false);
+    toast('Zadatak završen – provjeri rezultat i sačuvaj ✓');
+  };
+  const imaRezultat = Object.keys(odg).some((k) => k.startsWith('s:'));
+  const ucenikRazred = ucenik?.razred ?? stari?.razred ?? '';
+
+  if (radi) {
+    return (
+      <main className="sadrzaj zadatak-strana">
+        <ZadatakPokretac ins={ins} onGotovo={zavrsenZadatak} onOdustani={() => setRadi(false)} />
+      </main>
+    );
+  }
 
   return (
     <>
@@ -443,21 +473,43 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
           {ins.upozorenje && <div className="instr-upozorenje"><Ikona ime="zastava" /> {ins.upozorenje}</div>}
         </section>
 
-        {ins.nacin === 'skale' ? (
+        {ins.nacin === 'zadatak' ? (
+          <section className="kartica zadatak-start">
+            <h2>{imaRezultat ? 'Zadatak je urađen' : 'Prije početka'}</h2>
+            {!imaRezultat && (
+              <ul className="instr-lista">
+                <li>Mirna prostorija, dijete sjedi ispred ekrana. Uputu čitaš ti, naglas, tačno kako piše na ekranu.</li>
+                <li>Na računaru uključi „Cijeli ekran“. Zadatak se može prekinuti – urađeno do tada se boduje.</li>
+                <li>Prvo izaberi učenika gore, da bi se rezultat mogao sačuvati u karton.</li>
+              </ul>
+            )}
+            {detalji && <p className="malo"><strong>Tok zadatka:</strong> {detalji}</p>}
+            <div className="red-dugmadi">
+              <button type="button" className={`dugme ${imaRezultat ? '' : 'primarno'}`} onClick={() => { if (!imaRezultat || window.confirm('Ponoviti zadatak? Novi rezultat će zamijeniti postojeći kad ga sačuvaš.')) setRadi(true); }}>
+                ▶ {imaRezultat ? 'Ponovi zadatak' : 'Pokreni zadatak'}
+              </button>
+            </div>
+          </section>
+        ) : ins.nacin === 'skale' ? (
           <section className="kartica">
-            <h2>Bodovi podskala</h2>
-            <p className="malo blijedo">Saberi bodove na službenom obrascu po uputstvu i upiši ih ovdje (0–10). Ukupne teškoće app računa sam.</p>
+            <h2>{ins.unosUputa ? 'Rezultati iz zapisnika' : 'Bodovi podskala'}</h2>
+            <p className="malo blijedo">{ins.unosUputa ?? 'Saberi bodove na službenom obrascu po uputstvu i upiši ih ovdje (0–10). Ukupne teškoće app računa sam.'}</p>
             <div className="instr-skale-unos">
-              {ins.skale.filter((s) => !s.izSkala).map((s) => (
-                <label key={s.id}>
-                  <span>{s.naziv}</span>
-                  <input type="number" inputMode="numeric" min={0} max={s.max ?? 10} value={odg[`s:${s.id}`] ?? ''}
-                    onChange={(e) => {
-                      const v = e.target.value === '' ? undefined : Math.max(0, Math.min(s.max ?? 10, Math.round(Number(e.target.value))));
-                      setOdg((o) => { const x = { ...o }; if (v === undefined || Number.isNaN(v)) delete x[`s:${s.id}`]; else x[`s:${s.id}`] = v; return x; });
-                    }} />
-                </label>
-              ))}
+              {ins.skale.filter((s) => !s.izSkala).map((s) => {
+                const min = s.min ?? 0;
+                const max = s.max ?? 10;
+                return (
+                  <label key={s.id}>
+                    <span>{s.naziv}</span>
+                    <input type="number" inputMode="numeric" min={min} max={max} value={odg[`s:${s.id}`] ?? ''} placeholder={`${min}–${max}`}
+                      onChange={(e) => {
+                        const v = e.target.value === '' ? undefined : Math.min(max, Math.round(Number(e.target.value)));
+                        setOdg((o) => { const x = { ...o }; if (v === undefined || Number.isNaN(v)) delete x[`s:${s.id}`]; else x[`s:${s.id}`] = v; return x; });
+                      }}
+                      onBlur={() => setOdg((o) => (o[`s:${s.id}`] !== undefined && o[`s:${s.id}`] < min ? { ...o, [`s:${s.id}`]: min } : o))} />
+                  </label>
+                );
+              })}
             </div>
           </section>
         ) : (
@@ -518,7 +570,9 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
           </>
         )}
 
-        <PanelRezultata rez={rez} ins={ins} />
+        {(ins.nacin !== 'zadatak' || imaRezultat) && <PanelRezultata rez={rez} ins={ins} />}
+        {ins.nacin === 'skale' && ins.unosUputa && <StandardniPanel ins={ins} rez={rez} />}
+        {ins.nacin === 'zadatak' && imaRezultat && ucenikRazred && <LokalnoPoredjenje ins={ins} rez={rez} razred={ucenikRazred} testId={stari?.id} />}
         {ins.profil && rez.odgovoreno === rez.ukupnoPitanja && (
           <section className="kartica"><h2>Profil za učenika</h2><ProfilPrikaz ins={ins} rez={rez} /></section>
         )}

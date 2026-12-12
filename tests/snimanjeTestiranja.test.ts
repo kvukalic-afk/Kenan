@@ -24,3 +24,18 @@ it('čuva jedan unos u dnevnik i vraća transakciju ako upis rezultata ne uspije
   expect(await db.aktivnosti.count()).toBe(1);
   expect(await db.testiranja.count()).toBe(1);
 });
+
+it('čuva dostupni indeks iz zapisnika i provjerava granice skale', () => {
+  const wisc = instrument('wisc5')!;
+  expect(provjeriOdgovore(wisc, { 's:vci': 100 })).toBe('');
+  expect(provjeriOdgovore(wisc, {})).not.toBe('');
+  for (const v of [39, 161]) expect(provjeriOdgovore(wisc, { 's:vci': v })).not.toBe('');
+});
+
+it('prihvata rezultat zadatka s decimalnim vremenom ili bez izmjerenog vremena', () => {
+  const stroop = instrument('stroop')!;
+  expect(provjeriOdgovore(stroop, { 's:tac': 0 })).toBe('');
+  expect(provjeriOdgovore(stroop, { 's:tac': 3, 's:rtn': 1.25 })).toBe('');
+  expect(provjeriOdgovore(stroop, {})).not.toBe('');
+  expect(provjeriOdgovore(stroop, { 's:tac': NaN })).not.toBe('');
+});

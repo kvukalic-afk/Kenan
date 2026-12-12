@@ -4,9 +4,9 @@ import { bodovanje, brziUnos, brojStavki, hollandKod, instrument, INSTRUMENTI, n
 const sve = (n: number, v: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i + 1), v]));
 
 describe('definicije instrumenata', () => {
-  it('ima 20 instrumenata s jedinstvenim ID-om i poznatom oblašću', () => {
-    expect(INSTRUMENTI).toHaveLength(20);
-    expect(new Set(INSTRUMENTI.map((i) => i.id)).size).toBe(20);
+  it('ima 43 instrumenta s jedinstvenim ID-om i poznatom oblašću', () => {
+    expect(INSTRUMENTI).toHaveLength(43);
+    expect(new Set(INSTRUMENTI.map((i) => i.id)).size).toBe(43);
     for (const i of INSTRUMENTI) expect(OBLASTI).toContain(i.oblast);
   });
 
@@ -132,7 +132,7 @@ describe('sociometrija', () => {
 describe('instrumenti za ličnost, karijeru i učenje', () => {
   it('samostalni instrumenti imaju opis profila za svaku skalu', () => {
     const sam = INSTRUMENTI.filter((i) => i.samostalno);
-    expect(sam.map((i) => i.id).sort()).toEqual(['ipip50', 'navike', 'riasec', 'sel', 'vrijednosti']);
+    expect(sam.map((i) => i.id).sort()).toEqual(['gse', 'ipip50', 'navike', 'riasec', 'sel', 'smds', 'sseit', 'tsis', 'vrijednosti']);
     for (const i of sam) for (const s of i.skale) expect(i.profil?.[s.id], `${i.id}/${s.id}`).toBeTruthy();
   });
 
@@ -173,5 +173,74 @@ describe('instrumenti za ličnost, karijeru i učenje', () => {
     expect(Object.keys(odgovori)).toHaveLength(15);
     expect(odgovori['1']).toBe(1);
     expect(nizOdgovora(s, odgovori)).toBe('1234123412 34123');
+  });
+});
+
+describe('novi instrumenti (WHO-5, PSS-10, GSE, MPVS, SMD, AQ-10)', () => {
+  it('WHO-5: zbir i granice niske dobrobiti', () => {
+    const w = instrument('who5')!;
+    expect(bodovanje(w, 'dijete', sve(5, 1)).skale[0]).toMatchObject({ vrijednost: 5, nivo: 'povisen' });
+    expect(bodovanje(w, 'dijete', sve(5, 2)).skale[0]).toMatchObject({ vrijednost: 10, nivo: 'granicno' });
+    expect(bodovanje(w, 'dijete', sve(5, 3)).skale[0]).toMatchObject({ vrijednost: 15, nivo: 'uredno' });
+  });
+
+  it('PSS-10: pitanja 4, 5, 7 i 8 se boduju obrnuto', () => {
+    const p = instrument('pss10')!;
+    // sve „vrlo često“ (4): 6 direktnih × 4 + 4 obrnuta × 0 = 24
+    expect(bodovanje(p, 'dijete', sve(10, 4)).skale[0]).toMatchObject({ vrijednost: 24, nivo: 'granicno' });
+    const visok = { ...sve(10, 4), 4: 0, 5: 0, 7: 0, 8: 0 };
+    expect(bodovanje(p, 'dijete', visok).skale[0]).toMatchObject({ vrijednost: 40, nivo: 'povisen' });
+    expect(bodovanje(p, 'dijete', { ...sve(10, 0), 4: 4, 5: 4, 7: 4, 8: 4 }).skale[0]).toMatchObject({ vrijednost: 0, nivo: 'uredno' });
+  });
+
+  it('GSE: zbir 10–40', () => {
+    const g = instrument('gse')!;
+    expect(bodovanje(g, 'dijete', sve(10, 1)).skale[0].vrijednost).toBe(10);
+    expect(bodovanje(g, 'dijete', sve(10, 4)).skale[0]).toMatchObject({ vrijednost: 40, nivo: 'uredno' });
+    expect(bodovanje(g, 'dijete', sve(10, 3)).skale[0]).toMatchObject({ vrijednost: 30, nivo: 'info' });
+  });
+
+  it('MPVS: četiri podskale po 4 pitanja, ukupno i alarm za fizički napad', () => {
+    const m = instrument('mpvs')!;
+    const pod = m.skale.filter((x) => x.stavke).flatMap((x) => x.stavke!);
+    expect(new Set(pod).size).toBe(16);
+    const r = bodovanje(m, 'dijete', { ...sve(16, 0), 6: 2 });
+    expect(r.skale.find((x) => x.id === 'verb')).toMatchObject({ vrijednost: 2, nivo: 'povisen' });
+    expect(r.skale.find((x) => x.id === 'uk')).toMatchObject({ vrijednost: 2, nivo: 'granicno' });
+    expect(r.upozorenja).toHaveLength(0);
+    expect(bodovanje(m, 'dijete', { ...sve(16, 0), 4: 1 }).upozorenja[0].nivo).toBe('alarm');
+    expect(rasponSkale(m, m.skale.find((x) => x.id === 'uk')!)).toEqual({ min: 0, max: 32 });
+  });
+
+  it('SMD skala: 5 ili više „Da“ je problematična upotreba', () => {
+    const s = instrument('smds')!;
+    expect(bodovanje(s, 'dijete', { ...sve(9, 0), 1: 1, 2: 1, 3: 1, 4: 1 }).skale[0]).toMatchObject({ vrijednost: 4, nivo: 'granicno' });
+    expect(bodovanje(s, 'dijete', { ...sve(9, 0), 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }).skale[0]).toMatchObject({ vrijednost: 5, nivo: 'povisen' });
+  });
+
+  it('AQ-10 dijete: „slažem se“ boduje samo pitanja 1, 5, 7 i 10, ostala „ne slažem se“', () => {
+    const a = instrument('aq10dijete')!;
+    // sve „potpuno se slažem“ (1) → samo 4 boda
+    expect(bodovanje(a, 'roditelj', sve(10, 1)).skale[0]).toMatchObject({ vrijednost: 4, nivo: 'uredno' });
+    // sve „uopšte se ne slažem“ (4) → 6 bodova → upućivanje
+    expect(bodovanje(a, 'roditelj', sve(10, 4)).skale[0]).toMatchObject({ vrijednost: 6, nivo: 'povisen' });
+    // najviši rezultat: slaže se na 1,5,7,10, ne slaže na ostalima
+    const max = { ...sve(10, 3), 1: 2, 5: 2, 7: 2, 10: 2 };
+    expect(bodovanje(a, 'roditelj', max).skale[0].vrijednost).toBe(10);
+    expect(rasponSkale(a, a.skale[0])).toEqual({ min: 0, max: 10 });
+  });
+
+  it('AQ-10 adolescent: „slažem se“ boduje pitanja 1, 5, 8 i 10', () => {
+    const a = instrument('aq10adolescent')!;
+    const max = { ...sve(10, 4), 1: 1, 5: 1, 8: 1, 10: 1 };
+    expect(bodovanje(a, 'roditelj', max).skale[0]).toMatchObject({ vrijednost: 10, nivo: 'povisen' });
+    expect(bodovanje(a, 'roditelj', { ...sve(10, 1), 7: 4 }).skale[0].vrijednost).toBe(5);
+  });
+
+  it('brzi unos s papira radi i za nove instrumente', () => {
+    const a = instrument('aq10dijete')!;
+    const { odgovori, greske } = brziUnos(a, '1234 1234 12');
+    expect(greske).toHaveLength(0);
+    expect(Object.keys(odgovori)).toHaveLength(10);
   });
 });
