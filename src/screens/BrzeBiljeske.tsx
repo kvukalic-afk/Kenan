@@ -129,7 +129,7 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra, pocetniFilter }: { poce
   return (
     <>
       <Zaglavlje naslov="Bilješke" nazadNa="/" />
-      <main className="sadrzaj">
+      <main className="sadrzaj siroko-desktop">
         <div className="segment" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'biljeske'} onClick={() => setTab('biljeske')}>
             Bilješke {neobradjenih > 0 && <span className="znacka mala">{neobradjenih}</span>}
@@ -140,7 +140,8 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra, pocetniFilter }: { poce
         </div>
 
         {tab === 'biljeske' && (
-          <>
+          <div className="biljeske-raspored">
+            <div className="biljeske-lijevo">
             <section className="kartica kompozer ulaz">
               <TekstPolje labela="Šta se desilo / šta sam saznao/la?" vrijednost={tekst} onChange={setTekst} autoFokus
                 placeholder="Zapiši ili izdiktiraj kako ti dođe – npr. „hodnik, razrednica 7-1 kaže da U056 često kasni i djeluje umorno“. AI će poslije srediti." />
@@ -154,11 +155,13 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra, pocetniFilter }: { poce
                 <button type="button" className="chip mali" style={{ marginTop: -6, marginBottom: 12 }} onClick={() => setSifra('')}>✕ Bez učenika</button>
               )}
               <OsobeTagovi vrijednost={osobe} onChange={setOsobe} prijedlozi={prijedloziOsoba} />
-              <button type="button" className="dugme primarno blok" disabled={!tekst.trim()} onClick={() => void sacuvaj()}>
+              <button type="button" className="dugme primarno blok" data-sacuvaj disabled={!tekst.trim()} onClick={() => void sacuvaj()} title="Ctrl + Enter">
                 <Ikona ime="kvacica" /> Sačuvaj bilješku
               </button>
             </section>
+            </div>
 
+            <div className="biljeske-desno">
             <div className="filter-traka">
               <input type="search" placeholder="Traži u bilješkama (ime, tema, osoba)…" value={trazi} onChange={(e) => setTrazi(e.target.value)} aria-label="Pretraga bilješki" />
               <div className="filteri">
@@ -239,7 +242,8 @@ export function BrzeBiljeske({ pocetniTab, pocetnaSifra, pocetniFilter }: { poce
                 </section>
               ))
             )}
-          </>
+            </div>
+          </div>
         )}
 
         {tab === 'analize' && (

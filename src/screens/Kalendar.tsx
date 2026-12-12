@@ -69,7 +69,7 @@ export function Kalendar({ od: pocOd, do: pocDo }: { od?: string; do?: string })
   return (
     <>
       <Zaglavlje naslov="Kalendar" nazadNa="/" />
-      <main className="sadrzaj kalendar">
+      <main className="sadrzaj kalendar siroko-desktop">
         <section className="kartica kal-kartica">
           <div className="kal-vrh">
             <button type="button" className="ikona-dugme" aria-label="Prethodni mjesec" onClick={() => pomjeri(-1)}>‹</button>

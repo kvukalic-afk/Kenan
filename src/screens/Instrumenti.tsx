@@ -91,7 +91,7 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
   return (
     <>
       <Zaglavlje naslov="Psihološki instrumenti" nazadNa={sifra ? `/ucenici/${enc(sifra)}` : '/'} />
-      <main className="sadrzaj">
+      <main className="sadrzaj siroko-desktop">
         <section className="instr-hero">
           <span className="instr-hero-ikona" aria-hidden>🧪</span>
           <div>
@@ -122,7 +122,8 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
           if (!lista.length) return null;
           return (
             <div key={o}>
-              <div className="naslov-sekcije"><h2>{o}</h2></div>
+              <div className="naslov-sekcije"><h2>{o}</h2><span className="blijedo malo">{lista.length}</span></div>
+              <div className="instr-katalog">
               {lista.map((i) => (
                 <a key={i.id} className={`alat instr nacin-${i.nacin}`} href={`#/instrumenti/${i.id}${q}`}>
                   <span className="alat-ikona" aria-hidden>{i.ikona}</span>
@@ -134,6 +135,7 @@ export function Instrumenti({ sifra }: { sifra?: string }) {
                   <Ikona ime="desno" />
                 </a>
               ))}
+              </div>
             </div>
           );
         })}

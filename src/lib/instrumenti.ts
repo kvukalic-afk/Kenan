@@ -74,6 +74,8 @@ export interface Instrument {
   profil?: Record<string, ProfilSkale>;
   /** RIASEC: prikaži Hollandov kod i šestougao */
   hollandKod?: boolean;
+  /** posebno bodovanje stavke (npr. AQ-10: „slažem se“ = 1 samo na određenim pitanjima); prima redni broj i odgovor */
+  bodStavke?: (stavka: number, v: number) => number;
 }
 
 export interface ProfilSkale {
@@ -86,7 +88,7 @@ export interface ProfilSkale {
   boja?: string;
 }
 
-export const OBLASTI = ['Opšti skrining', 'Anksioznost', 'Raspoloženje', 'Trauma i rizik', 'Pažnja i ponašanje', 'Slika o sebi i dobrobit', 'Ličnost i karijera', 'Učenje i vještine', 'Odnosi u razredu', 'Praćenje'] as const;
+export const OBLASTI = ['Opšti skrining', 'Anksioznost', 'Raspoloženje', 'Trauma i rizik', 'Pažnja i ponašanje', 'Neurorazvoj', 'Slika o sebi i dobrobit', 'Ličnost i karijera', 'Učenje i vještine', 'Odnosi u razredu', 'Praćenje'] as const;
 export type Oblast = (typeof OBLASTI)[number];
 
 export const NAZIV_NACINA: Record<Nacin, string> = {
@@ -136,6 +138,22 @@ const PRAG_NAVIKA: Prag[] = [
   { od: 0, nivo: 'granicno', opis: 'Vrijedi raditi na ovome' },
   { od: 6, nivo: 'info', opis: 'Srednje' },
   { od: 9, nivo: 'uredno', opis: 'Dobra navika' },
+];
+
+const PRAG_MPVS: Prag[] = [
+  { od: 0, nivo: 'uredno', opis: 'Nije prijavljeno' },
+  { od: 1, nivo: 'granicno', opis: 'Pojedinačno iskustvo' },
+  { od: 2, nivo: 'povisen', opis: 'Ponavljano ili više oblika – razgovor' },
+];
+const OPC_AQ: Opcija[] = [
+  { v: 1, t: 'Potpuno se slažem' },
+  { v: 2, t: 'Djelimično se slažem' },
+  { v: 3, t: 'Djelimično se ne slažem' },
+  { v: 4, t: 'Uopšte se ne slažem' },
+];
+const PRAG_AQ10: Prag[] = [
+  { od: 0, nivo: 'uredno', opis: 'Ispod granice za upućivanje' },
+  { od: 6, nivo: 'povisen', opis: '6 ili više – razmotri specijalističku procjenu' },
 ];
 
 const ALARM_SAMOPOVREDJIVANJE = 'Dijete je označilo misli o smrti ili samopovređivanju. Isti dan: razgovor s djetetom (procjena rizika, npr. C-SSRS), ne ostavljaj ga samog, obavijesti roditelje i direktora i postupi po protokolu (po potrebi Centar za mentalno zdravlje / hitna služba).';
@@ -1214,6 +1232,427 @@ export const INSTRUMENTI: Instrument[] = [
     izvor: 'Uobičajena metoda funkcionalne procjene ponašanja (ABC bilježenje).',
     linkovi: [],
   },
+  // ---------------- Dodano: dobrobit, stres, samoefikasnost, vršnjačko nasilje, društvene mreže, autizam ----------------
+  {
+    id: 'who5',
+    kratko: 'WHO-5',
+    naziv: 'Indeks dobrobiti Svjetske zdravstvene organizacije',
+    izvorni: 'WHO-5 Well-Being Index',
+    oblast: 'Slika o sebi i dobrobit',
+    ikona: '🌤',
+    uzrast: '10+ godina (5.–9. razred)',
+    informanti: ['dijete'],
+    trajanje: '1–2 minute',
+    trajanjeMin: 5,
+    brojPitanja: 5,
+    nacin: 'u-appu',
+    mjeri: 'Opšte raspoloženje i životnu energiju u posljednje dvije sedmice – pozitivno sročenih 5 pitanja, pa je ugodan i za cijelo odjeljenje.',
+    kada: [
+      'Brzi „termometar“ dobrobiti na početku savjetodavnog rada i nakon nekoliko susreta.',
+      'Grupni skrining odjeljenja (npr. nakon stresnog događaja), uz saglasnost roditelja.',
+      'Kad učenik djeluje umorno, bez volje ili povučeno, a ne želi pričati o „problemima“.',
+    ],
+    tumacenje: [
+      'Zbir 0–25; pomnožen s 4 daje postotak (0–100 %).',
+      'Zbir ≤ 12 (≤ 50 %) znači nisku dobrobit – vrijedi provjeriti raspoloženje (npr. PHQ-A ili SMFQ).',
+      'Zbir ≤ 7 (≤ 28 %) često prati depresivnost – obavezno razgovor i dalja procjena.',
+      'Promjena od 10 % (2–3 boda) između dva mjerenja smatra se značajnom.',
+    ],
+    uputa: { dijete: 'Za svaku tvrdnju označi koliko se odnosi na to kako si se osjećao/la u posljednje dvije sedmice.' },
+    uvodStavki: { dijete: 'U posljednje dvije sedmice…' },
+    stavke: {
+      dijete: [
+        'Bio/la sam veseo/vesela i dobro raspoložen/a.',
+        'Osjećao/la sam se mirno i opušteno.',
+        'Osjećao/la sam se aktivno i puno energije.',
+        'Budio/la sam se svjež/a i odmoran/odmorna.',
+        'Moj svakodnevni život bio je ispunjen stvarima koje me zanimaju.',
+      ],
+    },
+    odgovori: [
+      { v: 0, t: 'Nikada' },
+      { v: 1, t: 'Ponekad' },
+      { v: 2, t: 'Manje od pola vremena' },
+      { v: 3, t: 'Više od pola vremena' },
+      { v: 4, t: 'Većinu vremena' },
+      { v: 5, t: 'Sve vrijeme' },
+    ],
+    skale: [
+      { id: 'uk', naziv: 'Dobrobit (0–25)', stavke: raspon(1, 5), pragovi: [
+        { od: 0, nivo: 'povisen', opis: 'Vrlo niska dobrobit (≤ 28 %) – razgovor i provjera depresivnosti' },
+        { od: 8, nivo: 'granicno', opis: 'Niska dobrobit (≤ 50 %) – provjeri raspoloženje' },
+        { od: 13, nivo: 'uredno', opis: 'Uobičajena dobrobit' },
+      ] },
+    ],
+    licenca: 'Slobodno za upotrebu (WHO / Psihijatrijski centar Sjælland); ne zahtijeva dozvolu.',
+    izvor: 'Topp, C. W., Østergaard, S. D., Søndergaard, S. i Bech, P. (2015). The WHO-5 Well-Being Index: A systematic review of the literature. Psychotherapy and Psychosomatics, 84, 167–176.',
+    linkovi: [{ naziv: 'WHO-5 – službena stranica i prevodi', url: 'https://www.psykiatri-regionh.dk/who-5/' }],
+    prevod: RADNI_PREVOD,
+  },
+  {
+    id: 'pss10',
+    kratko: 'PSS-10',
+    naziv: 'Skala doživljenog stresa',
+    izvorni: 'Perceived Stress Scale (10 items)',
+    oblast: 'Slika o sebi i dobrobit',
+    ikona: '🎈',
+    uzrast: '12+ godina (7.–9. razred)',
+    informanti: ['dijete'],
+    trajanje: '3–4 minute',
+    trajanjeMin: 10,
+    brojPitanja: 10,
+    nacin: 'u-appu',
+    mjeri: 'Koliko učenik svoj život u posljednjih mjesec dana doživljava nepredvidivim, nekontrolisanim i preopterećujućim.',
+    kada: [
+      'Učenik kaže da je „pod stresom“, preopterećen školom, takmičenjima ili situacijom kod kuće.',
+      'Prije i poslije radionica o upravljanju stresom ili savjetodavnog rada.',
+      'Uz GAD-7 kad treba razlučiti opšti stres od izražene anksioznosti.',
+    ],
+    tumacenje: [
+      'Zbir 0–40 (pitanja 4, 5, 7 i 8 boduju se obrnuto – app to radi sam).',
+      'Orijentaciono: 0–13 nizak, 14–26 umjeren, 27–40 visok doživljeni stres.',
+      'Ne mjeri poremećaj nego doživljaj opterećenja – visok rezultat je povod za razgovor o izvorima stresa i podršci.',
+    ],
+    uputa: { dijete: 'Pitanja se odnose na tvoja osjećanja i misli u posljednjih mjesec dana. Za svako pitanje označi koliko često si se tako osjećao/la ili mislio/la.' },
+    uvodStavki: { dijete: 'U posljednjih mjesec dana, koliko često si…' },
+    stavke: {
+      dijete: [
+        'bio/la uznemiren/a zbog nečega što se neočekivano desilo?',
+        'osjećao/la da ne možeš kontrolisati važne stvari u svom životu?',
+        'bio/la nervozan/na i „pod stresom“?',
+        'bio/la siguran/na da možeš riješiti svoje lične probleme?',
+        'osjećao/la da stvari idu onako kako želiš?',
+        'shvatio/la da ne možeš izaći na kraj sa svim što moraš uraditi?',
+        'uspio/la kontrolisati ono što te nervira?',
+        'osjećao/la da sve držiš pod kontrolom?',
+        'bio/la ljut/a zbog stvari na koje nisi mogao/la uticati?',
+        'osjećao/la da se teškoće gomilaju toliko da ih ne možeš savladati?',
+      ],
+    },
+    odgovori: [
+      { v: 0, t: 'Nikad' },
+      { v: 1, t: 'Skoro nikad' },
+      { v: 2, t: 'Ponekad' },
+      { v: 3, t: 'Prilično često' },
+      { v: 4, t: 'Vrlo često' },
+    ],
+    obrnute: [4, 5, 7, 8],
+    skale: [
+      { id: 'uk', naziv: 'Doživljeni stres (0–40)', stavke: raspon(1, 10), pragovi: [
+        { od: 0, nivo: 'uredno', opis: 'Nizak stres (0–13)' },
+        { od: 14, nivo: 'granicno', opis: 'Umjeren stres (14–26)' },
+        { od: 27, nivo: 'povisen', opis: 'Visok stres (27–40) – razgovor o izvorima i podršci' },
+      ] },
+    ],
+    licenca: 'Slobodno za neprofitnu, obrazovnu i istraživačku upotrebu (S. Cohen).',
+    izvor: 'Cohen, S., Kamarck, T. i Mermelstein, R. (1983). A global measure of perceived stress. Journal of Health and Social Behavior, 24, 385–396.',
+    linkovi: [{ naziv: 'Laboratorija S. Cohena – skale', url: 'https://www.cmu.edu/dietrich/psychology/stress-immunity-disease-lab/scales/index.html' }],
+    prevod: RADNI_PREVOD,
+  },
+  {
+    id: 'gse',
+    kratko: 'GSE',
+    naziv: 'Skala opšte samoefikasnosti („Mogu ja to“)',
+    izvorni: 'General Self-Efficacy Scale',
+    oblast: 'Slika o sebi i dobrobit',
+    ikona: '💪',
+    uzrast: '12+ godina (7.–9. razred)',
+    informanti: ['dijete'],
+    trajanje: '3 minute',
+    trajanjeMin: 10,
+    brojPitanja: 10,
+    nacin: 'u-appu',
+    mjeri: 'Vjeru učenika da može savladati teške zadatke i neočekivane situacije – važnu za motivaciju, upornost i nošenje sa stresom.',
+    kada: [
+      'Učenik brzo odustaje, kaže „ne mogu“, izbjegava zadatke ili ima pad uspjeha.',
+      'Profesionalna orijentacija i razgovor o ciljevima (8. i 9. razred).',
+      'Prije i poslije radionica o rješavanju problema i postavljanju ciljeva.',
+    ],
+    tumacenje: [
+      'Zbir 10–40; prosjek u većini zemalja je oko 29.',
+      'Orijentaciono: 10–24 niža, 25–32 prosječna, 33–40 visoka samoefikasnost.',
+      'Nizak rezultat nije „slab učenik“ – to je povod da se planiraju mala uspješna iskustva i pohvala truda.',
+    ],
+    uputa: { dijete: 'Za svaku rečenicu označi koliko je tačna za tebe.' },
+    stavke: {
+      dijete: [
+        'Ako se dovoljno potrudim, uvijek uspijem riješiti teške probleme.',
+        'Ako mi se neko suprotstavi, nađem načine da ostvarim ono što želim.',
+        'Lako mi je da se držim svojih ciljeva i da ih ostvarim.',
+        'Siguran/na sam da bih uspješno izašao/la na kraj s neočekivanim događajima.',
+        'Zahvaljujući svojoj snalažljivosti, znam kako da se nosim s nepredviđenim situacijama.',
+        'Mogu riješiti većinu problema ako uložim potreban trud.',
+        'Mogu ostati smiren/a pred teškoćama jer se mogu osloniti na svoje sposobnosti.',
+        'Kad imam problem, obično nađem nekoliko rješenja.',
+        'Kad sam u nevolji, obično se sjetim rješenja.',
+        'Obično mogu izaći na kraj sa svim što mi se desi.',
+      ],
+    },
+    odgovori: [
+      { v: 1, t: 'Nimalo tačno' },
+      { v: 2, t: 'Jedva tačno' },
+      { v: 3, t: 'Donekle tačno' },
+      { v: 4, t: 'Potpuno tačno' },
+    ],
+    skale: [
+      { id: 'uk', naziv: 'Samoefikasnost (10–40)', stavke: raspon(1, 10), pragovi: [
+        { od: 10, nivo: 'granicno', opis: 'Niža vjera u sebe – vrijedi raditi na ovome' },
+        { od: 25, nivo: 'info', opis: 'Prosječna samoefikasnost' },
+        { od: 33, nivo: 'uredno', opis: 'Visoka samoefikasnost' },
+      ] },
+    ],
+    samostalno: true,
+    profil: {
+      uk: {
+        opis: 'Koliko vjeruješ da možeš savladati teške zadatke i neočekivane situacije.',
+        nisko: 'Ponekad ti se čini da ti teške stvari ne idu. To se uči: male, uspješno završene korake pamti i zapiši – oni grade vjeru u sebe.',
+        visoko: 'Vjeruješ u svoje sposobnosti i ne odustaješ lako. To je velika snaga za školu i za život.',
+        savjet: 'Veliki zadatak podijeli na male korake i nakon svakog sebi reci šta je uspjelo.',
+        boja: '#2f7d6b',
+      },
+    },
+    licenca: 'Slobodno za neprofitnu i istraživačku upotrebu uz navođenje izvora (R. Schwarzer i M. Jerusalem).',
+    izvor: 'Schwarzer, R. i Jerusalem, M. (1995). Generalized Self-Efficacy scale. U: J. Weinman, S. Wright i M. Johnston (ur.), Measures in health psychology (str. 35–37). Windsor: NFER-NELSON.',
+    linkovi: [{ naziv: 'GSE – službena stranica, prevodi i norme', url: 'https://userpage.fu-berlin.de/~health/selfscal.htm' }],
+    prevod: RADNI_PREVOD,
+  },
+  {
+    id: 'mpvs',
+    kratko: 'MPVS',
+    naziv: 'Skala izloženosti vršnjačkom nasilju',
+    izvorni: 'Multidimensional Peer-Victimization Scale',
+    oblast: 'Odnosi u razredu',
+    ikona: '🛡',
+    uzrast: '10–16 godina (5.–9. razred)',
+    informanti: ['dijete'],
+    trajanje: '5 minuta',
+    trajanjeMin: 10,
+    brojPitanja: 16,
+    nacin: 'u-appu',
+    mjeri: 'Koliko često je učenik ove školske godine bio žrtva četiri oblika vršnjačkog nasilja: fizičkog, verbalnog, socijalnog (isključivanje, okretanje drugih protiv njega) i napada na stvari.',
+    kada: [
+      'Sumnja da je učenik žrtva nasilja (povlačenje, izbjegavanje škole, česte tjelesne tegobe, oštećene stvari).',
+      'Anonimni ili grupni skrining odjeljenja uz sociometriju, prije programa prevencije nasilja.',
+      'Praćenje nakon intervencije – da li je nasilje prestalo.',
+    ],
+    tumacenje: [
+      'Svaka podskala 0–8, ukupno 0–32. Nema službenih graničnih vrijednosti – gledaj konkretne odgovore.',
+      'Odgovor „više puta“ na bilo koje pitanje znači ponavljanje – to je bitno obilježje vršnjačkog nasilja i traži razgovor i plan zaštite.',
+      'Fizički napad („pretukao/la me“) – postupi po protokolu o postupanju u slučaju nasilja (obavještavanje roditelja, direktora, po potrebi CSR i policije).',
+      'Dva dodatna pitanja o nasilju putem interneta i mobitela ne ulaze u zbir, ali ih uzmi u obzir.',
+    ],
+    uputa: { dijete: 'Koliko često su ti drugi učenici ove školske godine uradili nešto od navedenog? Za svaki red označi jedan odgovor. Odgovori su povjerljivi.' },
+    uvodStavki: { dijete: 'Ove školske godine drugi učenik/učenica…' },
+    stavke: {
+      dijete: [
+        'me udario/la šakom.',
+        'me šutnuo/la.',
+        'me fizički povrijedio/la na neki drugi način.',
+        'me pretukao/la.',
+        'me nazivao/la pogrdnim imenima.',
+        'mi se rugao/la zbog mog izgleda.',
+        'mi se rugao/la zbog nečeg drugog.',
+        'me psovao/la.',
+        'pokušao/la da me uvali u nevolju s mojim prijateljima.',
+        'pokušao/la da okrene moje prijatelje protiv mene.',
+        'odbijao/la da razgovara sa mnom.',
+        'nagovarao/la druge da ne razgovaraju sa mnom.',
+        'uzeo/la nešto moje bez pitanja.',
+        'pokušao/la da mi polomi nešto.',
+        'mi je ukrao/la nešto.',
+        'namjerno mi je oštetio/la stvari.',
+      ],
+    },
+    odgovori: [
+      { v: 0, t: 'Nijednom' },
+      { v: 1, t: 'Jednom' },
+      { v: 2, t: 'Više puta' },
+    ],
+    skale: [
+      { id: 'fiz', naziv: 'Fizičko nasilje (0–8)', stavke: [1, 2, 3, 4], pragovi: PRAG_MPVS },
+      { id: 'verb', naziv: 'Verbalno nasilje (0–8)', stavke: [5, 6, 7, 8], pragovi: PRAG_MPVS },
+      { id: 'soc', naziv: 'Socijalno isključivanje (0–8)', stavke: [9, 10, 11, 12], pragovi: PRAG_MPVS },
+      { id: 'stv', naziv: 'Napadi na stvari (0–8)', stavke: [13, 14, 15, 16], pragovi: PRAG_MPVS },
+      { id: 'uk', naziv: 'Ukupno (0–32)', izSkala: ['fiz', 'verb', 'soc', 'stv'], pragovi: [
+        { od: 0, nivo: 'uredno', opis: 'Nije prijavljeno nasilje' },
+        { od: 1, nivo: 'granicno', opis: 'Pojedinačna iskustva – razgovaraj s učenikom' },
+        { od: 6, nivo: 'povisen', opis: 'Učestala izloženost – razgovor i plan zaštite' },
+      ] },
+    ],
+    alarmStavke: [{ stavka: 4, od: 1, poruka: 'Učenik navodi da ga je vršnjak pretukao. Isti dan razgovor, obavještavanje roditelja i direktora i postupanje po protokolu o nasilju.' }],
+    dodatna: {
+      dijete: [
+        { id: 'online', tekst: 'Neko mi je preko interneta ili mobitela slao uvredljive ili prijeteće poruke.', opcije: [{ v: 0, t: 'Nijednom' }, { v: 1, t: 'Jednom' }, { v: 2, t: 'Više puta' }], alarmOd: 2, nivo: 'povisen', poruka: 'Ponavljano nasilje putem interneta/mobitela – razgovor, sačuvati dokaze (snimke ekrana), obavijestiti roditelje.' },
+        { id: 'slika', tekst: 'Neko je bez mog dopuštenja objavio ili proslijedio moju sliku, snimak ili nešto o meni da me ismije.', opcije: [{ v: 0, t: 'Nijednom' }, { v: 1, t: 'Jednom' }, { v: 2, t: 'Više puta' }], alarmOd: 1, nivo: 'povisen', poruka: 'Objavljivanje slika/snimaka bez dozvole – razgovor, sačuvati dokaze, obavijestiti roditelje i direktora; kod intimnih snimaka odmah policija.' },
+      ],
+    },
+    licenca: 'Objavljeno u naučnom časopisu; slobodno za istraživačku i školsku upotrebu uz navođenje izvora.',
+    izvor: 'Mynard, H. i Joseph, S. (2000). Development of the multidimensional peer-victimization scale. Aggressive Behavior, 26, 169–178.',
+    linkovi: [{ naziv: 'Joseph i Stockton (2018) – pregled skale', url: 'https://eprints.nottingham.ac.uk/53379' }],
+    prevod: RADNI_PREVOD,
+  },
+  {
+    id: 'smds',
+    kratko: 'SMD skala',
+    naziv: 'Problematična upotreba društvenih mreža',
+    izvorni: 'Social Media Disorder Scale (9 items)',
+    oblast: 'Pažnja i ponašanje',
+    ikona: '📱',
+    uzrast: '10–16 godina (5.–9. razred)',
+    informanti: ['dijete'],
+    trajanje: '2 minute',
+    trajanjeMin: 5,
+    brojPitanja: 9,
+    nacin: 'u-appu',
+    mjeri: 'Znakove zavisnosti od društvenih mreža (TikTok, Instagram, Snapchat, WhatsApp, YouTube…) po devet kriterija: zaokupljenost, tolerancija, apstinencija, neuspjelo smanjivanje, zapostavljanje drugih aktivnosti, problemi, laganje, bijeg od osjećanja i sukobi.',
+    kada: [
+      'Roditelji ili razrednik se žale na mobitel: neispavanost, pad uspjeha, sukobi kod kuće.',
+      'Radionice o zdravom korištenju interneta – učenik sam vidi svoj rezultat.',
+      'Uz procjenu raspoloženja kad mobitel služi za „bijeg“ od tuge ili problema.',
+    ],
+    tumacenje: [
+      'Svako „Da“ je 1 bod (0–9).',
+      '5 ili više: problematična upotreba prema autorima skale – razgovor s učenikom i roditeljima, plan korištenja.',
+      '2–4: pojedini znakovi – vrijedi razgovarati o navikama i snu.',
+      'Pitanje 8 („bijeg od loših osjećanja“) provjeri posebno – može ukazivati na tugu ili anksioznost.',
+    ],
+    uputa: { dijete: 'Pitanja se odnose na posljednjih godinu dana i na društvene mreže (TikTok, Instagram, Snapchat, WhatsApp, YouTube i slično). Odgovori iskreno – Da ili Ne.' },
+    uvodStavki: { dijete: 'U posljednjih godinu dana, da li si…' },
+    stavke: {
+      dijete: [
+        'često razmišljao/la samo o trenutku kada ćeš opet moći koristiti društvene mreže?',
+        'često bio/la nezadovoljan/na jer si želio/la provoditi još više vremena na društvenim mrežama?',
+        'se često osjećao/la loše kada nisi mogao/la koristiti društvene mreže?',
+        'pokušao/la manje vremena provoditi na društvenim mrežama, ali nisi uspio/la?',
+        'često zapostavljao/la druge aktivnosti (npr. hobije, sport) jer si htio/la biti na društvenim mrežama?',
+        'se često svađao/la s drugima zbog korištenja društvenih mreža?',
+        'često lagao/la roditelje ili prijatelje o tome koliko vremena provodiš na društvenim mrežama?',
+        'često koristio/la društvene mreže da pobjegneš od loših osjećanja?',
+        'imao/la ozbiljan sukob s roditeljima, bratom ili sestrom zbog korištenja društvenih mreža?',
+      ],
+    },
+    odgovori: OPC_DA_NE,
+    skale: [
+      { id: 'uk', naziv: 'Kriteriji (0–9)', stavke: raspon(1, 9), pragovi: [
+        { od: 0, nivo: 'uredno', opis: 'Bez znakova problematične upotrebe' },
+        { od: 2, nivo: 'granicno', opis: 'Pojedini znakovi – razgovor o navikama' },
+        { od: 5, nivo: 'povisen', opis: 'Problematična upotreba (≥ 5) – razgovor s učenikom i roditeljima' },
+      ] },
+    ],
+    samostalno: true,
+    profil: {
+      uk: {
+        opis: 'Koliko znakova pretjeranog korištenja društvenih mreža primjećuješ kod sebe.',
+        nisko: 'Društvene mreže koristiš bez većih problema. Samo nastavi paziti na san i vrijeme za druge stvari.',
+        visoko: 'Društvene mreže ti uzimaju više vremena i snage nego što bi htio/la. To se može promijeniti – uz mali plan i podršku.',
+        savjet: 'Probaj večer bez mobitela sat vremena prije spavanja i isključi obavještenja koja ti ne trebaju.',
+        boja: '#3d6fb6',
+      },
+    },
+    licenca: 'Objavljeno u naučnom časopisu; slobodno za istraživačku i školsku upotrebu uz navođenje izvora.',
+    izvor: 'van den Eijnden, R. J. J. M., Lemmens, J. S. i Valkenburg, P. M. (2016). The Social Media Disorder Scale. Computers in Human Behavior, 61, 478–487.',
+    linkovi: [{ naziv: 'Članak (otvoreni pristup)', url: 'https://dspace.library.uu.nl/handle/1874/342224' }],
+    prevod: RADNI_PREVOD,
+  },
+  {
+    id: 'aq10dijete',
+    kratko: 'AQ-10 dijete',
+    naziv: 'Kratki skrining autističnih osobina (4–11 godina)',
+    izvorni: 'Autism Spectrum Quotient – 10 items, Child version',
+    oblast: 'Neurorazvoj',
+    ikona: '🧭',
+    uzrast: '4–11 godina (1.–5. razred)',
+    informanti: ['roditelj'],
+    trajanje: '3 minute',
+    trajanjeMin: 10,
+    brojPitanja: 10,
+    nacin: 'u-appu',
+    mjeri: 'Kratki skrining osobina autističnog spektra (socijalna komunikacija, mašta, prebacivanje pažnje, pažnja na detalje) – pomaže odlučiti da li uputiti dijete na specijalističku procjenu.',
+    kada: [
+      'Učitelj/ica opisuje teškoće u druženju, razumijevanju tuđih namjera, krutost i burne reakcije na promjene.',
+      'Prije razgovora s roditeljima o upućivanju na dijagnostičku procjenu.',
+      'Nikad kao dijagnoza – dijagnozu postavlja tim stručnjaka (psihijatar, psiholog, logoped).',
+    ],
+    tumacenje: [
+      'Svako pitanje 0 ili 1 bod (app boduje sam). Za pitanja 1, 5, 7 i 10 bod daje „slažem se“, za ostala „ne slažem se“.',
+      'Zbir 6 ili više: razmotri upućivanje na specijalističku procjenu (granica koju preporučuju autori skale).',
+      'Popunjava roditelj (može i učitelj koji dobro poznaje dijete). Rezultat uvijek tumači uz razgovor i opažanje.',
+    ],
+    uputa: { roditelj: 'Za svaku tvrdnju označi koliko se slažete da opisuje Vaše dijete.' },
+    stavke: {
+      roditelj: [
+        'Često primijeti tihe zvukove koje drugi ne čuju.',
+        'Obično se više usmjeri na cjelinu nego na sitne detalje.',
+        'U društvu lako prati razgovore nekoliko različitih osoba.',
+        'Lako prelazi s jedne aktivnosti na drugu.',
+        'Ne zna kako da održi razgovor s vršnjacima.',
+        'Dobro se snalazi u običnom, usputnom razgovoru („ćaskanju“).',
+        'Kad mu/joj se čita priča, teško shvata namjere ili osjećanja likova.',
+        'U predškolskom dobu je volio/la igre pretvaranja („kao da“) s drugom djecom.',
+        'Lako po licu shvati šta neko misli ili osjeća.',
+        'Teško stiče nove prijatelje.',
+      ],
+    },
+    odgovori: OPC_AQ,
+    bodStavke: (br, v) => ([1, 5, 7, 10].includes(br) ? (v <= 2 ? 1 : 0) : (v >= 3 ? 1 : 0)),
+    skale: [
+      { id: 'uk', naziv: 'AQ-10 (0–10)', stavke: raspon(1, 10), pragovi: PRAG_AQ10 },
+    ],
+    licenca: 'Autism Research Centre, Univerzitet u Cambridgeu: slobodno za kliničku i istraživačku upotrebu, ne za komercijalnu.',
+    izvor: 'Allison, C., Auyeung, B. i Baron-Cohen, S. (2012). Toward brief „red flags“ for autism screening: The Short Autism Spectrum Quotient and the Short Quantitative Checklist in 1,000 cases and 3,000 controls. Journal of the American Academy of Child & Adolescent Psychiatry, 51, 202–212.',
+    linkovi: [{ naziv: 'Autism Research Centre – testovi', url: 'https://www.autismresearchcentre.com/tests/' }],
+    upozorenje: 'Skrining, ne dijagnoza. Rezultat ne saopštavaj kao „dijete je autistično“ – razgovaraj o konkretnim opažanjima i o koristi stručne procjene.',
+    prevod: RADNI_PREVOD,
+  },
+  {
+    id: 'aq10adolescent',
+    kratko: 'AQ-10 adolescent',
+    naziv: 'Kratki skrining autističnih osobina (12–15 godina)',
+    izvorni: 'Autism Spectrum Quotient – 10 items, Adolescent version',
+    oblast: 'Neurorazvoj',
+    ikona: '🧭',
+    uzrast: '12–15 godina (6.–9. razred)',
+    informanti: ['roditelj'],
+    trajanje: '3 minute',
+    trajanjeMin: 10,
+    brojPitanja: 10,
+    nacin: 'u-appu',
+    mjeri: 'Kratki skrining osobina autističnog spektra kod starijih učenika – pomaže odlučiti da li uputiti na specijalističku procjenu.',
+    kada: [
+      'Razrednik opisuje izolaciju, teškoće u razumijevanju socijalnih situacija, krute rutine ili veoma uska interesovanja.',
+      'Prije razgovora s roditeljima o upućivanju na dijagnostičku procjenu.',
+    ],
+    tumacenje: [
+      'Svako pitanje 0 ili 1 bod (app boduje sam). Za pitanja 1, 5, 8 i 10 bod daje „slažem se“, za ostala „ne slažem se“.',
+      'Zbir 6 ili više: razmotri upućivanje na specijalističku procjenu.',
+      'Nije isti upitnik kao verzija za mlađu djecu – pitanja se razlikuju.',
+    ],
+    uputa: { roditelj: 'Za svaku tvrdnju označi koliko se slažete da opisuje Vaše dijete.' },
+    stavke: {
+      roditelj: [
+        'Stalno primjećuje obrasce (pravilnosti) u stvarima.',
+        'Obično se više usmjeri na cjelinu nego na sitne detalje.',
+        'U društvu lako prati razgovore nekoliko različitih osoba.',
+        'Ako ga/je nešto prekine, vrlo brzo se vrati onome što je radio/la.',
+        'Često ne zna kako da održi razgovor.',
+        'Dobro se snalazi u običnom, usputnom razgovoru („ćaskanju“).',
+        'Kad je bio/la mlađi/a, volio/la je igre pretvaranja („kao da“) s drugom djecom.',
+        'Teško mu/joj je zamisliti kako bi bilo biti neko drugi.',
+        'Društvene situacije su mu/joj lake.',
+        'Teško stiče nove prijatelje.',
+      ],
+    },
+    odgovori: OPC_AQ,
+    bodStavke: (br, v) => ([1, 5, 8, 10].includes(br) ? (v <= 2 ? 1 : 0) : (v >= 3 ? 1 : 0)),
+    skale: [
+      { id: 'uk', naziv: 'AQ-10 (0–10)', stavke: raspon(1, 10), pragovi: PRAG_AQ10 },
+    ],
+    licenca: 'Autism Research Centre, Univerzitet u Cambridgeu: slobodno za kliničku i istraživačku upotrebu, ne za komercijalnu.',
+    izvor: 'Allison, C., Auyeung, B. i Baron-Cohen, S. (2012). Toward brief „red flags“ for autism screening. Journal of the American Academy of Child & Adolescent Psychiatry, 51, 202–212.',
+    linkovi: [{ naziv: 'Autism Research Centre – testovi', url: 'https://www.autismresearchcentre.com/tests/' }],
+    upozorenje: 'Skrining, ne dijagnoza. Rezultat ne saopštavaj kao „dijete je autistično“ – razgovaraj o konkretnim opažanjima i o koristi stručne procjene.',
+    prevod: RADNI_PREVOD,
+  },
 ];
 
 export function instrument(id: string): Instrument | undefined {
@@ -1249,6 +1688,7 @@ export function brojStavki(ins: Instrument): number {
 function vrijednostStavke(ins: Instrument, odg: Odgovori, br: number): number | undefined {
   const v = odg[String(br)];
   if (v === undefined || v === null || Number.isNaN(v)) return undefined;
+  if (ins.bodStavke) return ins.bodStavke(br, v);
   if (ins.obrnute?.includes(br) && ins.odgovori?.length) {
     const vr = ins.odgovori.map((o) => o.v);
     return Math.min(...vr) + Math.max(...vr) - v;
@@ -1349,6 +1789,12 @@ export function rasponSkale(ins: Instrument, sk: Skala): { min: number; max: num
   const v = (ins.odgovori ?? []).map((o) => o.v);
   const lo = v.length ? Math.min(...v) : 0;
   const hi = v.length ? Math.max(...v) : 1;
+  if (sk.stavke && ins.bodStavke) {
+    const po = sk.stavke.map((br) => v.map((x) => ins.bodStavke!(br, x)));
+    const min = po.reduce((a, b) => a + Math.min(...b), 0);
+    const max = po.reduce((a, b) => a + Math.max(...b), 0);
+    return sk.nacin === 'prosjek' ? { min: min / po.length, max: max / po.length } : { min, max };
+  }
   if (sk.stavke) return sk.nacin === 'prosjek' ? { min: lo, max: hi } : { min: lo * sk.stavke.length, max: hi * sk.stavke.length };
   if (sk.izSkala) {
     const dijelovi = sk.izSkala.map((id) => ins.skale.find((s) => s.id === id)).filter((s): s is Skala => !!s).map((s) => rasponSkale(ins, s));

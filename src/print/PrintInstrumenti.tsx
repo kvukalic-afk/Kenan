@@ -120,6 +120,16 @@ function KljucBodovanja({ ins, postavke }: { ins: Instrument; postavke: Osoba['p
   return (
     <Dokument naslov="KLJUČ ZA BODOVANJE" podnaslov={`${ins.kratko} – ${ins.naziv}`} nazivFajla={fajl('Kljuc', ins.kratko)} postavke={postavke}>
       <h2>Bodovi za odgovore</h2>
+      {ins.bodStavke ? (
+        <table className="tabela">
+          <thead><tr><th className="n">Pitanje</th>{opcije.map((x) => <th key={x.v} className="n">{x.t}</th>)}</tr></thead>
+          <tbody>
+            {Array.from({ length: brojStavki(ins) }, (_, i) => i + 1).map((br) => (
+              <tr key={br}><td className="n">{br}</td>{opcije.map((x) => <td key={x.v} className="n">{ins.bodStavke!(br, x.v)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
       <table className="tabela">
         <thead><tr><th>Odgovor</th><th className="n">Bodovi</th>{ins.obrnute?.length ? <th className="n">Obrnuto ({ins.obrnute.join(', ')})</th> : null}</tr></thead>
         <tbody>
@@ -128,6 +138,7 @@ function KljucBodovanja({ ins, postavke }: { ins: Instrument; postavke: Osoba['p
           ))}
         </tbody>
       </table>
+      )}
       <h2>Skale i granice</h2>
       <table className="tabela">
         <thead><tr><th style={{ width: '28%' }}>Skala</th><th style={{ width: '22%' }}>Pitanja</th><th>Tumačenje</th><th style={{ width: '13%' }}>Rezultat</th></tr></thead>
