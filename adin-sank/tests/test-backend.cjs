@@ -313,7 +313,8 @@ test('članarine: novi član, produženje od isteka, istekla od danas', () => {
   // pretraga bez obzira na kvačice
   const s = ok(g.searchMembers('amel'));
   assert.equal(s.clanovi.length, 1);
-  assert.equal(ok(g.searchMembers('111')).clanovi.length, 1);
+  assert.equal(ok(g.searchMembers('1222')).clanovi.length, 1);
+  assert.equal(ok(g.searchMembers('111')).clanovi.length, 0, 'skriveni dio telefona ne ulazi u pretragu');
 });
 
 test('dodavanje mjeseci i produženje (rubni slučajevi)', () => {
@@ -476,4 +477,108 @@ test('ako nadogradnja tabela zakaže, aplikacija i dalje radi, a greška se zapi
   const n = g.__stats.lockovi;
   g.getBootstrap();
   assert.equal(g.__stats.lockovi, n, 'ne pokušava ponovo svaki put');
+});
+
+function prekiniSljedeciUpis(g, ime, dioRedova = 0) {
+  const list = g.__ss.getSheetByName(ime);
+  const getRange = list.getRange.bind(list);
+  list.getRange = (...args) => {
+    const range = getRange(...args);
+    if (typeof args[0] === 'number' && args[0] > 1) {
+      range.setValues = values => {
+        list.getRange = getRange;
+        if (dioRedova) getRange(args[0], args[1], dioRedova, args[3]).setValues(values.slice(0, dioRedova));
+        throw new Error('Prekid probnog upisa');
+      };
+    }
+    return range;
+  };
+}
+
+test('prekinuta inventura nastavlja od sačuvanih redova i otvara samo jednu smjenu', () => {
+  const g = okruzenje();
+  const pocetna = pocetnoSve(g, { voda05: 8, redbull: 3 });
+  prekiniSljedeciUpis(g, 'INVENTURA', 2);
+  assert.equal(g.startShift({ shift_id: 'probna', radnik: 'Proba', pocetna }).ok, false);
+  assert.equal(g.__tabela('SMJENE')[0].status, 'PRIPREMA');
+  const smjena = ok(g.getBootstrap()).aktivna;
+  assert.deepEqual(smjena.pocetna, pocetna);
+  assert.equal(smjena.status, 'OPEN');
+  assert.equal(g.__tabela('INVENTURA').length, Object.keys(pocetna).length);
+  assert.equal(ok(g.startShift({ shift_id: 'drugi-tel', radnik: 'Proba', pocetna })).smjena.shift_id, 'probna');
+});
+
+test('oporavak naplate i ponavljanje odgovora ne dodaju druge članarine ni drugog člana', () => {
+  const g = okruzenje();
+  ok(g.startShift({ shift_id: 'clan', radnik: 'Proba', pocetna: pocetnoSve(g) }));
+  for (const proizvod of ['clan50', 'trener']) {
+    const dog = ev('clan', 'SALE', proizvod, 1, {clan: {member_id: 'clan1', ime: 'Probni Član', telefon: '0601234567', trener: 'Proba'}});
+    prekiniSljedeciUpis(g, 'DOGADJAJI');
+    assert.equal(g.pushEvents('clan', [dog]).ok, false);
+    const prije = g.__tabela('CLANOVI')[0];
+    const retry = ok(g.pushEvents('clan', [dog]));
+    assert.deepEqual(retry.duplikati, [dog.event_id]);
+    assert.equal(retry.clanovi[0].telefon, '••• 4567');
+    assert.equal('napomena' in retry.clanovi[0], false);
+    assert.equal('brava_id' in retry.clanovi[0], false);
+    assert.equal(g.__tabela('CLANOVI').length, 1);
+    assert.deepEqual(g.__tabela('CLANOVI')[0], prije);
+    assert.equal(g.__tabela('DOGADJAJI').filter(e => e.event_id === dog.event_id).length, 1);
+  }
+});
+
+test('historijska zarada i poništavanje ostaju vezani za stvarnu cijenu prodatih komada', () => {
+  const g = okruzenje();
+  ok(g.startShift({shift_id: 'cijena', radnik: 'Proba', pocetna: pocetnoSve(g, {voda05: 5})}));
+  ok(g.pushEvents('cijena', [ev('cijena','SALE','voda05',2)]));
+  const stara = g.__tabela('DOGADJAJI')[0];
+  const tab = g.tabela_('PROIZVODI');
+  const proizvod = tab.redovi.find(p => p.product_id === 'voda05');
+  g.azurirajRed_(tab, proizvod, {cijena: 8, nabavna_cijena: 3});
+  const pin = g.kenanPin_();
+  assert.equal(ok(g.getAdminData(pin)).danas.profit, g.r2_(stara.profit_pri_upisu));
+  const nova = ev('cijena', 'SALE', 'voda05');
+  const povrat = ev('cijena', 'UNDO_SALE', 'voda05', 2);
+  const rez = ok(g.pushEvents('cijena', [nova, povrat]));
+  assert.equal(rez.iznosi[povrat.event_id], -(8 + stara.cijena));
+  assert.deepEqual(ok(g.pushEvents('cijena', [povrat])).iznosi, {[povrat.event_id]: -(8 + stara.cijena)});
+  assert.equal(ok(g.getAdminData(pin)).danas.profit, g.r2_(stara.profit_pri_upisu / 2));
+});
+
+test('isplata u dvije valute skida jednom protuvrijednost iz kase i čuva svrhu i izvorne iznose', () => {
+  const g = okruzenje();
+  const pocetna = pocetnoSve(g);
+  ok(g.startShift({shift_id: 'nabavka', radnik: 'Proba', pocetna, kasa_pocetna: 300}));
+  const isplata = ev('nabavka','KASA_IZLAZ','',0,{osoba:'Vlasnik', izlaz_eur:20, izlaz_km:25, iznos:999, napomena:'Probna nabavka'});
+  ok(g.pushEvents('nabavka',[isplata]));
+  ok(g.pushEvents('nabavka',[isplata]));
+  const redovi = g.__tabela('DOGADJAJI');
+  assert.equal(redovi.length, 1);
+  assert.equal(redovi[0].izlaz_km, 25);
+  assert.equal(redovi[0].izlaz_eur, 20);
+  const izv = ok(g.closeShift('nabavka', pocetna, '235,88', '')).izvjestaj;
+  assert.equal(izv.uzeto_iz_kase, 64.12);
+  assert.equal(izv.kasa_razlika, 0);
+  assert.equal(izv.promet, 0);
+  assert.match(izv.kasa_izlazi[0].napomena, /25,00 KM \+ 20,00 EUR · Probna nabavka/);
+});
+
+test('naknadni unos sa zatvorene smjene sačuva se za pregled jednom, bez promjene obračuna', () => {
+  const g = okruzenje(), pin = g.kenanPin_();
+  const pocetna = pocetnoSve(g);
+  ok(g.startShift({shift_id:'kasna', radnik:'Proba', pocetna}));
+  ok(g.closeShift('kasna', pocetna, 0, ''));
+  const e = ev('kasna', 'KASA_IZLAZ', '', 0, {osoba:'Vlasnik', izlaz_eur:20, izlaz_km:25, napomena:'Nabavka'});
+  for (let i = 0; i < 2; i++) assert.equal(ok(g.pushEvents('kasna',[e])).odbijeni[0].code, 'SMJENA_ZATVORENA');
+  const lista = ok(g.getAdminData(pin)).za_provjeru;
+  assert.equal(lista.length, 1);
+  assert.match(lista[0].detalji, /20,00 EUR · Nabavka/);
+  assert.equal(Number(lista[0].iznos), 64.12);
+  assert.equal(g.oznaciPregledano('pogrešan', e.event_id).ok, false);
+  ok(g.oznaciPregledano(pin,e.event_id));
+  ok(g.pushEvents('kasna',[e]));
+  assert.equal(ok(g.getAdminData(pin)).za_provjeru.length, 0);
+  assert.equal(g.__tabela('ZA_PROVJERU').length, 1);
+  assert.equal(g.__tabela('DOGADJAJI').length, 0);
+  assert.equal(g.__tabela('SMJENE')[0].kasa_ocekivano, 0);
 });

@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F0F11">
 <title>Adin Šank</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -124,6 +124,12 @@
     border-radius:12px; color:var(--text); font-size:14.5px; font-weight:700;}
   .ovl{position:fixed; inset:0; background:rgba(0,0,0,.75); display:flex;
     align-items:flex-end; justify-content:center; z-index:60;}
+  dialog.ovl{width:100%; max-width:none; height:100%; max-height:none; padding:0; margin:0; border:0; color:var(--text);}
+  dialog.ovl:not([open]){display:none;}
+  dialog.ovl::backdrop{background:transparent;}
+  .dock .radnje{color:var(--gold); border-color:var(--line); padding:0 10px;}
+  .reviewItem{border-top:1px solid var(--line); padding-top:12px; margin-top:12px; overflow-wrap:anywhere;}
+  @media(max-width:380px){.dock button{padding:0 8px; font-size:12px;}}
   .sheet{width:100%; max-width:560px; background:var(--bg);
     border-top:1px solid var(--line); border-radius:18px 18px 0 0;
     padding:16px 16px calc(24px + env(safe-area-inset-bottom));

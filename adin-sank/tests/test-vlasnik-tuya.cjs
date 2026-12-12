@@ -199,7 +199,7 @@ test('PAKET: mjesečna karta 40 + trener 60 — oboje u kasi, član dobija kartu
   assert.equal(c.istek, '2026-12-21');
   assert.equal(c.trener, 'Edin');
   assert.equal(c.trener_do, '2026-12-21');
-  assert.equal(g.__tabela('CLANOVI').length, 2, 'jedan član, ne dva (+ član iz odbijenog paketa bez trenera)');
+  assert.equal(g.__tabela('CLANOVI').length, 1, 'odbijeni paket bez trenera ne stvara člana');
   const z = ok(g.closeShift('K', pocetno(g), '103', ''));
   assert.equal(z.izvjestaj.promet, 103);
   assert.deepEqual(z.izvjestaj.usluge.map(u => [u.naziv, u.km]), [['Dnevna karta', 3], ['Mjesečna karta', 40], ['Lični trener (mjesečno)', 60]]);
