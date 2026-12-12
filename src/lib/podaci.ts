@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { pocetnePostavke } from '../db/defaults';
-import type { Snimak } from './backup';
+import { TABELE_KOPIJE, type Snimak } from './backup';
 import type { Kategorija, Postavke, StavkaSifrarnika } from '../types';
 
 export function usePostavke(): Postavke {
@@ -23,11 +23,13 @@ export function opcije(sve: StavkaSifrarnika[], kat: Kategorija, trenutna?: stri
 }
 
 export async function snimakBaze(): Promise<Snimak> {
-  const [ucenici, razgovori, radionice, saradnja, sifrarnik, razredi, aktivnosti, plan, brzeBiljeske, analize, kontrola, obrasci, dokumenti, testiranja, obrisano, postavke] = await Promise.all([
-    db.ucenici.toArray(), db.razgovori.toArray(), db.radionice.toArray(), db.saradnja.toArray(),
-    db.sifrarnik.toArray(), db.razredi.toArray(), db.aktivnosti.toArray(), db.plan.toArray(), db.brzeBiljeske.toArray(), db.analize.toArray(), db.kontrola.toArray(), db.obrasci.toArray(), db.dokumenti.toArray(), db.testiranja.toArray(), db.obrisano.toArray(), db.postavke.get('postavke'),
-  ]);
-  return { ucenici, razgovori, radionice, saradnja, sifrarnik, razredi, aktivnosti, plan, brzeBiljeske, analize, kontrola, obrasci, dokumenti, testiranja, obrisano, postavke: postavke ?? null };
+  return db.transaction('r', [...TABELE_KOPIJE, 'obrisano', 'postavke'], async () => {
+    const [ucenici, razgovori, radionice, saradnja, sifrarnik, razredi, aktivnosti, plan, brzeBiljeske, analize, kontrola, obrasci, dokumenti, testiranja, obrisano, postavke] = await Promise.all([
+      db.ucenici.toArray(), db.razgovori.toArray(), db.radionice.toArray(), db.saradnja.toArray(),
+      db.sifrarnik.toArray(), db.razredi.toArray(), db.aktivnosti.toArray(), db.plan.toArray(), db.brzeBiljeske.toArray(), db.analize.toArray(), db.kontrola.toArray(), db.obrasci.toArray(), db.dokumenti.toArray(), db.testiranja.toArray(), db.obrisano.toArray(), db.postavke.get('postavke'),
+    ]);
+    return { ucenici, razgovori, radionice, saradnja, sifrarnik, razredi, aktivnosti, plan, brzeBiljeske, analize, kontrola, obrasci, dokumenti, testiranja, obrisano, postavke: postavke ?? null };
+  });
 }
 
 /** Svi zapisi (bez učenika i postavki) – za karton, pretragu i izvještaje. */

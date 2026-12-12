@@ -284,13 +284,15 @@ function UvozKopije({ onZatvori }: { onZatvori: () => void }) {
   const [lozinka, setLozinka] = useState('');
   const [greska, setGreska] = useState('');
   const [plan, setPlan] = useState<PlanUvoza | null>(null);
+  const [snimak, setSnimak] = useState<Awaited<ReturnType<typeof procitajKopiju>>['snimak'] | null>(null);
   const [radi, setRadi] = useState(false);
 
   const procitaj = async () => {
     if (!fajl) return setGreska('Izaberi fajl kopije.');
     setRadi(true);
     try {
-      const { plan } = await procitajKopiju(await fajl.text(), lozinka);
+      const { plan, snimak } = await procitajKopiju(await fajl.text(), lozinka);
+      setSnimak(snimak);
       setPlan(plan);
       setGreska('');
     } catch (e) {
@@ -301,10 +303,15 @@ function UvozKopije({ onZatvori }: { onZatvori: () => void }) {
   };
 
   const primijeni = async () => {
-    if (!plan) return;
+    if (!plan || !snimak) return;
     setRadi(true);
     try {
-      await primijeniPlan(plan);
+      const osvjezen = await primijeniPlan(plan, snimak);
+      if (osvjezen) {
+        setPlan(osvjezen);
+        setGreska('Evidencija se promijenila. Pregledaj osvježene podatke prije uvoza.');
+        return;
+      }
       toast(`Uvezeno ✓ (${plan.broj.dodati} dodano, ${plan.broj.azurirati} ažurirano)`);
       onZatvori();
     } catch (e) {
@@ -344,11 +351,12 @@ function UvozKopije({ onZatvori }: { onZatvori: () => void }) {
             </table>
           </div>
           <p className="malo blijedo" style={{ marginTop: 8 }}>Zapisi koji već postoje i nisu mijenjani se preskaču – nema duplikata.{plan.postavke ? ' Postavke (naziv škole, ime) će biti preuzete iz kopije.' : ''}</p>
+          {plan.noviTragovi.length > 0 && <p>Tragova brisanja za prijenos: {plan.noviTragovi.length}</p>}
           {greska && <p style={{ color: 'var(--crvena)', fontWeight: 600 }}>{greska}</p>}
           <div className="red-dugmadi">
             <button type="button" className="dugme" onClick={onZatvori}>Odustani</button>
-            <button type="button" className="dugme primarno" disabled={radi || (!plan.broj.dodati && !plan.broj.azurirati && !plan.broj.obrisati && !plan.postavke)} onClick={() => void primijeni()}>
-              {plan.broj.dodati + plan.broj.azurirati + plan.broj.obrisati === 0 && !plan.postavke ? 'Nema promjena' : 'Uvezi'}
+            <button type="button" className="dugme primarno" disabled={radi || (!plan.broj.dodati && !plan.broj.azurirati && !plan.broj.obrisati && !plan.postavke && !plan.noviTragovi.length)} onClick={() => void primijeni()}>
+              {plan.broj.dodati + plan.broj.azurirati + plan.broj.obrisati === 0 && !plan.postavke && !plan.noviTragovi.length ? 'Nema promjena' : 'Uvezi'}
             </button>
           </div>
         </>

@@ -76,6 +76,12 @@ export function napraviPlan(lokalno: Snimak, dolazno: Snimak): PlanUvoza {
   const obrisati = prazno<string>();
 
   const lokalniTragovi = new Map(lokalno.obrisano.map((o) => [o.id, o]));
+  const sviTragovi = new Map(lokalniTragovi);
+  for (const trag of dolazno.obrisano ?? []) {
+    const prije = sviTragovi.get(trag.id);
+    if (!prije || novije(trag.deletedAt, prije.deletedAt)) sviTragovi.set(trag.id, trag);
+  }
+
 
   for (const tabela of TABELE_KOPIJE) {
     const lok = (lokalno[tabela] ?? []) as AnyZapis[];
@@ -89,7 +95,7 @@ export function napraviPlan(lokalno: Snimak, dolazno: Snimak): PlanUvoza {
     for (const z of ((dolazno[tabela] ?? []) as AnyZapis[])) {
       if (!z || !z.id || vidjeno.has(z.id)) continue;
       vidjeno.add(z.id);
-      const trag = lokalniTragovi.get(z.id);
+      const trag = sviTragovi.get(z.id);
       if (trag && !novije(z.updatedAt, trag.deletedAt)) continue;
 
       let postojeci = poId.get(z.id);
@@ -113,18 +119,16 @@ export function napraviPlan(lokalno: Snimak, dolazno: Snimak): PlanUvoza {
     }
   }
 
-  // Brisanja iz kopije
-  const noviTragovi: Obrisano[] = [];
-  for (const trag of dolazno.obrisano ?? []) {
-    const lokTrag = lokalniTragovi.get(trag.id);
-    if (!lokTrag || novije(trag.deletedAt, lokTrag.deletedAt)) noviTragovi.push(trag);
-    const tabela = trag.tabela as TabelaKopije;
-    if (!TABELE_KOPIJE.includes(tabela)) continue;
-    const lok = ((lokalno[tabela] ?? []) as AnyZapis[]).find((z) => z.id === trag.id);
-    if (lok && !novije(lok.updatedAt, trag.deletedAt)) {
-      obrisati[tabela].push(trag.id);
-      azurirati[tabela] = azurirati[tabela].filter((z) => z.id !== trag.id);
+  const noviTragovi = [...sviTragovi.values()].filter((trag) => trag !== lokalniTragovi.get(trag.id));
+  for (const tabela of TABELE_KOPIJE) {
+    const osvjezeni = new Map(azurirati[tabela].map((z) => [z.id, z]));
+    for (const zapis of (lokalno[tabela] ?? []) as AnyZapis[]) {
+      const trag = sviTragovi.get(zapis.id);
+      const zadnji = osvjezeni.get(zapis.id) ?? zapis;
+      if (trag?.tabela === tabela && !novije(zadnji.updatedAt, trag.deletedAt)) obrisati[tabela].push(zapis.id);
     }
+    const obrisani = new Set(obrisati[tabela]);
+    azurirati[tabela] = azurirati[tabela].filter((z) => !obrisani.has(z.id));
   }
 
   let postavke: Partial<Postavke> | null = null;
