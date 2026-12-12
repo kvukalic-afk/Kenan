@@ -959,6 +959,11 @@ test('dnevni mail vlasniku: šta je uzeto na Kenana + razlika kase između smjen
   assert.match(m.body, /Red Bull — 4,00 KM/);
   assert.match(m.body, /Uzeto 3 marke iz kase za kafe/);
   assert.match(m.body, /Kasa između smjena: 100 → 51 KM \(-49 KM/);
+  assert.match(m.subj, /dnevni izvještaj \+ potvrdi/);
+  assert.match(m.body, /PROMET: 0,00 KM/);
+  assert.match(m.body, /DNEVNE KARTE: 0 kom/);
+  assert.match(m.body, /SMJENE \(2\):/);
+  assert.match(m.body, /Edin .* · kasa 100,00 → 100,00 KM/);
   assert.ok(!/Edin\)/.test(m.body.split('\n')[1] || ''), 'Edinova potrošnja nije na Kenanu');
   let a = ok(g.getAdminData('2308'));
   assert.equal(a.potvrde.length, 1);
@@ -969,4 +974,27 @@ test('dnevni mail vlasniku: šta je uzeto na Kenana + razlika kase između smjen
   g.ukljuciDnevniMail();
   const okid = g.__okidaci().filter(t => t.getHandlerFunction() === 'posaljiDnevniMail');
   assert.deepEqual([okid.length, okid[0].sat], [1, 22]);
+});
+
+test('dnevni izvještaj: broji dnevne, mjesečne, treninge i pića; stiže i kad ništa nije uzeto', () => {
+  const g = napraviOkruzenje({ sada: SAT, treneri: true });
+  g.setupSpreadsheet();
+  ok(g.startShift({ shift_id: 'D', radnik: 'Edin', pocetna: pocetno(g, { redbull: 5 }), kasa_pocetna: '0' }));
+  const clan = { member_id: 'M-X', ime: 'Test', telefon: '', trener: 'Edin' };
+  ok(g.pushEvents('D', [
+    { event_id: 'd1', shift_id: 'D', tip: 'SALE', product_id: 'dnevna', kolicina: 1 },
+    { event_id: 'd2', shift_id: 'D', tip: 'SALE', product_id: 'dnevna', kolicina: 1 },
+    { event_id: 'd3', shift_id: 'D', tip: 'SALE', product_id: 'clan30', kolicina: 1, clan },
+    { event_id: 'd4', shift_id: 'D', tip: 'SALE', product_id: 'trener_grupni', kolicina: 1, clan },
+    { event_id: 'd5', shift_id: 'D', tip: 'SALE', product_id: 'redbull', kolicina: 1 }
+  ]));
+  g.posaljiDnevniMail();
+  const b = g.__mailovi[0].body;
+  assert.match(g.__mailovi[0].subj, /dnevni izvještaj$/);
+  assert.match(b, /DNEVNE KARTE: 2 kom · 6,00 KM/);
+  assert.match(b, /MJESEČNE ČLANARINE: 1 kom/);
+  assert.match(b, /TRENINZI \/ PAKETI: 1 kom · 70,00 KM/);
+  assert.match(b, /Red Bull: 1 × = 4,00 KM/);
+  assert.match(b, /JOŠ OTVORENA/);
+  assert.match(b, /Danas ništa nije upisano na tebe/);
 });

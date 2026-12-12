@@ -2957,16 +2957,62 @@ function tekstDana_(x) {
   return L.join('\n');
 }
 
-/** Okidač u 22:15. Mail ide vlasniku skripte (Kenanov Google nalog). Prazan dan = bez maila. */
+/** Puni dnevni izvještaj: promet, karte, članarine, treninzi, pića, smjene i kasa. */
+function izvjestajDanaTekst_(d, tDog, tSm, poId) {
+  var f = function (n) { return r2_(n).toFixed(2).replace('.', ','); };
+  var grupe = { dnevna: {}, clanarina: {}, trener: {}, roba: {}, usluga: {} }, promet = 0, profit = 0, treninzi = [];
+  tDog.redovi.forEach(function (r) {
+    if (datum_(r.datum) !== d) return;
+    var tip = s_(r.tip_dogadjaja), pid = s_(r.product_id);
+    if (tip === 'TRENING_KLIJENTA') { treninzi.push(vrijeme_(r.timestamp) + ' ' + s_(r.osoba) + ' (' + s_(r.radnik) + ')'); return; }
+    if (tip !== 'SALE' && tip !== 'UNDO_SALE') return;
+    var p = poId[pid] || { naziv: s_(r.proizvod) || pid, tip: 'roba', nabavna: 0, prati_zalihu: false };
+    var q = num_(r.kolicina), uk = num_(r.ukupno);
+    if (tip === 'UNDO_SALE') { q = -Math.abs(q); uk = -Math.abs(uk); }
+    var g = grupe[p.tip] || grupe.roba, x = g[p.naziv] || (g[p.naziv] = { kom: 0, km: 0 });
+    x.kom += q; x.km += uk; promet += uk;
+    try { profit += profitDogadjaja_(p, uk, q); } catch (e) { /* */ }
+  });
+  var L = [];
+  L.push('PROMET: ' + f(promet) + ' KM · PROFIT: ' + f(profit) + ' KM');
+  var blok = function (naslov, g) {
+    var k = Object.keys(g).filter(function (n) { return g[n].kom; }).sort(function (a, b) { return g[b].km - g[a].km; });
+    var kom = k.reduce(function (a, n) { return a + g[n].kom; }, 0), km = k.reduce(function (a, n) { return a + g[n].km; }, 0);
+    L.push(''); L.push(naslov + ': ' + kom + ' kom · ' + f(km) + ' KM');
+    k.forEach(function (n) { L.push('  ' + n + ': ' + g[n].kom + ' × = ' + f(g[n].km) + ' KM'); });
+  };
+  blok('DNEVNE KARTE', grupe.dnevna);
+  blok('MJESEČNE ČLANARINE', grupe.clanarina);
+  blok('TRENINZI / PAKETI', grupe.trener);
+  blok('PIĆA I SUPLEMENTI', grupe.roba);
+  if (Object.keys(grupe.usluga).length) blok('USLUGE', grupe.usluga);
+  if (treninzi.length) { L.push(''); L.push('TRENINZI KENANOVIH KLIJENATA (' + treninzi.length + '): ' + treninzi.join(', ')); }
+  var sm = tSm.redovi.filter(function (r) { return datum_(r.datum) === d && s_(r.shift_id); });
+  L.push(''); L.push('SMJENE (' + sm.length + '):');
+  if (!sm.length) L.push('  nije bilo smjene');
+  sm.forEach(function (r) {
+    var zatv = s_(r.status) === 'CLOSED';
+    L.push('  ' + s_(r.radnik) + ' ' + vrijeme_(r.vrijeme_pocetka) + '–' + (zatv ? vrijeme_(r.vrijeme_kraja) : 'JOŠ OTVORENA') +
+      ' · kasa ' + f(num_(r.kasa_pocetna)) + ' → ' + (zatv && s_(r.kasa_stvarno) !== '' ? f(num_(r.kasa_stvarno)) : '?') + ' KM' +
+      (zatv && num_(r.kasa_razlika) ? ' · razlika ' + f(num_(r.kasa_razlika)) + ' KM' : '') +
+      (zatv && num_(r.broj_razlika) ? ' · roba: ' + num_(r.broj_razlika) + ' razlika (' + f(num_(r.vrijednost_razlike)) + ' KM)' : '') +
+      (s_(r.kasa_razlog) ? ' · razlog: ' + s_(r.kasa_razlog) : ''));
+  });
+  return L.join('\n');
+}
+
+/** Okidač uveče: puni izvještaj dana + šta je uzeto na Kenana (za potvrdu). Šalje se svaki dan. */
 function posaljiDnevniMail() {
   var t = sada_();
   var poId = {}; proizvodi_(true).forEach(function (p) { poId[p.product_id] = p; });
-  var x = uzetoVlasnikDan_(t.datum, tabela_(TAB.DOGADJAJI), tabela_(TAB.SMJENE), poId);
-  if (x.prazno) return;
+  var tDog = tabela_(TAB.DOGADJAJI), tSm = tabela_(TAB.SMJENE);
+  var x = uzetoVlasnikDan_(t.datum, tDog, tSm, poId);
   var url = ''; try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { /* */ }
+  var tekst = 'IZVJEŠTAJ ZA ' + t.datum.split('-').reverse().join('.') + '\n\n' + izvjestajDanaTekst_(t.datum, tDog, tSm, poId) +
+    '\n\n— — —\nŠTA JE UZETO NA TEBE:\n' + tekstDana_(x) +
+    (x.prazno ? '' : '\n\nPotvrdi u aplikaciji: Vlasnik → Danas → „Potvrdi šta si uzeo".') + (url ? '\n\n' + url : '');
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
-    'Adin · ' + t.datum.split('-').reverse().join('.') + ' — šta si danas uzeo? Potvrdi',
-    tekstDana_(x) + '\n\nPotvrdi u aplikaciji: Vlasnik → Danas → „Potvrdi šta si uzeo".' + (url ? '\n' + url : ''));
+    'Adin · ' + t.datum.split('-').reverse().join('.') + ' — dnevni izvještaj' + (x.prazno ? '' : ' + potvrdi šta si uzeo'), tekst);
 }
 
 /** Pokreni JEDNOM ručno u editoru (Run): odobri slanje maila, uključi okidač 22:15 i pošalji probni mail. */
@@ -2974,6 +3020,6 @@ function ukljuciDnevniMail() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'posaljiDnevniMail') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('posaljiDnevniMail').timeBased().everyDays(1).atHour(22).nearMinute(15).create();
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Adin · dnevni mail je uključen',
-    'Svaki dan oko 22:15 stiže pregled šta je upisano na tebe (novac iz kase, pića, suplementi) i razlike u kasi između smjena.\nAko taj dan nema ničega, mail ne stiže.');
+    'Svaki dan uveče stiže dnevni izvještaj (promet, karte, članarine, pića, smjene, kasa) i šta je upisano na tebe.');
   return 'Uključeno.';
 }
