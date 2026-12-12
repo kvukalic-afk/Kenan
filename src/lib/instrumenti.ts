@@ -1476,3 +1476,14 @@ export function filtrirajInstrumente(upit: string, inf: Informant | '', oblast: 
   return INSTRUMENTI.filter((i) => (!inf || i.informanti.includes(inf)) && (!oblast || i.oblast === oblast)
     && normIme([i.kratko, i.naziv, i.izvorni, i.oblast].join(' ')).includes(tekst));
 }
+
+export function provjeriOdgovore(ins: Instrument, odgovori: Odgovori): string {
+  const skale = ins.skale.filter((s) => !s.izSkala);
+  const nedostaju = ins.nacin === 'skale' ? skale.filter((s) => {
+    const v = odgovori['s:' + s.id];
+    return !Number.isInteger(v) || v < 0 || v > (s.max ?? 10);
+  }).length : Array.from({ length: brojStavki(ins) }, (_, i) => i + 1)
+    .filter((i) => !ins.odgovori?.some((o) => o.v === odgovori[String(i)])).length;
+  if (!nedostaju) return '';
+  return ins.nacin === 'skale' ? `Dopuni bodove podskala. Preostalo: ${nedostaju}.` : `Dopuni odgovore prije snimanja. Preostalo: ${nedostaju}.`;
+}

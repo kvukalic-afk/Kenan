@@ -1,8 +1,9 @@
+import { snimiTestiranje } from '../db/testiranje';
 import { VodicZaInstrumente } from '../components/VodicZaInstrumente';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { obrisi, sacuvajAktivnost, uuid } from '../db/repo';
+import { obrisi, uuid } from '../db/repo';
 import { Ikona } from '../components/Ikona';
 import { DatumPolje, Modal, Polje, Potvrda, Prazno, Prekidac, SifraPolje } from '../components/Polja';
 import { Zaglavlje } from '../components/Okvir';
@@ -14,7 +15,7 @@ import { izIso, danasIso, prikaz } from '../lib/datum';
 import { idi, useRuta } from '../lib/router';
 import { useImenik } from '../lib/podaci';
 import {
-  bodovanje, filtrirajInstrumente, brojStavki, brziUnos, formatVrijednosti, instrument, INSTRUMENTI, KRITERIJI_SOCIOMETRIJE, NAZIV_INFORMANTA, NAZIV_NACINA, NAZIV_NIVOA,
+  bodovanje, provjeriOdgovore, filtrirajInstrumente, brojStavki, brziUnos, formatVrijednosti, instrument, INSTRUMENTI, KRITERIJI_SOCIOMETRIJE, NAZIV_INFORMANTA, NAZIV_NACINA, NAZIV_NIVOA,
   najvisiNivo, obradiSociometriju, OBLASTI, pragoviZa, type Informant, type Instrument, type Nivo, type Odgovori, type Rezultat,
 } from '../lib/instrumenti';
 import { IzvjestajTestiranja, SISTEM_NALAZA, ulazNalaza } from '../components/IzvjestajTestiranja';
@@ -22,7 +23,7 @@ import { anonimizujSve, generisi, imaKljuc } from '../lib/ai';
 import { parsirajMailove, type UvezeniRezultat } from '../lib/uvozMailova';
 import { punoIme, type Testiranje, type Ucenik } from '../types';
 
-const VRSTA_TESTIRANJA = 'Psihološko testiranje / ispitivanje';
+
 export const KLASA_NIVOA: Record<Nivo, string> = { uredno: 'zelena', granicno: 'narandzasta', povisen: 'crvena', alarm: 'crvena hitno', info: 'primarna' };
 const KRATKO_INF: Record<Informant, string> = { dijete: 'učenik', roditelj: 'roditelj', nastavnik: 'nastavnik' };
 const enc = encodeURIComponent;
@@ -336,23 +337,7 @@ function DnevnikPolje({ uDnevnik, setUDnevnik, trajanje, setTrajanje }: { uDnevn
   );
 }
 
-async function upisiUDnevnik(p: { aktivnostId?: string; datum: string; razred: string; tema: string; trajanje: string; ukljuceno: boolean }): Promise<string | undefined> {
-  if (!p.ukljuceno) {
-    if (p.aktivnostId && (await db.aktivnosti.get(p.aktivnostId))) await obrisi('aktivnosti', p.aktivnostId);
-    return undefined;
-  }
-  const postojeca = p.aktivnostId ? await db.aktivnosti.get(p.aktivnostId) : undefined;
-  const a = await sacuvajAktivnost({
-    ...(postojeca ?? { cas: '', umjestoKoga: '', predmet: '', zapazanja: '', napomena: '', podrucje: null }),
-    id: postojeca?.id,
-    datum: p.datum,
-    vrsta: VRSTA_TESTIRANJA,
-    razred: p.razred,
-    tema: p.tema,
-    trajanjeMin: Number(p.trajanje) || null,
-  });
-  return a.id;
-}
+
 
 export function Primjena({ id, testId, sifra: pocetnaSifra, informant: pocInf }: { id: string; testId?: string; sifra?: string; informant?: string }) {
   const ins = instrument(id);
@@ -414,29 +399,27 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
 
   const sacuvaj = async () => {
     if (!izIso(datum)) return setGreska('Upiši ispravan datum primjene.');
+    const nedostaje = provjeriOdgovore(ins, odg);
+    if (nedostaje) return setGreska(nedostaje);
     if (!sifra) return setGreska('Izaberi učenika.');
     if (!ucenik) return setGreska('Učenik s tom šifrom nije u appu – dodaj ga prvo u Učenike.');
     setCuva(true);
     try {
       const t = new Date().toISOString();
       const tema = `${ins.kratko} – ${sifra}${inf !== 'dijete' ? ` (${KRATKO_INF[inf]})` : ''}`;
-      const aktivnostId = await upisiUDnevnik({ aktivnostId: stari?.aktivnostId, datum, razred: ucenik.razred, tema, trajanje, ukljuceno: uDnevnik });
       const zapis: Testiranje = {
         id: stari?.id ?? uuid(), createdAt: stari?.createdAt ?? t, updatedAt: t,
         datum, instrument: ins.id, sifra, razred: ucenik.razred, informant: inf, odgovori: odg,
         rezultat: rez.skale.map((s) => ({ id: s.id, naziv: s.naziv, vrijednost: s.vrijednost, nivo: s.nivo, opis: s.opis })),
         upozorenja: rez.upozorenja.map((u) => u.poruka),
         napomena: napomena.trim(),
-        ...(aktivnostId ? { aktivnostId } : {}),
       };
-      // sačuvaj mišljenje i izvještaj koji su možda upisani u međuvremenu
-      const trenutni = stari ? await db.testiranja.get(stari.id) : undefined;
-      if (trenutni?.misljenje) zapis.misljenje = trenutni.misljenje;
-      if (trenutni?.izvjestaj) zapis.izvjestaj = trenutni.izvjestaj;
-      await db.testiranja.put(zapis);
+      const snimljen = await snimiTestiranje(zapis, { datum, razred: ucenik.razred, tema, trajanje, ukljuceno: uDnevnik });
       toast(stari ? 'Izmjene sačuvane ✓' : 'Sačuvano u karton učenika ✓');
       if (!stari) idi(`/instrumenti/${ins.id}/primjena?id=${zapis.id}`, true);
-      else setStari(zapis);
+      else setStari(snimljen);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Snimanje nije uspjelo.', 'greska');
     } finally {
       setCuva(false);
     }
@@ -623,7 +606,6 @@ export function Sociometrija({ testId, razred: pocRazred }: { testId?: string; r
     setCuva(true);
     try {
       const t = new Date().toISOString();
-      const aktivnostId = await upisiUDnevnik({ aktivnostId: stari?.aktivnostId, datum, razred, tema: `Sociometrijsko ispitivanje – ${razred}`, trajanje, ukljuceno: uDnevnik });
       const zapis: Testiranje = {
         id: stari?.id ?? uuid(), createdAt: stari?.createdAt ?? t, updatedAt: t,
         datum, instrument: 'sociometrija', sifra: '', razred, informant: 'dijete', odgovori: {},
@@ -635,12 +617,13 @@ export function Sociometrija({ testId, razred: pocRazred }: { testId?: string; r
         ],
         upozorenja: [], napomena: napomena.trim(),
         kriterij: kriterij.trim(), brojIzbora: broj, izbori, odsutni,
-        ...(aktivnostId ? { aktivnostId } : {}),
       };
-      await db.testiranja.put(zapis);
+      const snimljen = await snimiTestiranje(zapis, { datum, razred, tema: `Sociometrijsko ispitivanje – ${razred}`, trajanje, ukljuceno: uDnevnik });
       toast('Sociometrija sačuvana ✓');
       if (!stari) idi(`/instrumenti/sociometrija/primjena?id=${zapis.id}`, true);
-      else setStari(zapis);
+      else setStari(snimljen);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Snimanje nije uspjelo.', 'greska');
     } finally {
       setCuva(false);
     }
@@ -796,6 +779,11 @@ function UvozIzMailova() {
     let n = 0, nalaza = 0;
     const zaAI: { t: Testiranje; ins: Instrument }[] = [];
     try {
+      for (const st of stavke) {
+        if (!st.ins || !poSifri.has(st.sifra)) continue;
+        const greska = provjeriOdgovore(st.ins, brziUnos(st.ins, st.odgovoriTekst).odgovori);
+        if (greska || (st.datum && !izIso(st.datum))) throw new Error(st.sifra + ' · ' + (greska || 'Neispravan datum.'));
+      }
       for (const [i, st] of stavke.entries()) {
         const u = poSifri.get(st.sifra);
         if (!st.ins || !u) continue;
@@ -804,20 +792,18 @@ function UvozIzMailova() {
         const datum = st.datum || danasIso();
         const stari = (await db.testiranja.where('sifra').equals(u.sifra).toArray()).find((t) => t.instrument === st.ins!.id && t.datum === datum);
         const t = new Date().toISOString();
-        const aktivnostId = await upisiUDnevnik({ aktivnostId: stari?.aktivnostId, datum, razred: u.razred, tema: `${st.ins.kratko} – ${u.sifra}`, trajanje: '30', ukljuceno: true });
         const zapis: Testiranje = {
           id: stari?.id ?? uuid(), createdAt: stari?.createdAt ?? t, updatedAt: t,
           datum, instrument: st.ins.id, sifra: u.sifra, razred: u.razred, informant: 'dijete', odgovori,
           rezultat: rez.skale.map((s) => ({ id: s.id, naziv: s.naziv, vrijednost: s.vrijednost, nivo: s.nivo, opis: s.opis })),
           upozorenja: rez.upozorenja.map((x) => x.poruka),
           napomena: ['Samostalno popunjavanje (uvezeno iz e-maila).', st.misljenje.trim() ? `Radni prijedlog tumačenja: ${st.misljenje.trim()}` : ''].filter(Boolean).join(' '),
-          ...(aktivnostId ? { aktivnostId } : {}),
         };
         const misljenje = (mis[i] ?? '').trim() || stari?.misljenje;
         if (misljenje) zapis.misljenje = misljenje;
         if (stari?.izvjestaj) zapis.izvjestaj = stari.izvjestaj;
-        await db.testiranja.put(zapis);
-        if (saAI && misljenje) zaAI.push({ t: zapis, ins: st.ins });
+        const snimljen = await snimiTestiranje(zapis, { datum, razred: u.razred, tema: `${st.ins.kratko} – ${u.sifra}`, trajanje: '30', ukljuceno: true });
+        if (saAI && misljenje) zaAI.push({ t: snimljen, ins: st.ins });
         n++;
       }
       for (const [k, z] of zaAI.entries()) {
@@ -830,7 +816,7 @@ function UvozIzMailova() {
       }
       toast(`Sačuvano u karton: ${n}${zaAI.length ? ` · AI nalaza: ${nalaza}/${zaAI.length}` : ''}`);
       setStavke([]); setTekst(''); setMis({}); setOtvoren(false);
-    } finally { setRadi(''); }
+    } catch (e) { toast(e instanceof Error ? e.message : 'Uvoz nije uspio.', 'greska'); } finally { setRadi(''); }
   };
 
   if (!otvoren) {
