@@ -38,3 +38,11 @@ describe('područja rada (USK, 40 sati)', () => {
     expect(new Set(PRIJEDLOG_PLANA.map((p) => p.podrucje)).size).toBe(11);
   });
 });
+
+it('ograničava dnevnik na odabrani datum u istom mjesecu', async () => {
+  const { krajDnevnika, opisZaUvid } = await import('../src/lib/podrucja');
+  expect(krajDnevnika('2026-11', '2026-11-17')).toBe('2026-11-17');
+  expect(krajDnevnika('2028-02')).toBe('2028-02-29');
+  expect(krajDnevnika('2026-11', '2026-12-01')).toBe('2026-11-30');
+  expect(opisZaUvid('razgovor')).toBe('Razgovor s učenikom');
+});
