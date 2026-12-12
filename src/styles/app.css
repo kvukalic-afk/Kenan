@@ -134,9 +134,12 @@ a { color: var(--primarna); }
 .fab-meni {
   position: fixed; z-index: 32; right: max(16px, calc(50vw - 360px + 16px));
   bottom: calc(var(--nav-visina) + 92px + env(safe-area-inset-bottom));
+  max-height: calc(100vh - var(--nav-visina) - 104px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - var(--nav-visina) - 104px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overflow-y: auto; overscroll-behavior: contain; padding: 4px;
   display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
 }
-.fab-meni button { box-shadow: var(--sjena); }
+.fab-meni button { flex: none; min-height: 44px; box-shadow: var(--sjena); }
 .zavjesa { position: fixed; inset: 0; z-index: 29; background: rgba(0, 0, 0, 0.25); }
 
 /* ---------- Dugmad ---------- */
