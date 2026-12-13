@@ -11,6 +11,7 @@ const VERZIJA = `${p2(sad.getDate())}.${p2(sad.getMonth() + 1)}.${sad.getFullYea
 
 export default defineConfig({
   base: './',
+  build: { rollupOptions: { input: ['index.html', 'cas.html'] } },
   define: { __VERZIJA__: JSON.stringify(VERZIJA) },
   plugins: [
     react(),
@@ -38,7 +39,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/\/prezentacije\//],
+        navigateFallbackDenylist: [/\/prezentacije\//, /\/cas\.html$/],
         cleanupOutdatedCaches: true,
       },
     }),
