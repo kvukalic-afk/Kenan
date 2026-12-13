@@ -84,7 +84,7 @@ var SEED_PROIZVODI = [
 var TIPOVI = ['SALE', 'UNDO_SALE', 'RESTOCK', 'ADJUSTMENT', 'NAPOMENA', 'POTROSNJA', 'KASA_IZLAZ', 'TRENING_KLIJENTA'];
 var MAX_PROIZVODA_U_PREGLEDU = 40;
 var TIPOVI_PROIZVODA = ['roba', 'usluga', 'dnevna', 'clanarina', 'trener'];
-var VERZIJA_SEME = '20';
+var VERZIJA_SEME = '21';
 var DANI = ['pon', 'uto', 'sri', 'cet', 'pet', 'sub', 'ned'];   // povećaj kad se mijenja struktura tabela — nadogradnja se radi sama pri prvom otvaranju
 
 /* ═══════════════════════════════════════════════════════════════
@@ -855,6 +855,24 @@ function osigurajTabele_(formatiraj) {
       }
     }
   } catch (e) { logMigracija_('SEED_DOSTAVA_1212', e); }
+
+  // 12.12.: Kenan uzeo 70 € + 50 KM iz kase (između smjena) za nabavku pića i vode — objašnjenje razlike 571 → 379 KM
+  try {
+    if (!svojstva_().getProperty('SEED_KASA_1212')) {
+      svojstva_().setProperty('SEED_KASA_1212', '1');
+      var opis1212 = 'Kenan uzeo iz kase 70 € (≈136,91 KM) + 50 KM = ≈186,91 KM za nabavku pića i vode (dostava Belamionix 12.12.) i dopunio stanje. Uzeto između smjena 11.12. i 12.12.';
+      var s1212 = null;
+      tabela_(TAB.SMJENE).redovi.forEach(function (r) { if (!s1212 && datum_(r.datum) === '2026-12-12' && s_(r.shift_id)) s1212 = r; });
+      if (s1212) {
+        dodajRedove_(tabela_(TAB.DOGADJAJI), [{ event_id: 'E-kasa1212-kenan', shift_id: s_(s1212.shift_id), datum: '2026-12-12', timestamp: '2026-12-12 18:54:00',
+          radnik: s_(s1212.radnik), tip_dogadjaja: 'NAPOMENA', product_id: '', proizvod: '', kolicina: 0, cijena: 0, ukupno: 0, napomena: opis1212 }]);
+      }
+      var pot1212 = potvrdeVlasnika_();
+      pot1212['2026-12-12'] = { tacno: true, napomena: opis1212, ts: sada_().ts };
+      svojstva_().setProperty('POTVRDE_VLASNIKA', JSON.stringify(pot1212));
+      uradjeno.push('upisano: Kenan uzeo 70 € + 50 KM (12.12.)');
+    }
+  } catch (e) { logMigracija_('SEED_KASA_1212', e); }
 
   // nalog vlasnika Kenana: vlastiti PIN (postavlja se jednom; poslije ga Kenan mijenja u Vlasnik → Postavke)
   try {
