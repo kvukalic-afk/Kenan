@@ -7,7 +7,7 @@ import { DatumPolje, Modal, Polje, Potvrda, Prazno } from '../components/Polja';
 import { Zaglavlje } from '../components/Okvir';
 import { Fascikla } from './Fascikla';
 import { useToast } from '../components/Toast';
-import { prikaz } from '../lib/datum';
+import { izIso, prikaz } from '../lib/datum';
 import { GRUPE, IZVORI, PROPIS_TEKST, spremnost } from '../lib/dokumentacija';
 import { definicija, OBRASCI } from '../lib/obrasci';
 import { PODRUCJA } from '../lib/podrucja';
@@ -121,7 +121,7 @@ function MojPocetak() {
     <section className="kartica">
       <h2 style={{ marginTop: 0 }}>Moj početak rada</h2>
       <p className="malo blijedo">Za novozaposlenog app pomjera rokove: ono što je trebalo biti gotovo prije tvog dolaska dobija rok od dolaska, a mjesečne obaveze počinju od mjeseca dolaska.</p>
-      <DatumPolje labela="Počeo/la sam raditi u ovoj školi" vrijednost={postavke.pocetakRada ?? ''} onChange={(v) => sacuvaj({ pocetakRada: v })} />
+      <DatumPolje labela="Počeo/la sam raditi u ovoj školi" vrijednost={postavke.pocetakRada ?? ''} onChange={(v) => { if (!v || izIso(v)) void sacuvaj({ pocetakRada: v }); }} />
       <div className="chipovi" style={{ marginBottom: 8 }}>
         <span className="malo blijedo" style={{ alignSelf: 'center' }}>Prvo zaposlenje u školi (pripravnik)?</span>
         <button type="button" className="chip mali" aria-pressed={!!postavke.pripravnik} onClick={() => sacuvaj({ pripravnik: true })}>Da</button>

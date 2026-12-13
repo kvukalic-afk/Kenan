@@ -1,3 +1,4 @@
+import { izIso } from './datum';
 // Područja rada psihologa i sedmična norma sati prema:
 // Pedagoški standardi i normativi za osnovno obrazovanje, Službeni glasnik USK br. 20/2024, član 13. stav (2).
 
@@ -189,4 +190,14 @@ export function vrijemeRealizacije(mjeseci: number[]): string {
 /** "2026-11" → je li stavka plana planirana za taj mjesec */
 export function uMjesecu(mjeseci: number[], mjesecKljuc: string): boolean {
   return !mjeseci.length || mjeseci.includes(Number(mjesecKljuc.slice(5, 7)));
+}
+
+export function krajDnevnika(mjesec: string, doDatuma?: string): string {
+  const [godina, broj] = mjesec.split('-').map(Number);
+  const kraj = mjesec + '-' + new Date(godina, broj, 0).getDate();
+  return doDatuma && izIso(doDatuma) && doDatuma.startsWith(mjesec + '-') ? doDatuma : kraj;
+}
+
+export function opisZaUvid(vrsta: StavkaDnevnika['vrsta']): string {
+  return { razgovor: 'Razgovor s učenikom', radionica: 'Radionica', saradnja: 'Saradnja', aktivnost: 'Ostala aktivnost' }[vrsta];
 }

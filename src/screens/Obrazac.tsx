@@ -7,7 +7,7 @@ import { Zaglavlje } from '../components/Okvir';
 import { useToast } from '../components/Toast';
 import { AIGreska, anonimizujSve, generisi, imaKljuc, nazivAI } from '../lib/ai';
 import { sastaviIzvore } from '../lib/analiza';
-import { danasIso, prikaz } from '../lib/datum';
+import { izIso, danasIso, prikaz } from '../lib/datum';
 import { AIGreskaBlok, AIRazmislja, RucniAI, useAIPoziv } from '../components/AIRad';
 import { procitajObrazac, sistemObrasca } from '../lib/aiAlati';
 import { definicija, type DefinicijaObrasca } from '../lib/obrasci';
@@ -59,6 +59,9 @@ export function Obrazac({ vrsta, id, sifra: pocSifra, biljeskaId }: { vrsta: str
   const sacuvaj = async (stampaj: boolean) => {
     const g: Record<string, string> = {};
     for (const f of def.polja) if (f.obavezno && !polja[f.kljuc]?.trim()) g[f.kljuc] = 'Obavezno polje.';
+    for (const f of def.polja) {
+      if (f.tip === 'datum' && polja[f.kljuc] && !izIso(polja[f.kljuc])) g[f.kljuc] = 'Upiši ispravan datum.';
+    }
     setGreske(g);
     if (Object.keys(g).length) {
       setTimeout(() => document.querySelector('.ima-gresku')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);

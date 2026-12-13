@@ -54,6 +54,11 @@ export function Radionice({ pocetniPrikaz = 'radionice' }: { pocetniPrikaz?: Pri
             <Ikona ime="desno" />
           </a>
         )}
+        {jeRad && <a className="alat" href="./cas.html" target="_blank" rel="noopener noreferrer">
+          <span className="alat-ikona"><Ikona ime="knjiga" /></span>
+          <span className="rastegni"><strong>Teme za čas i prezentacije</strong><span>Pripreme za vođenje časa i slajdovi za projektor · nova kartica</span></span>
+          <Ikona ime="desno" />
+        </a>}
         <div className="mreza-2" style={{ marginBottom: 12 }}>
           <label>
             <span className="sr-only">{jeRad ? 'Oblast' : 'Vrsta'}</span>

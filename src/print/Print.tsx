@@ -9,7 +9,7 @@ import { ucitajSvePodatke, useImenik, usePostavke } from '../lib/podaci';
 import { NAZIV_ZAPISA, spominjanja, sviZapisi } from '../lib/zapisi';
 import { izracunajStatistiku, sazetak, type Period, type Statistika } from '../lib/statistika';
 import { zadnjiRazgovorPoUceniku } from '../lib/zakazano';
-import { evidencijaPoPodrucjima, IZVOR_NORME, PODRUCJA, satiTekst, stavkeDnevnika, uMjesecu, vrijemeRealizacije, zaokruzi, type RedEvidencije } from '../lib/podrucja';
+import { krajDnevnika, opisZaUvid, evidencijaPoPodrucjima, IZVOR_NORME, PODRUCJA, satiTekst, stavkeDnevnika, uMjesecu, vrijemeRealizacije, zaokruzi, type RedEvidencije } from '../lib/podrucja';
 import { radnihSedmica } from '../screens/PlanRada';
 import { definicija, popuniUvod } from '../lib/obrasci';
 import { brojPerioda, nazivDana, naslovIzvjestaja, opisPerioda, sazetakPerioda, stavkePerioda, vrstaPerioda } from '../lib/periodIzvjestaj';
@@ -595,7 +595,7 @@ export function PrintPlan({ godina, mjesec }: { godina: number; mjesec?: string 
 
 // ---------- 7. Dnevnik rada psihologa (mjesec) ----------
 
-export function PrintDnevnik({ mjesec, uvid = false }: { mjesec: string; uvid?: boolean }) {
+export function PrintDnevnik({ mjesec, doDatuma, uvid = false }: { mjesec: string; doDatuma?: string; uvid?: boolean }) {
   const postavke = usePostavke();
   const { poSifri } = useImenik();
   const ulaz = useLiveQuery(async () => {
@@ -604,7 +604,7 @@ export function PrintDnevnik({ mjesec, uvid = false }: { mjesec: string; uvid?: 
   }, []);
   if (!ulaz) return <Ucitavanje />;
   const [g, m] = mjesec.split('-').map(Number);
-  const od = `${mjesec}-01`, doD = `${mjesec}-${String(new Date(g, m, 0).getDate()).padStart(2, '0')}`;
+  const od = `${mjesec}-01`, doD = krajDnevnika(mjesec, doDatuma);
   const stavke = stavkeDnevnika(ulaz, od, doD);
   const sedmica = radnihSedmica(mjesec);
   const ev = evidencijaPoPodrucjima(stavke, sedmica);
@@ -614,18 +614,18 @@ export function PrintDnevnik({ mjesec, uvid = false }: { mjesec: string; uvid?: 
   const ukupnoMin = stavke.reduce((s, x) => s + x.minuta, 0);
   const naziv = `${MJESECI[m - 1]} ${g}.`;
   return (
-    <Dokument naslov="DNEVNIK RADA PSIHOLOGA" podnaslov={`${naziv[0].toUpperCase()}${naziv.slice(1)}${uvid ? ' · za uvid' : ''}`} nazivFajla={`Dnevnik_rada_${mjesec}`} postavke={postavke}>
+    <Dokument naslov="DNEVNIK RADA PSIHOLOGA" podnaslov={`${naziv[0].toUpperCase()}${naziv.slice(1)}${doDatuma ? ' · do ' + prikaz(doD) : ''}${uvid ? ' · za uvid' : ''}`} nazivFajla={`Dnevnik_rada_${mjesec}${uvid ? '_uvid' : ''}`} postavke={postavke}>
       {stavke.length === 0 ? <p>U ovom mjesecu nema evidentiranog rada.</p> : (
         <table className="lista-tab">
           <thead>
             <tr><th style={{ width: '13%' }}>Datum</th><th style={{ width: '7%' }}>Pod.</th><th>Opis rada</th><th style={{ width: '20%' }}>Učenik</th><th style={{ width: '9%' }} className="n">Trajanje</th></tr>
           </thead>
           <tbody>
-            {stavke.map((s, i) => (
+            {stavke.map((s) => (
               <tr key={s.id}>
-                <td>{i === 0 || stavke[i - 1].datum !== s.datum ? `${nazivDana(s.datum).slice(0, 3)}, ${prikaz(s.datum)}` : ''}</td>
+                <td>{`${nazivDana(s.datum).slice(0, 3)}, ${prikaz(s.datum)}`}</td>
                 <td className="n">{s.podrucje || '–'}</td>
-                <td className="tekst-celija">{s.opis}</td>
+                <td className="tekst-celija">{uvid ? opisZaUvid(s.vrsta) : s.opis}</td>
                 <td>{ucenik(s.sifra)}</td>
                 <td className="n">{satiTekst(s.minuta)}</td>
               </tr>
