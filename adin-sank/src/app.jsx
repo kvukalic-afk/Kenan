@@ -127,6 +127,13 @@ var Logika = (function () {
   }
 
   /** Poređenje završnog brojanja i kase (radniku se očekivano ne pokazuje dok ne unese). */
+  function iznosKase(v) {
+    var tekst = String(v == null ? '' : v).trim();
+    if (!/^\d+(?:[.,]\d{1,2})?$/.test(tekst)) return null;
+    var iznos = Number(tekst.replace(',', '.'));
+    return iznos <= 100000 ? iznos : null;
+  }
+
   function provjeraZavrsnog(smjena, proizvodi, brojanje, kasa) {
     var st = stanjeSmjene(smjena, proizvodi);
     var razlike = [];
@@ -135,9 +142,8 @@ var Logika = (function () {
       if (v === undefined || v === '') return;
       if (Number(v) !== st.ocekivano[pid]) razlike.push(pid);
     });
-    var kasaBroj = Number(String(kasa === undefined || kasa === null ? '' : kasa).replace(/\s/g, '').replace(',', '.'));
-    var imaKasu = String(kasa === undefined || kasa === null ? '' : kasa).trim() !== '' && isFinite(kasaBroj) && kasaBroj >= 0;
-    var kasaRazlika = imaKasu ? Math.round((kasaBroj - st.kasaTreba) * 100) / 100 : null;
+    var kasaBroj = iznosKase(kasa);
+    var kasaRazlika = kasaBroj !== null ? Math.round((kasaBroj - st.kasaTreba) * 100) / 100 : null;
     return {
       razlikeRobe: razlike.length,
       razlikePid: razlike,
@@ -392,7 +398,7 @@ var Logika = (function () {
   return {
     tekstAnalize: tekstAnalize,
     uid: uid, km: km, dT: dT, trajanje: trajanje, danasSarajevo: danasSarajevo,
-    stanjeSmjene: stanjeSmjene, provjeraZavrsnog: provjeraZavrsnog, nedostaje: nedostaje, saNulama: saNulama, uSmjeni: uSmjeni, ispravke: ispravke,
+    iznosKase: iznosKase, stanjeSmjene: stanjeSmjene, provjeraZavrsnog: provjeraZavrsnog, nedostaje: nedostaje, saNulama: saNulama, uSmjeni: uSmjeni, ispravke: ispravke,
     dodajURed: dodajURed, ukloniIzReda: ukloniIzReda, sljedeciBatch: sljedeciBatch, pauza: pauza,
     spojiDogadjaje: spojiDogadjaje, dozvoliTap: dozvoliTap,
     dodajMjesece: dodajMjesece, produzenje: produzenje, normaliziraj: normaliziraj, traziClanove: traziClanove,
@@ -599,7 +605,13 @@ function App() {
     } catch (e) {
       const c = ls.get(LS.CACHE, null);
       if (c && c.proizvodi && c.proizvodi.length) {
-        setPodaci(c);
+        const clanovi = (c.clanovi || []).map(({brava_id, napomena, ...clan}) => {
+          const cifre = String(clan.telefon || '').replace(/\D/g, '');
+          return {...clan, telefon: cifre.length >= 4 ? '••• ' + cifre.slice(-4) : ''};
+        });
+        const ociscen = {...c, clanovi};
+        ls.set(LS.CACHE, ociscen);
+        setPodaci(ociscen);
         setFaza(f => (f === 'ucitavanje' ? 'radnik' : f));
         pokaziToast('Nema interneta — prikazujem zadnje sačuvane podatke.', 'err');
       } else {
@@ -620,7 +632,7 @@ function App() {
     setSmjena(s => s ? { ...s, dogadjaji: s.dogadjaji.filter(e => !ids[e.event_id]) } : s);
     const zatvorena = odbijeni.some(o => o.code === 'SMJENA_ZATVORENA' || o.code === 'NEMA_SMJENE');
     if (zatvorena) {
-      pokaziToast('Ova smjena je zatvorena na drugom uređaju. ' + odbijeni.length + ' promjena nije upisano.', 'err');
+      pokaziToast('Ova smjena je zatvorena na drugom uređaju. ' + (odbijeni.every(o => o.code === 'SMJENA_ZATVORENA') ? odbijeni[0].message : 'Pogledaj stanje prije novog unosa.'), 'err');
       ucitaj();
     } else {
       pokaziToast('Jedna promjena nije prihvaćena: ' + odbijeni[0].message, 'err');
@@ -640,10 +652,16 @@ function App() {
         if (e.clan) o.clan = e.clan;
         if (e.osoba) o.osoba = e.osoba;
         if (e.iznos !== undefined) o.iznos = e.iznos;
+        if (e.izlaz_km !== undefined) o.izlaz_km = e.izlaz_km;
+        if (e.izlaz_eur !== undefined) o.izlaz_eur = e.izlaz_eur;
         if (e.cijena_override !== undefined) o.cijena_override = e.cijena_override;
         return o;
       });
       const rez = await api('pushEvents', batch.shift_id, ocisceni);
+      if (rez.iznosi && Object.keys(rez.iznosi).length) {
+        setSmjena(s => s && s.shift_id === batch.shift_id ? { ...s, dogadjaji: s.dogadjaji.map(e =>
+          Object.prototype.hasOwnProperty.call(rez.iznosi, e.event_id) ? { ...e, ukupno: rez.iznosi[e.event_id] } : e) } : s);
+      }
       const gotovi = [].concat(rez.primljeno || [], rez.duplikati || [], (rez.odbijeni || []).map(o => o.event_id));
       spremiRed(Logika.ukloniIzReda(redRef.current, gotovi));
       obradiOdbijene(rez.odbijeni || []);
@@ -797,7 +815,7 @@ function App() {
         <div className="logoSub">{faza === 'admin' ? 'VLASNIČKI PREGLED' : 'RECEPCIJA · ŠANK'}</div>
         </div>
       </div>
-      <Sync stanje={sinh} broj={red.length} />
+      <Sync stanje={sinh} broj={red.length} nacrt={faza === 'pocetna' || faza === 'zavrsna'} />
     </div>
   );
   const toastEl = toast && <div className="toast" style={{ borderColor: toast.vrsta === 'err' ? 'var(--red)' : toast.vrsta === 'ok' ? 'var(--green)' : 'var(--line)' }}
@@ -814,7 +832,15 @@ function App() {
       {zaglavlje}
       {toastEl}
       {faza === 'radnik' && <Radnik radnici={podaci.radnici} izabran={radnik} raspored={podaci.raspored || []}
-        onDalje={ime => { setRadnik(ime); setGreska(''); setFaza('pocetna'); window.scrollTo(0, 0); }}
+        onDalje={ime => {
+          for (const dio of ['kasa_pocetna', 'pocetno']) {
+            const stari = LS.NACRT + ':' + dio;
+            const prethodni = ls.get(stari, null);
+            if (prethodni !== null && ls.get(stari + ':' + ime, null) === null) ls.set(stari + ':' + ime, prethodni);
+            ls.del(stari);
+          }
+          ls.set(LS.NACRT + ':radnik', ime);
+          setRadnik(ime); setGreska(''); setFaza('pocetna'); window.scrollTo(0, 0); }}
         onAdmin={() => setFaza('admin')} />}
 
       {faza === 'pocetna' && <Pocetna proizvodi={podaci.proizvodi} prijedlog={podaci.prijedlog} prijavljeno={podaci.prijavljeno || {}} radnik={radnik} onNovi={noviProizvod}
@@ -822,6 +848,7 @@ function App() {
 
       {faza === 'smjena' && smjena && <Smjena smjena={smjena} radnici={podaci.radnici || []} raspored={podaci.raspored || []} proizvodi={proizvodiSmjene} clanovi={podaci.clanovi} treneri={podaci.treneri || []} klijenti={podaci.klijenti || []} onNovi={noviProizvod}
         dodaj={dodaj} pokaziToast={pokaziToast} setClanovi={c => setPodaci(p => ({ ...p, clanovi: c }))}
+        onAdmin={() => { setFaza('admin'); window.scrollTo(0, 0); }}
         onZavrsi={() => { setGreska(''); setFaza('zavrsna'); window.scrollTo(0, 0); }} />}
 
       {faza === 'zavrsna' && smjena && <Zavrsna smjena={smjena} proizvodi={proizvodiSmjene} razlozi={podaci.razlozi}
@@ -885,7 +912,8 @@ function DanasTrening({ raspored }) {
 }
 
 /* ═══════ SYNC INDIKATOR ═══════ */
-function Sync({ stanje, broj }) {
+function Sync({ stanje, broj, nacrt }) {
+  if (!broj && nacrt) return <div className="sync" data-testid="sync">Nacrt na uređaju</div>;
   if (broj === 0 && stanje !== 'greska') {
     return <div className="sync" data-testid="sync"><span className="dot" style={{ background: 'var(--green)' }} />✓ Sve spremljeno</div>;
   }
@@ -905,6 +933,9 @@ function Radnik({ radnici, izabran, onDalje, onAdmin, raspored }) {
   const [izbor, setIzbor] = useState(izabran && lista.indexOf(izabran) < 0 ? 'Drugi' : (izabran || null));
   const [drugi, setDrugi] = useState(izabran && lista.indexOf(izabran) < 0 ? izabran : '');
   const ime = izbor === 'Drugi' ? drugi.trim() : izbor;
+  const prethodni = ls.get(LS.NACRT + ':radnik', '');
+  const imaNacrt = prethodni && (ls.get(LS.NACRT + ':kasa_pocetna:' + prethodni, '') !== '' ||
+    Object.keys(ls.get(LS.NACRT + ':pocetno:' + prethodni, {})).length > 0);
 
   return (
     <div className="wrap">
@@ -920,6 +951,7 @@ function Radnik({ radnici, izabran, onDalje, onAdmin, raspored }) {
           <button key={r} className={'pick' + (izbor === r ? ' on' : '')} onClick={() => setIzbor(r)}>{r}</button>
         ))}
       </div>
+      {!izbor && imaNacrt && <button className="btn2" onClick={() => onDalje(prethodni)}>Nastavi brojanje · {prethodni}</button>}
       {izbor === 'Drugi' && (
         <input className="inp" value={drugi} autoFocus maxLength={60}
           onChange={e => setDrugi(e.target.value)} placeholder="Upiši ime" />
@@ -980,7 +1012,7 @@ function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) 
           {hint}
         </div>
         <div className="cnt">
-          <input className={'cin' + (prazno ? ' prazno' : '')} data-pid={pid} inputMode="numeric" pattern="[0-9]*" value={v === undefined ? '' : v} placeholder="0" maxLength={3}
+          <input className={'cin' + (prazno ? ' prazno' : '')} data-pid={pid} aria-label={naziv + (mjera === 'posto' ? ' u postocima' : ' u komadima')} inputMode="numeric" pattern="[0-9]*" value={v === undefined ? '' : v} placeholder="0" maxLength={3}
             onFocus={e => e.target.select()} onChange={e => { const t = e.target.value.replace(/\D/g, ''); set(t === '' ? '' : String(Math.min(100, Number(t)))); }} />
           <span style={{ color: 'var(--dim)', fontSize: 16 }}>%</span>
         </div>
@@ -999,7 +1031,7 @@ function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) 
       </div>
       <div className="cnt">
         <button className="cbtn" aria-label={'manje ' + naziv} onClick={() => set(String(Math.max(0, (n || 0) - 1)))}>−</button>
-        <input className={'cin' + (prazno ? ' prazno' : '')} data-pid={pid} inputMode="numeric" pattern="[0-9]*"
+        <input className={'cin' + (prazno ? ' prazno' : '')} data-pid={pid} aria-label={naziv + (mjera === 'posto' ? ' u postocima' : ' u komadima')} inputMode="numeric" pattern="[0-9]*"
           value={v === undefined ? '' : v} placeholder="0" maxLength={4}
           onFocus={e => e.target.select()}
           onChange={e => set(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))} />
@@ -1041,9 +1073,9 @@ function Pocetna({ proizvodi, prijedlog, prijavljeno, radnik, greska, radi, naza
   const roba = proizvodi.filter(p => p.prati_zalihu);
   const [novi, setNovi] = useState(false);
   const [potvrda, setPotvrda] = useState(false);
-  const [kasa, setKasa] = useNacrt('kasa_pocetna', '');
-  const kasaOk = String(kasa).trim() !== '' && isFinite(Number(String(kasa).replace(',', '.')));
-  const [v, setV] = useNacrt('pocetno', {});
+  const [kasa, setKasa] = useNacrt('kasa_pocetna:' + radnik, '');
+  const kasaOk = Logika.iznosKase(kasa) !== null;
+  const [v, setV] = useNacrt('pocetno:' + radnik, {});
   const fali = Logika.nedostaje(roba, v);
   const mjeri = useRef({ od: Date.now(), prosli: 0, dirano: {}, zapisano: false });
   const post = (id, nov) => { mjeri.current.dirano[id] = 1; setV(s => ({ ...s, [id]: nov })); };
@@ -1080,11 +1112,12 @@ function Pocetna({ proizvodi, prijedlog, prijavljeno, radnik, greska, radi, naza
       <div className="grp">💶 GOTOVINA U KASI NA POČETKU</div>
       <div className={'card kasa-card' + (kasaOk ? '' : ' prazno')}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <input className="inp" data-testid="kasa-pocetna" inputMode="decimal" value={kasa} placeholder="0,00"
+          <input className="inp" data-testid="kasa-pocetna" aria-label="Gotovina na početku u KM" inputMode="decimal" value={kasa} placeholder="0,00"
             style={{ fontSize: 26, fontWeight: 700, textAlign: 'center', minHeight: 62 }}
-            onChange={e => setKasa(e.target.value.replace(/[^\d.,]/g, '').slice(0, 9))} />
+            onChange={e => setKasa(e.target.value)} />
           <span style={{ fontSize: 17, color: 'var(--dim)' }}>KM</span>
         </div>
+        {kasa && !kasaOk && <div className="err" role="alert">Upiši iznos od 0 do 100.000 KM, s najviše dvije decimale.</div>}
         <div className="sit" style={{ marginTop: 8 }}>Prebroji sav novac u kasi (i kusur). Ako je prazna, upiši 0.</div>
       </div>
       {greska && <div className="err">{greska}</div>}
@@ -1102,7 +1135,8 @@ function Pocetna({ proizvodi, prijedlog, prijavljeno, radnik, greska, radi, naza
 }
 
 /* ═══════ 3. AKTIVNA SMJENA ═══════ */
-function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radnici, dodaj, pokaziToast, setClanovi, onZavrsi, onNovi }) {
+function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radnici, dodaj, pokaziToast, setClanovi, onZavrsi, onNovi, onAdmin }) {
+  const radnjeRef = useRef(null);
   const osobe = [];
   ['Edin', 'Kenan'].concat(radnici || [], treneri || [], [smjena.radnik]).forEach(o => { if (o && osobe.indexOf(o) < 0) osobe.push(o); });
   const [zadnji, setZadnji] = useState(null);  // {p, n}
@@ -1261,7 +1295,7 @@ function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radni
         ))}
 
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-          <button className="btn2" style={{ flex: 2 }} onClick={() => setSheet('dopuna')}>+ DOPUNA ZALIHE</button>
+          <button ref={radnjeRef} className="btn2" style={{ flex: 2 }} onClick={() => setSheet('dopuna')}>+ DOPUNA ZALIHE</button>
           <button className="btn2" style={{ flex: 1 }} onClick={() => setSheet('ispravka')}>Ispravka</button>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -1271,6 +1305,7 @@ function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radni
         {(klijenti || []).length > 0 && <button className="btn2" data-testid="treninzi-klijenata" onClick={() => setSheet('klijenti')}>🏋️ Treninzi Kenanovih klijenata</button>}
         <button className="btn2 novo" onClick={() => setSheet('novi')}>＋ Novo piće / proizvod (nema na listi)</button>
         <button className="btn2" onClick={() => setSheet('napomena')}>✎ Napomena za vlasnika</button>
+        <button className="linkbtn" onClick={onAdmin}>Vlasnik ›</button>
       </div>
 
       {zadnji && (
@@ -1289,6 +1324,7 @@ function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radni
           <div className="n" data-testid="promet"><AnimBroj v={st.kasaTreba} /><span className="u">KM</span></div>
           <div style={{ fontSize: 10.5, color: 'var(--dim)' }}>promet {km(st.promet)} · {st.kom} kom{st.uzeto ? ' · uzeto ' + km(st.uzeto) : ''}</div>
         </div>
+        <button className="radnje" onClick={() => { radnjeRef.current.focus(); radnjeRef.current.scrollIntoView({block: 'center'}); }}>Radnje</button>
         <button onClick={() => setSheet('zavrsi')}>ZAVRŠI SMJENU</button>
       </div>
 
@@ -1297,8 +1333,8 @@ function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radni
         zapisi={(osoba, p, q) => { zapisi('POTROSNJA', p.product_id, q, '', null, { osoba }); vibriraj(10); }} />}
 
       {sheet === 'uzeto' && <UzetoIzKase osobe={osobe} kasaTreba={st.kasaTreba} zatvori={() => setSheet(null)}
-        zapisi={(osoba, iznos, napomena) => {
-          zapisi('KASA_IZLAZ', '', 0, napomena, null, { osoba, iznos });
+        zapisi={(osoba, iznos, napomena, marke, euri) => {
+          zapisi('KASA_IZLAZ', '', 0, napomena, null, { osoba, iznos, izlaz_km: marke, izlaz_eur: euri });
           setSheet(null); pokaziToast('✓ Zapisano: ' + osoba + ' uzeo ' + km(iznos) + ' KM iz kase.', 'ok');
         }} />}
 
@@ -1453,21 +1489,31 @@ function UzetoIzKase({ osobe, kasaTreba, zatvori, zapisi }) {
   const [osoba, setOsoba] = useState(osobe[0] || '');
   const [iznos, setIznos] = useState('');
   const [nap, setNap] = useState('');
-  const n = Number(String(iznos).replace(',', '.'));
+  const [euri, setEuri] = useState('');
+  const [imaEure, setImaEure] = useState(false);
+  const marke = Logika.iznosKase(iznos || 0);
+  const eur = Logika.iznosKase(euri || 0);
+  const n = marke === null || eur === null ? null : (Math.round(marke * 100) + Math.round(Math.round(eur * 100) * 195583 / 100000)) / 100;
+  const ispravno = n > 0 && n <= 100000;
   return (
     <Sheet naslov="💶 Uzeto iz kase" zatvori={zatvori}>
       <div className="sit" style={{ marginBottom: 10 }}>Upiši svaki put kad neko uzme novac iz kase (vlasnik, plaćanje dostavljaču…). U kasi sada treba biti {km(kasaTreba)} KM.</div>
       <div className="lab">KOLIKO (KM)</div>
-      <input className="inp" data-testid="uzeto-iznos" inputMode="decimal" autoFocus value={iznos} placeholder="0,00" style={{ fontSize: 26, fontWeight: 700, textAlign: 'center' }}
-        onChange={e => setIznos(e.target.value.replace(/[^\d.,]/g, '').slice(0, 9))} />
+      <input className="inp" data-testid="uzeto-iznos" aria-label="Iznos uzet iz kase u KM" inputMode="decimal" autoFocus value={iznos} placeholder="0,00" style={{ fontSize: 26, fontWeight: 700, textAlign: 'center' }}
+        onChange={e => setIznos(e.target.value)} />
+      {imaEure ? <label className="lab" style={{display: 'block', marginTop: 12}}>DODATNO U EURIMA (€)
+        <input className="inp" data-testid="uzeto-eur" inputMode="decimal" value={euri} placeholder="0,00" onChange={e => setEuri(e.target.value)} />
+      </label> : <button className="linkbtn" onClick={() => setImaEure(true)}>＋ Dodaj eure</button>}
+      {imaEure && <div className="sit">1 € = 1,95583 KM{ispravno ? ' · Ukupno ' + km(n) + ' KM' : ''}</div>}
+      {(iznos || euri) && !ispravno && <div className="err" role="alert">Upiši pozitivan iznos do 100.000 KM, s najviše dvije decimale.</div>}
       <div className="lab" style={{ marginTop: 12 }}>KO JE UZEO</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {osobe.map(o => <button key={o} className={'chip' + (osoba === o ? ' on' : '')} style={{ minWidth: 80 }} onClick={() => setOsoba(o)}>{o}</button>)}
       </div>
       <div className="lab" style={{ marginTop: 12 }}>ZAŠTO (NIJE OBAVEZNO)</div>
       <input className="inp" value={nap} maxLength={120} placeholder="npr. plaćena dostava pića" onChange={e => setNap(e.target.value)} />
-      <button className="btn" style={{ marginTop: 14 }} disabled={!(n > 0) || !osoba} onClick={() => zapisi(osoba, String(n), nap.trim())}>
-        {n > 0 ? 'Zapiši: ' + osoba + ' uzeo ' + km(n) + ' KM' : 'Upiši iznos'}
+      <button className="btn" style={{ marginTop: 14 }} disabled={!ispravno || !osoba} onClick={() => zapisi(osoba, n, nap.trim(), marke, eur)}>
+        {ispravno ? 'Zapiši: ' + osoba + ' uzeo ' + km(n) + ' KM' : 'Upiši iznos'}
       </button>
     </Sheet>
   );
@@ -1662,7 +1708,8 @@ function Clanarina({ clanarine, trenerProizvodi, treneri, clanovi, zatvori, potv
   const [trenerIme, setTrenerIme] = useState('');
   const [trenerCijena, setTrenerCijena] = useState('');
   const danas = Logika.danasSarajevo();
-  const lista = Logika.traziClanove(clanovi, upit).slice(0, 40);
+  const brojUpita = /^[+\d\s()-]+$/.test(upit) ? upit.replace(/\D/g, '').slice(-4) : '';
+  const lista = Logika.traziClanove(clanovi, brojUpita || upit).slice(0, 40);
   const pk = Logika.paket(karta, trener, trenerIme, clan, danas, trenerCijena);
   const listaTrenera = treneri && treneri.length ? treneri : ['Kenan', 'Edin'];
 
@@ -1682,7 +1729,7 @@ function Clanarina({ clanarine, trenerProizvodi, treneri, clanovi, zatvori, potv
     <Sheet naslov={naslov} zatvori={zatvori}>
       {korak === 'clan' && (
         <>
-          <input className="inp" placeholder="Traži po imenu ili telefonu…" value={upit} onChange={e => setUpit(e.target.value)} />
+          <input className="inp" placeholder="Ime ili zadnje 4 cifre telefona…" value={upit} onChange={e => setUpit(e.target.value)} />
           <button className="btn" style={{ marginTop: 10 }} onClick={() => { setIme(upit.trim()); setKorak('novi'); }}>+ Novi član</button>
           <div className="card0" style={{ marginTop: 12 }}>
             {!lista.length && <div className="info" style={{ border: 'none' }}>{upit ? 'Nema takvog člana. Klikni „Novi član".' : 'Još nema upisanih članova.'}</div>}
@@ -1845,11 +1892,12 @@ function Zavrsna({ smjena, proizvodi, razlozi, greska, radi, cekaju, nazad, onGo
       <div className="h1">Gotovina u kasi</div>
       <div className="info">Prebroji sav novac u kasi i upiši iznos.</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <input className="inp" data-testid="kasa" inputMode="decimal" value={kasa} placeholder="0,00"
+        <input className="inp" data-testid="kasa" aria-label="Gotovina na kraju u KM" inputMode="decimal" value={kasa} placeholder="0,00"
           style={{ fontSize: 30, fontWeight: 700, textAlign: 'center', minHeight: 70 }}
-          onChange={e => { setKasa(e.target.value.replace(/[^\d.,]/g, '').slice(0, 9)); setProvjereno(false); setRazlog(''); }} />
+          onChange={e => { setKasa(e.target.value); setProvjereno(false); setRazlog(''); }} />
         <span style={{ fontSize: 18, color: 'var(--dim)' }}>KM</span>
       </div>
+      {kasa && !kasaOk && <div className="err" role="alert">Upiši iznos od 0 do 100.000 KM, s najviše dvije decimale.</div>}
       {!provjereno && (
         <button className="btn" disabled={!kasaOk} onClick={() => {
           mjeri.current.provjera += 1;
@@ -2194,6 +2242,20 @@ function AdminDanas({ d, pin, osvjezi, pokaziToast }) {
   };
   return (
     <>
+      {(d.za_provjeru || []).length > 0 && <section className="card">
+        <h2 style={{fontSize: 18}}>Unosi nakon zatvaranja smjene</h2>
+        <p className="sit">Telefon je ove unose poslao nakon zatvaranja. Provjeri ih s radnikom. Označavanje služi samo za evidenciju pregleda.</p>
+        {d.za_provjeru.map(r => <div className="reviewItem" key={r.event_id}>
+          <strong>{r.opis}</strong>
+          <div className="sit">{r.radnik} · {r.vrijeme} · smjena {r.shift_id}</div>
+          <div>{r.kolicina ? r.kolicina + ' kom ' : ''}{r.iznos !== '' ? r.iznos + ' KM ' : ''}{r.detalji}</div>
+          <button className="btn2" disabled={radi} onClick={async () => {
+            setRadi(true);
+            try { await api('oznaciPregledano', pin, r.event_id); await osvjezi(); }
+            catch (e) { pokaziToast(e.message, 'err'); } finally { setRadi(false); }
+          }}>Označi pregledano</button>
+        </div>)}
+      </section>}
       {(d.potvrde || []).map(x => <PotvrdaUzetog key={x.datum} dan={x} pin={pin} osvjezi={osvjezi} pokaziToast={pokaziToast} />)}
       {o ? (
         <div className={o.stara ? 'err' : 'card'} style={o.stara ? {} : { borderColor: 'var(--gold)' }}>
@@ -3167,16 +3229,27 @@ function AdminMjesec({ d }) {
 
 /* ═══════ SITNO ═══════ */
 function Sheet({ naslov, zatvori, children }) {
+  const okvir = useRef(null);
+  const naslovId = React.useId();
+  useEffect(() => {
+    const el = okvir.current;
+    const prethodni = document.activeElement;
+    if (el.showModal) el.showModal(); else el.setAttribute('open', '');
+    return () => {
+      if (el.close && el.open) el.close();
+      if (prethodni && prethodni.isConnected) prethodni.focus();
+    };
+  }, []);
   return (
-    <div className="ovl" onClick={zatvori}>
+    <dialog ref={okvir} className="ovl" aria-labelledby={naslovId} onCancel={e => { e.preventDefault(); zatvori(); }} onClick={zatvori}>
       <div className="sheet" onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <span style={{ fontSize: 17, fontWeight: 600 }}>{naslov}</span>
+          <span id={naslovId} style={{ fontSize: 17, fontWeight: 600 }}>{naslov}</span>
           <button onClick={zatvori} aria-label="Zatvori" style={{ width: 44, height: 44, background: 'none', border: 'none', color: 'var(--dim)', fontSize: 20 }}>✕</button>
         </div>
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }
 

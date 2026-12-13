@@ -33,9 +33,9 @@ var KOLONE = {
   SMJENE: ['shift_id', 'datum', 'radnik', 'vrijeme_pocetka', 'vrijeme_kraja', 'status',
     'ukupno_prodano_klikovima', 'ukupno_prodano_po_inventuri', 'promet', 'kasa_ocekivano',
     'kasa_stvarno', 'kasa_razlika', 'kasa_razlog', 'broj_razlika', 'vrijednost_razlike',
-    'created_at', 'updated_at', 'kasa_pocetna', 'uzeto_iz_kase', 'potrosnja_nabavna'],
+    'created_at', 'updated_at', 'kasa_pocetna', 'uzeto_iz_kase', 'potrosnja_nabavna', 'pocetni_popis'],
   DOGADJAJI: ['event_id', 'shift_id', 'datum', 'timestamp', 'radnik', 'tip_dogadjaja',
-    'product_id', 'proizvod', 'kolicina', 'cijena', 'ukupno', 'napomena', 'osoba'],
+    'product_id', 'proizvod', 'kolicina', 'cijena', 'ukupno', 'napomena', 'osoba', 'profit_pri_upisu', 'member_id', 'izlaz_km', 'izlaz_eur'],
   INVENTURA: ['shift_id', 'datum', 'radnik', 'product_id', 'proizvod', 'pocetno_stanje',
     'dopunjeno', 'evidentirano_prodano', 'ocekivano_zavrsno', 'stvarno_zavrsno',
     'prodano_po_inventuri', 'razlika_kom', 'razlika_KM', 'potroseno', 'mjera'],
@@ -45,14 +45,16 @@ var KOLONE = {
   TRENINZI: ['termin_id', 'osobe', 'dan', 'vrijeme', 'trening', 'trener', 'napomena', 'aktivan'],
   // tiho bilježenje radnji na telefonu (gdje radnik zapinje) — samo za analizu i popravke aplikacije
   AKTIVNOST: ['trag_id', 'datum', 'vrijeme', 'radnik', 'shift_id', 'ekran', 'vrsta', 'product_id', 'trajanje_s', 'broj',
-    'detalji', 'verzija', 'uredjaj', 'primljeno']
+    'detalji', 'verzija', 'uredjaj', 'primljeno'],
+  ZA_PROVJERU: ['event_id', 'shift_id', 'radnik', 'vrijeme', 'opis', 'kolicina', 'iznos', 'detalji', 'pregledano']
 };
 
 // Kolone koje moraju ostati čisti tekst (da ih Sheets ne pretvori u datum/vrijeme/broj)
 var TEKST_KOLONE = {
+  ZA_PROVJERU: ['event_id', 'shift_id', 'vrijeme', 'pregledano'],
   PROIZVODI: ['product_id'],
   SMJENE: ['shift_id', 'datum', 'vrijeme_pocetka', 'vrijeme_kraja', 'created_at', 'updated_at'],
-  DOGADJAJI: ['event_id', 'shift_id', 'datum', 'timestamp', 'product_id'],
+  DOGADJAJI: ['event_id', 'shift_id', 'datum', 'timestamp', 'product_id', 'member_id'],
   INVENTURA: ['shift_id', 'datum', 'product_id', 'mjera'],
   CLANOVI: ['member_id', 'telefon', 'pocetak', 'istek', 'zadnje_produzenje', 'brava_id', 'trener_do'],
   ULAZI: ['izvor_id', 'datum', 'vrijeme', 'korisnik_brave', 'member_id'],
@@ -93,7 +95,7 @@ var DANI = ['pon', 'uto', 'sri', 'cet', 'pet', 'sub', 'ned'];   // povećaj kad 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Adin Šank')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .addMetaTag('apple-mobile-web-app-capable', 'yes')
     .addMetaTag('mobile-web-app-capable', 'yes');
 }
@@ -138,6 +140,7 @@ function zakljucano_(fn) {
     throw greska_('ZAUZETO', 'Server je trenutno zauzet. Pokušaj ponovo za par sekundi.');
   }
   try {
+    oporaviNaplate_();
     var r = fn();
     SpreadsheetApp.flush();
     return r;
@@ -255,7 +258,11 @@ function bool_(v) {
   return t === 'true' || t === 'da' || t === 'yes' || t === '1' || t === 'x' || t === 'istina';
 }
 
-function r2_(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function r2_(n) {
+  // Ukloni šum binarnog sabiranja prije zaokruživanja na fening.
+  var feninga = (Number(n) || 0) * 100;
+  return Math.round(Number(feninga.toFixed(8))) / 100;
+}
 
 function noviId_(prefiks) {
   var u;
@@ -593,6 +600,31 @@ function obracunSmjene_(proizvodi, pocetna, dogadjaji, brojanje) {
 }
 
 /** U kasi treba biti = početna gotovina + promet − novac uzet iz kase. */
+function iznosKase_(v) {
+  var tekst = s_(v);
+  if (!/^\d+(?:[.,]\d{1,2})?$/.test(tekst)) return NaN;
+  var broj = Number(tekst.replace(',', '.'));
+  return broj <= 100000 ? broj : NaN;
+}
+
+/** EUR i KM se broje odvojeno, a kasa se vodi u feningima po fiksnom kursu. */
+function isplataIzKase_(e) {
+  if (e.izlaz_km === undefined && e.izlaz_eur === undefined) {
+    var stari = iznosKase_(e.iznos);
+    return {km: stari, eur: 0, ukupno: stari};
+  }
+  var km = iznosKase_(e.izlaz_km), eur = iznosKase_(e.izlaz_eur);
+  var feninga = Math.round(km * 100) + Math.round(Math.round(eur * 100) * 195583 / 100000);
+  return {km: km, eur: eur, ukupno: feninga <= 10000000 ? feninga / 100 : NaN};
+}
+
+function opisIsplate_(isplata, napomena) {
+  var opis = s_(napomena).slice(0, 200);
+  if (!isplata.eur) return opis;
+  var valute = isplata.km.toFixed(2).replace('.', ',') + ' KM + ' + isplata.eur.toFixed(2).replace('.', ',') + ' EUR';
+  return opis ? valute + ' · ' + opis : valute;
+}
+
 function kasaTreba_(kasaPocetna, ob) {
   return r2_(num_(kasaPocetna) + ob.promet - ob.uzeto_iz_kase);
 }
@@ -1236,6 +1268,15 @@ function clanJavno_(r) {
   };
 }
 
+function clanRadnik_(r) {
+  var c = clanJavno_(r);
+  var cifre = c.telefon.replace(/\D/g, '');
+  c.telefon = cifre.length >= 4 ? '••• ' + cifre.slice(-4) : '';
+  delete c.napomena;
+  delete c.brava_id;
+  return c;
+}
+
 function dogadjajiSmjene_(shiftId, tDog) {
   var t = tDog || tabela_(TAB.DOGADJAJI);
   return t.redovi.filter(function (r) { return s_(r.shift_id) === shiftId; }).map(function (r) {
@@ -1353,7 +1394,14 @@ function getBootstrap() {
     var otvorena = null;
     sm.redovi.forEach(function (r) { if (s_(r.status) === 'OPEN') otvorena = r; });
     var aktivna = otvorena ? smjenaJavno_(otvorena, tInv, null) : null;
-    var clanovi = tabela_(TAB.CLANOVI).redovi.map(clanJavno_).filter(function (c) { return c.member_id && c.aktivan; });
+    if (!aktivna && sm.redovi.some(function (r) { return s_(r.status) === 'PRIPREMA'; })) {
+      aktivna = zakljucano_(function () {
+        var svjeza = tabela_(TAB.SMJENE);
+        var red = svjeza.redovi.find(function (r) { return s_(r.status) === 'OPEN' || s_(r.status) === 'PRIPREMA'; });
+        return red ? (s_(red.status) === 'OPEN' ? smjenaJavno_(red) : dovrsiInventuru_(svjeza, red)) : null;
+      });
+    }
+    var clanovi = tabela_(TAB.CLANOVI).redovi.map(clanRadnik_).filter(function (c) { return c.member_id && c.aktivan; });
     var t = sada_();
     return {
       proizvodi: proizvodi.map(javniProizvod_),
@@ -1372,8 +1420,26 @@ function getBootstrap() {
   });
 }
 
+function dovrsiInventuru_(sm, red, novaSmjena) {
+  var tabela = novaSmjena ? zaglavlje_(TAB.INVENTURA) : tabela_(TAB.INVENTURA);
+  var postojeci = new Set((tabela.redovi || []).filter(function (r) { return s_(r.shift_id) === red.shift_id; })
+    .map(function (r) { return s_(r.product_id); }));
+  var popis = JSON.parse(red.pocetni_popis);
+  dodajRedove_(tabela, popis.filter(function (p) { return !postojeci.has(p[0]); }).map(function (p) {
+    return { shift_id: red.shift_id, datum: datum_(red.datum), radnik: red.radnik, product_id: p[0],
+      proizvod: p[1], pocetno_stanje: p[2], mjera: p[3] };
+  }));
+  SpreadsheetApp.flush();
+  azurirajRed_(sm, red, {status: 'OPEN', pocetni_popis: ''});
+  var pocetna = {}, mjere = {};
+  popis.forEach(function (p) { pocetna[p[0]] = p[2]; mjere[p[0]] = p[3]; });
+  return {shift_id: red.shift_id, radnik: red.radnik, datum: datum_(red.datum), vrijeme_pocetka: vrijeme_(red.vrijeme_pocetka),
+    pocetak_ts: s_(red.created_at), status: 'OPEN', kasa_pocetna: num_(red.kasa_pocetna), pocetna: pocetna, mjere: mjere, dogadjaji: []};
+}
+
 function startShift(podaci) {
   return api_(function () {
+    nadogradiAkoTreba_();
     return zakljucano_(function () {
       var p = podaci || {};
       var radnik = s_(p.radnik).slice(0, 60);
@@ -1388,36 +1454,30 @@ function startShift(podaci) {
       });
       // Nikad dvije otvorene smjene: vrati postojeću (bez greške koja plaši radnika).
       if (otvorena) return { postojeca: true, smjena: smjenaJavno_(otvorena) };
+      var nacrt = sm.redovi.find(function (r) { return s_(r.status) === 'PRIPREMA'; });
+      if (nacrt) return { postojeca: true, smjena: dovrsiInventuru_(sm, nacrt) };
       if (ista) throw greska_('SMJENA_ZATVORENA', 'Ova smjena je već završena. Počni novu.');
 
       var roba = proizvodi_().filter(function (x) { return x.prati_zalihu; });
       var pocetna = provjeriBrojanje_(roba, p.pocetna, 'početno');
       var kasaPocetna = 0;
       if (p.kasa_pocetna !== undefined && p.kasa_pocetna !== null && s_(p.kasa_pocetna) !== '') {
-        kasaPocetna = Number(s_(p.kasa_pocetna).replace(/\s/g, '').replace(',', '.'));
+        kasaPocetna = iznosKase_(p.kasa_pocetna);
         if (!isFinite(kasaPocetna) || kasaPocetna < 0 || kasaPocetna > 100000) throw greska_('KASA', 'Upiši koliko je gotovine u kasi na početku (0 ili više).');
         kasaPocetna = r2_(kasaPocetna);
       }
       var t = sada_();
-      dodajRedove_(sm, [{
-        shift_id: shiftId, datum: t.datum, radnik: radnik, vrijeme_pocetka: t.vrijeme, vrijeme_kraja: '',
-        status: 'OPEN', created_at: t.ts, updated_at: t.ts, kasa_pocetna: kasaPocetna
-      }]);
-      dodajRedove_(tabela_(TAB.INVENTURA), roba.map(function (x) {
-        return {
-          shift_id: shiftId, datum: t.datum, radnik: radnik, product_id: x.product_id, proizvod: x.naziv,
-          pocetno_stanje: pocetna[x.product_id], mjera: oznakaMjere_(x)
-        };
-      }));
-      var mjereSmjene = {};
-      roba.forEach(function (x) { mjereSmjene[x.product_id] = oznakaMjere_(x); });
-      return {
-        postojeca: false,
-        smjena: {
-          shift_id: shiftId, radnik: radnik, datum: t.datum, vrijeme_pocetka: t.vrijeme, pocetak_ts: t.ts,
-          status: 'OPEN', pocetna: pocetna, mjere: mjereSmjene, dogadjaji: [], kasa_pocetna: kasaPocetna
-        }
+      if (!sm.kol.includes('pocetni_popis')) throw greska_('SEMA', 'Potrebna je nadogradnja tabele smjena.');
+      var red = {
+        shift_id: shiftId, datum: t.datum, radnik: radnik, vrijeme_pocetka: t.vrijeme,
+        status: 'PRIPREMA', created_at: t.ts, updated_at: t.ts, kasa_pocetna: kasaPocetna,
+        pocetni_popis: JSON.stringify(roba.map(function (p) {
+          return [p.product_id, p.naziv, pocetna[p.product_id], oznakaMjere_(p)];
+        }))
       };
+      dodajRedove_(sm, [red]);
+      red._red = sm.sh.getLastRow();
+      return {postojeca: false, smjena: dovrsiInventuru_(sm, red, true)};
     });
   });
 }
@@ -1432,8 +1492,28 @@ function pushEvents(shiftId, events) {
     events = Array.isArray(events) ? events : [];
     if (events.length > 500) throw greska_('PREVISE', 'Previše promjena odjednom. Pokušaj ponovo.');
     if (!events.length) return { primljeno: [], duplikati: [], odbijeni: [], clanovi: [] };
+    // Stari otvoreni ekran može poslati red prije prvog učitavanja novog sučelja.
+    nadogradiAkoTreba_();
+    if (svojstva_().getProperty('VERZIJA_SEME') !== VERZIJA_SEME) {
+      throw greska_('ZAUZETO', 'Priprema evidencije je u toku. Telefon će ponoviti slanje.');
+    }
     return zakljucano_(function () { return obradiDogadjaje_(s_(shiftId), events); });
   });
+}
+
+/** Poništavanje ide od posljednje prodaje, po cijeni i zaradi tih komada. */
+function ponistiKomade_(lista, kom) {
+  var suma = 0, profit = 0;
+  while (kom > 0 && lista.length) {
+    var prodaja = lista[lista.length - 1];
+    var n = Math.min(kom, prodaja.kom);
+    suma -= n * prodaja.cijena;
+    profit -= n * prodaja.profit;
+    kom -= n;
+    prodaja.kom -= n;
+    if (!prodaja.kom) lista.pop();
+  }
+  return {ukupno: r2_(suma), profit: profit};
 }
 
 function obradiDogadjaje_(shiftId, events) {
@@ -1444,11 +1524,13 @@ function obradiDogadjaje_(shiftId, events) {
   var sviProizvodi = {};
   proizvodi_(true).forEach(function (p) { sviProizvodi[p.product_id] = p; });
 
-  var trebaNeto = events.some(function (e) { return s_(e.tip) === 'UNDO_SALE' || (s_(e.tip) === 'POTROSNJA' && Number(e.kolicina) < 0); });
-  var tDog = null, neto = {}, netoPot = {};
+  var trebaNeto = events.filter(Boolean).some(function (e) { return s_(e.tip) === 'UNDO_SALE' || (s_(e.tip) === 'POTROSNJA' && Number(e.kolicina) < 0); });
+  var tDog = null, prodaje = {}, netoPot = {};
   if (trebaNeto) {
     tDog = tabela_(TAB.DOGADJAJI);
+    var potrebneSmjene = new Set(events.filter(Boolean).map(function (e) { return s_(e.shift_id) || shiftId; }));
     tDog.redovi.forEach(function (r) {
+      if (!potrebneSmjene.has(s_(r.shift_id))) return;
       var tip = s_(r.tip_dogadjaja);
       if (tip === 'POTROSNJA') {
         var kp0 = s_(r.shift_id) + '|' + s_(r.product_id) + '|' + s_(r.osoba);
@@ -1457,27 +1539,72 @@ function obradiDogadjaje_(shiftId, events) {
       }
       if (tip !== 'SALE' && tip !== 'UNDO_SALE') return;
       var k = s_(r.shift_id) + '|' + s_(r.product_id);
-      neto[k] = (neto[k] || 0) + num_(r.kolicina);
+      var lista = prodaje[k] || (prodaje[k] = []);
+      var q = Math.abs(num_(r.kolicina));
+      if (tip === 'UNDO_SALE') ponistiKomade_(lista, q);
+      else if (q) lista.push({kom: q, cijena: num_(r.ukupno) / q,
+        profit: profitDogadjaja_(sviProizvodi[s_(r.product_id)] || {nabavna: 0}, num_(r.ukupno), q, r) / q});
     });
   }
   var tClan = null;
   var izlaz = { primljeno: [], duplikati: [], odbijeni: [], clanovi: [] };
-  var noviRedovi = [];
+  var noviRedovi = [], zaProvjeru = null, zakasnjeli = [], pregledIds;
+  izlaz.iznosi = {};
   var odbij = function (id, kod, poruka) { izlaz.odbijeni.push({ event_id: id, code: kod, message: poruka }); };
 
   events.forEach(function (e) {
     e = e || {};
     var id = s_(e.event_id).slice(0, 80);
     if (!id) { odbij('', 'NEMA_ID', 'Događaj bez oznake.'); return; }
-    if (postoji[id]) { izlaz.duplikati.push(id); return; }
+    if (postoji[id]) {
+      izlaz.duplikati.push(id);
+      if ((e.tip === 'SALE' || e.tip === 'UNDO_SALE') && !Object.prototype.hasOwnProperty.call(izlaz.iznosi, id)) {
+        if (!tDog) tDog = tabela_(TAB.DOGADJAJI);
+        var zapis = tDog.redovi.find(function (r) { return s_(r.event_id) === id && s_(r.shift_id) === (s_(e.shift_id) || shiftId); });
+        if (zapis) {
+          izlaz.iznosi[id] = num_(zapis.ukupno);
+          if (zapis.member_id) {
+            if (!tClan) tClan = tabela_(TAB.CLANOVI);
+            var clan = tClan.redovi.find(function (r) { return s_(r.member_id) === s_(zapis.member_id); });
+            if (clan) izlaz.clanovi.push(clanRadnik_(clan));
+          }
+        }
+      }
+      return;
+    }
 
     var sid = s_(e.shift_id) || shiftId;
     var sm = smjene[sid];
     if (!sm) { odbij(id, 'NEMA_SMJENE', 'Smjena ne postoji.'); return; }
-    if (s_(sm.status) !== 'OPEN') { odbij(id, 'SMJENA_ZATVORENA', 'Smjena je već zatvorena, promjena nije upisana.'); return; }
 
     var tip = s_(e.tip);
     if (TIPOVI.indexOf(tip) < 0) { odbij(id, 'NEPOZNAT_TIP', 'Nepoznata vrsta promjene.'); return; }
+    if (s_(sm.status) === 'PRIPREMA') throw greska_('ZAUZETO', 'Početna inventura se sprema.');
+    if (s_(sm.status) !== 'OPEN') {
+      if (!zaProvjeru) {
+        zaProvjeru = tabela_('ZA_PROVJERU');
+        pregledIds = new Set(zaProvjeru.redovi.map(function (r) { return s_(r.event_id); }));
+      }
+      var siguranId = tekstCelije_(id, 80);
+      if (!pregledIds.has(siguranId)) {
+        var nazivi = {SALE: 'Prodaja', UNDO_SALE: 'Poništena prodaja', RESTOCK: 'Dopuna', POTROSNJA: 'Potrošnja',
+          KASA_IZLAZ: 'Uzeto iz kase', NAPOMENA: 'Napomena', ADJUSTMENT: 'Ispravka', TRENING_KLIJENTA: 'Trening'};
+        var artikal = sviProizvodi[s_(e.product_id)];
+        var kasnaIsplata = tip === 'KASA_IZLAZ' ? isplataIzKase_(e) : null;
+        var trazeniIznos = kasnaIsplata ? kasnaIsplata.ukupno : e.cijena_override;
+        var detalji = [e.osoba, e.clan && (e.clan.ime || e.clan.member_id), e.clan && e.clan.trener, kasnaIsplata ? opisIsplate_(kasnaIsplata, e.napomena) : e.napomena].filter(Boolean);
+        var vrijemeTelefona = Number(e.klijent_ms);
+        if (vrijemeTelefona > 0 && Number.isFinite(new Date(vrijemeTelefona).getTime())) {
+          detalji.push('Uneseno ' + fmt_(new Date(vrijemeTelefona), 'yyyy-MM-dd HH:mm') + ' (sat telefona)');
+        }
+        zakasnjeli.push({event_id: siguranId, shift_id: tekstCelije_(sid, 80), radnik: tekstCelije_(sm.radnik, 60), vrijeme: t.ts,
+          opis: nazivi[tip] + (artikal ? ' · ' + artikal.naziv : ''), kolicina: num_(e.kolicina),
+          iznos: s_(trazeniIznos) ? tekstCelije_(trazeniIznos, 20) : '', detalji: tekstCelije_(detalji.join(' · '), 400)});
+        pregledIds.add(siguranId);
+      }
+      odbij(id, 'SMJENA_ZATVORENA', 'Spremljeno vlasniku na pregled.');
+      return;
+    }
     if (tip === 'NAPOMENA') {
       var tekst = s_(e.napomena).slice(0, 500);
       if (!tekst) { odbij(id, 'PRAZNA_NAPOMENA', 'Napomena je prazna.'); return; }
@@ -1503,7 +1630,8 @@ function obradiDogadjaje_(shiftId, events) {
       return;
     }
     if (tip === 'KASA_IZLAZ') {
-      var iznos = Number(s_(e.iznos).replace(',', '.'));
+      var isplata = isplataIzKase_(e);
+      var iznos = isplata.ukupno;
       var ko = s_(e.osoba).slice(0, 40);
       if (!isFinite(iznos) || iznos <= 0 || iznos > 100000) { odbij(id, 'IZNOS', 'Neispravan iznos.'); return; }
       if (!ko) { odbij(id, 'OSOBA', 'Upiši ko je uzeo novac.'); return; }
@@ -1511,7 +1639,7 @@ function obradiDogadjaje_(shiftId, events) {
       noviRedovi.push({
         event_id: id, shift_id: sid, datum: t.datum, timestamp: t.ts, radnik: s_(sm.radnik),
         tip_dogadjaja: 'KASA_IZLAZ', product_id: '', proizvod: 'Uzeto iz kase', kolicina: 0, cijena: r2_(iznos), ukupno: 0,
-        napomena: s_(e.napomena).slice(0, 200), osoba: ko
+        napomena: opisIsplate_(isplata, e.napomena), osoba: ko, izlaz_km: isplata.km, izlaz_eur: isplata.eur
       });
       izlaz.primljeno.push(id);
       return;
@@ -1522,7 +1650,7 @@ function obradiDogadjaje_(shiftId, events) {
     if (!isFinite(q) || Math.floor(q) !== q || q === 0) { odbij(id, 'KOLICINA', 'Neispravna količina.'); return; }
 
     var napomena = s_(e.napomena).slice(0, 200);
-    var ukupno = 0, osoba = '', cj = p.cijena;
+    var ukupno = 0, osoba = '', cj = p.cijena, profit = '';
     var kljuc = sid + '|' + p.product_id;
 
     if (tip === 'SALE') {
@@ -1537,17 +1665,22 @@ function obradiDogadjaje_(shiftId, events) {
       if (trebaClana_(p)) {
         if (q !== 1) { odbij(id, 'KOLICINA', 'Članarina se prodaje jedna po jedna.'); return; }
         if (!tClan) tClan = tabela_(TAB.CLANOVI);
-        var rez = jeTrener_(p) ? prodajTrenera_(tClan, e.clan, p, t) : prodajClanarinu_(tClan, e.clan, p, t);
+        var rez = planClanarine_(tClan, e.clan, p, t);
         if (rez.greska) { odbij(id, 'CLAN', rez.greska); return; }
         napomena = (napomena ? napomena + ' · ' : '') + rez.napomena;
-        izlaz.clanovi.push(rez.clan);
       }
       ukupno = r2_(q * cj);
+      profit = profitDogadjaja_(p, ukupno, q);
+      if (trebaNeto) (prodaje[kljuc] || (prodaje[kljuc] = [])).push({kom: q, cijena: cj, profit: profit / q});
     } else if (tip === 'UNDO_SALE') {
       q = -Math.abs(q);
       if (trebaClana_(p)) { odbij(id, 'CLAN_UNDO', 'Članarina se ne poništava ovdje. Javi vlasniku.'); return; }
-      if ((neto[kljuc] || 0) + q < 0) { odbij(id, 'NEMA_STA_PONISTITI', 'Nema prodaje koja bi se poništila.'); return; }
-      ukupno = r2_(q * p.cijena);
+      var lista = prodaje[kljuc] || [];
+      if (lista.reduce(function (n, x) { return n + x.kom; }, 0) < -q) { odbij(id, 'NEMA_STA_PONISTITI', 'Nema prodaje koja bi se poništila.'); return; }
+      var povrat = ponistiKomade_(lista, -q);
+      ukupno = povrat.ukupno;
+      profit = povrat.profit;
+      cj = ukupno / q;
     } else if (tip === 'RESTOCK') {
       if (!p.prati_zalihu) { odbij(id, 'NE_PRATI_ZALIHU', 'Za ovaj proizvod se ne vodi zaliha.'); return; }
       if (q < 1 || q > 1000) { odbij(id, 'KOLICINA', 'Neispravna količina dopune.'); return; }
@@ -1570,77 +1703,80 @@ function obradiDogadjaje_(shiftId, events) {
         fmt_(new Date(klijentMs), 'HH:mm') + ' (sat telefona)';
     }
 
-    if (tip === 'SALE' || tip === 'UNDO_SALE') neto[kljuc] = (neto[kljuc] || 0) + q;
+    if (tip === 'SALE' || tip === 'UNDO_SALE') izlaz.iznosi[id] = ukupno;
     postoji[id] = true;
-    noviRedovi.push({
+    var dogadjaj = {
       event_id: id, shift_id: sid, datum: t.datum, timestamp: t.ts, radnik: s_(sm.radnik),
       tip_dogadjaja: tip, product_id: p.product_id, proizvod: p.naziv, kolicina: q, cijena: cj,
-      ukupno: ukupno, napomena: napomena, osoba: osoba
-    });
+      ukupno: ukupno, profit_pri_upisu: profit, napomena: napomena, osoba: osoba
+    };
+    if (rez) {
+      if (noviRedovi.length) {
+        dodajRedove_(zaglavlje_(TAB.DOGADJAJI), noviRedovi);
+        noviRedovi = [];
+      }
+      dogadjaj.member_id = rez.izmjene.member_id;
+      var plan = {clan: rez.izmjene, dogadjaj: dogadjaj};
+      svojstva_().setProperty('NAPLATA_U_TOKU', JSON.stringify(plan));
+      izlaz.clanovi.push(oporaviNaplate_(plan));
+      tClan = null;
+    } else noviRedovi.push(dogadjaj);
     izlaz.primljeno.push(id);
   });
 
-  if (noviRedovi.length) dodajRedove_(tDog || tabela_(TAB.DOGADJAJI), noviRedovi);
+  if (noviRedovi.length) dodajRedove_(tDog || zaglavlje_(TAB.DOGADJAJI), noviRedovi);
+  if (zakasnjeli.length) dodajRedove_(zaProvjeru, zakasnjeli);
   return izlaz;
 }
 
 /** Upisuje/produžava člana. Ne baca grešku nego vraća {greska} da se ostatak batcha ipak upiše. */
-function prodajClanarinu_(tClan, c, p, t) {
+function planClanarine_(clanovi, c, p, t) {
   c = c || {};
   var mid = s_(c.member_id).slice(0, 80);
-  if (!mid) return { greska: 'Nije izabran član.' };
-  var red = null;
-  tClan.redovi.forEach(function (r) { if (s_(r.member_id) === mid) red = r; });
-  if (!red) {
-    var ime = s_(c.ime).slice(0, 80);
-    if (!ime) return { greska: 'Upiši ime novog člana.' };
-    var pr = produziClanarinu_('', t.datum, p.clanarina_mjeseci);
-    var novi = {
-      member_id: mid, ime: ime, telefon: s_(c.telefon).slice(0, 40), vrsta: p.product_id,
-      pocetak: t.datum, istek: pr.istek, zadnje_produzenje: t.datum, napomena: '', aktivan: true
-    };
-    dodajRedove_(tClan, [novi]);
-    novi._red = tClan.sh.getLastRow();
-    tClan.redovi.push(novi);
-    return { clan: clanJavno_(novi), napomena: 'Novi član ' + ime + ', važi do ' + dT_(pr.istek) };
+  if (!mid) return {greska: 'Nije izabran član.'};
+  var red = clanovi.redovi.find(function (r) { return s_(r.member_id) === mid; });
+  var ime = red ? s_(red.ime) : s_(c.ime).slice(0, 80);
+  if (!ime) return {greska: 'Upiši ime novog člana.'};
+  var izmjene = {member_id: mid, aktivan: true};
+  if (!red) { izmjene.ime = ime; izmjene.telefon = s_(c.telefon).slice(0, 40); }
+  var napomena;
+  if (jeTrener_(p)) {
+    izmjene.trener = s_(c.trener).slice(0, 60);
+    if (!izmjene.trener) return {greska: 'Izaberi trenera.'};
+    izmjene.trener_do = produziClanarinu_(red ? datum_(red.trener_do) : '', t.datum, p.clanarina_mjeseci || 1).istek;
+    napomena = 'Trener ' + izmjene.trener + ' za ' + ime + ', do ' + dT_(izmjene.trener_do);
+  } else {
+    var prod = produziClanarinu_(red ? datum_(red.istek) : '', t.datum, p.clanarina_mjeseci);
+    izmjene.istek = prod.istek;
+    izmjene.vrsta = p.product_id;
+    izmjene.zadnje_produzenje = t.datum;
+    if (!red || !prod.aktivna) izmjene.pocetak = t.datum;
+    napomena = (red ? 'Član ' : 'Novi član ') + ime + ', važi do ' + dT_(prod.istek);
   }
-  var istek = datum_(red.istek);
-  var prod = produziClanarinu_(istek, t.datum, p.clanarina_mjeseci);
-  var izmjene = { vrsta: p.product_id, istek: prod.istek, zadnje_produzenje: t.datum, aktivan: true };
-  if (!prod.aktivna) izmjene.pocetak = t.datum;
-  azurirajRed_(tClan, red, izmjene);
-  return { clan: clanJavno_(red), napomena: 'Član ' + s_(red.ime) + ', važi do ' + dT_(prod.istek) };
+  return {izmjene: izmjene, napomena: napomena};
 }
 
-/** Nađe člana ili ga napravi (novi član: ime + telefon). */
-function nadjiIliNapraviClana_(tClan, c, t) {
-  c = c || {};
-  var mid = s_(c.member_id).slice(0, 80);
-  if (!mid) return { greska: 'Nije izabran član.' };
-  var red = null;
-  tClan.redovi.forEach(function (r) { if (s_(r.member_id) === mid) red = r; });
-  if (red) return { red: red, novi: false };
-  var ime = s_(c.ime).slice(0, 80);
-  if (!ime) return { greska: 'Upiši ime novog člana.' };
-  var novi = {
-    member_id: mid, ime: ime, telefon: s_(c.telefon).slice(0, 40), vrsta: '', pocetak: '', istek: '',
-    zadnje_produzenje: '', napomena: '', aktivan: true, trener: '', trener_do: ''
-  };
-  dodajRedove_(tClan, [novi]);
-  novi._red = tClan.sh.getLastRow();
-  tClan.redovi.push(novi);
-  return { red: novi, novi: true };
+/** Plan čuva apsolutni datum isteka dok oba upisa ne prođu pod istim zaključavanjem. */
+function oporaviNaplate_(plan) {
+  var props = svojstva_();
+  if (!plan) {
+    var zapis = props.getProperty('NAPLATA_U_TOKU');
+    if (!zapis) return;
+    plan = JSON.parse(zapis);
+  }
+  var clanovi = tabela_(TAB.CLANOVI);
+  var red = clanovi.redovi.find(function (r) { return s_(r.member_id) === plan.clan.member_id; });
+  if (red) azurirajRed_(clanovi, red, plan.clan);
+  else dodajRedove_(clanovi, [plan.clan]);
+  if (!postojeciEventId_()[plan.dogadjaj.event_id]) dodajRedove_(zaglavlje_(TAB.DOGADJAJI), [plan.dogadjaj]);
+  SpreadsheetApp.flush();
+  props.deleteProperty('NAPLATA_U_TOKU');
+  return clanRadnik_(red || plan.clan);
 }
 
-/** Lični trener (dodatak na kartu): bilježi trenera i do kada važi. */
-function prodajTrenera_(tClan, c, p, t) {
-  var n = nadjiIliNapraviClana_(tClan, c, t);
-  if (n.greska) return n;
-  var trener = s_(c && c.trener).slice(0, 60);
-  if (!trener) return { greska: 'Izaberi trenera.' };
-  var prod = produziClanarinu_(datum_(n.red.trener_do), t.datum, p.clanarina_mjeseci || 1);
-  azurirajRed_(tClan, n.red, { trener: trener, trener_do: prod.istek, aktivan: true });
-  return { clan: clanJavno_(n.red), napomena: 'Trener ' + trener + ' za ' + s_(n.red.ime) + ', do ' + dT_(prod.istek) };
+function zaglavlje_(ime) {
+  var sh = list_(ime);
+  return {sh: sh, kol: sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(s_)};
 }
 
 /**
@@ -1659,6 +1795,7 @@ function closeShift(shiftId, brojanje, kasaStvarno, razlog) {
       sm.redovi.forEach(function (r) { if (s_(r.shift_id) === id) red = r; });
       if (!red) throw greska_('NEMA_SMJENE', 'Smjena ne postoji.');
 
+      if (s_(red.status) === 'PRIPREMA') throw greska_('ZAUZETO', 'Početna inventura još nije završena.');
       var proizvodi = proizvodi_(true);
       var tInv = tabela_(TAB.INVENTURA);
       var tDog = tabela_(TAB.DOGADJAJI);
@@ -1677,9 +1814,8 @@ function closeShift(shiftId, brojanje, kasaStvarno, razlog) {
       });
       var broj = provjeriBrojanje_(roba, brojanje, 'završno');
 
-      var kasaTxt = s_(kasaStvarno).replace(/\s/g, '').replace(',', '.');
-      var kasa = Number(kasaTxt);
-      if (kasaTxt === '' || !isFinite(kasa) || kasa < 0) {
+      var kasa = iznosKase_(kasaStvarno);
+      if (!isFinite(kasa)) {
         throw greska_('KASA', 'Upiši koliko je gotovine u kasi (0 ili više).');
       }
       kasa = r2_(kasa);
@@ -1723,9 +1859,10 @@ function closeShift(shiftId, brojanje, kasaStvarno, razlog) {
 function searchMembers(upit) {
   return api_(function () {
     var q = normaliziraj_(upit);
-    var lista = tabela_(TAB.CLANOVI).redovi.map(clanJavno_).filter(function (c) {
+    var cifre = /^[+\d\s()-]+$/.test(q) ? q.replace(/\D/g, '').slice(-4) : '';
+    var lista = tabela_(TAB.CLANOVI).redovi.map(clanRadnik_).filter(function (c) {
       if (!c.member_id || !c.aktivan) return false;
-      return !q || normaliziraj_(c.ime).indexOf(q) >= 0 || c.telefon.replace(/\D/g, '').indexOf(q.replace(/\D/g, '') || '§') >= 0;
+      return !q || normaliziraj_(c.ime).indexOf(q) >= 0 || (cifre.length >= 3 && c.telefon.indexOf(cifre) >= 0);
     });
     lista.sort(function (a, b) { return a.ime.localeCompare(b.ime); });
     return { clanovi: q ? lista.slice(0, 30) : lista };
@@ -1928,7 +2065,7 @@ function getAdminData(pin) {
       var d = datum_(r.datum), pid = s_(r.product_id);
       var p = poId[pid] || { nabavna: 0, prati_zalihu: false, naziv: s_(r.proizvod) };
       var q = num_(r.kolicina), uk = num_(r.ukupno);
-      var pr = (p.tip === 'trener' && p.nabavna >= p.cijena) ? 0 : uk - q * trosak_(p);
+      var pr = profitDogadjaja_(p, uk, q, r);
       var dodaj = function (o) { o.promet += uk; o.profit += pr; o.kom += q; };
       var kt = p.tip ? karteGrupa_(p.tip) : null;
       if (kt) {
@@ -1955,7 +2092,8 @@ function getAdminData(pin) {
     var zaokruzi = function (o) { o.promet = r2_(o.promet); o.profit = r2_(o.profit); return o; };
     [danas, sedmica, prosla, mjesec, d7].forEach(zaokruzi);
     ['danas', 'mjesec'].forEach(function (k) { ['dnevne', 'mjesecne', 'trener'].forEach(function (g) { zaokruzi(karte[k][g]); }); });
-    var sviCl = tabela_(TAB.CLANOVI).redovi.map(clanJavno_).filter(function (c) { return c.member_id && c.aktivan; });
+    var registar = tabela_(TAB.CLANOVI).redovi.map(clanJavno_);
+    var sviCl = registar.filter(function (c) { return c.member_id && c.aktivan; });
     karte.aktivnih_karti = sviCl.filter(function (c) { return c.istek && c.istek >= t.datum; }).length;
     karte.sa_trenerom = sviCl.filter(function (c) { return c.trener_do && c.trener_do >= t.datum; })
       .map(function (c) { return { member_id: c.member_id, ime: c.ime, telefon: c.telefon, trener: c.trener, trener_do: c.trener_do, istek: c.istek }; })
@@ -2020,6 +2158,7 @@ function getAdminData(pin) {
 
     var rez = {
       ja: ja,
+      za_provjeru: ja === 'Kenan' ? tabela_('ZA_PROVJERU').redovi.filter(function (r) { return !s_(r.pregledano); }) : [],
       potvrde: ja === 'Kenan' ? nepotvrdjeniDani_(tDog, tSm, proizvodi, t.datum) : [],
       greske: detektorGresaka_(proizvodi, tSm, tInv, otvorena ? { red: otvorena, ob: ob, kasaTreba: otv.kasa_treba, radnik: otv.radnik, od: otv.od, datum: otv.datum, shift_id: otv.shift_id } : null, t.datum),
       danas_datum: t.datum,
@@ -2041,8 +2180,8 @@ function getAdminData(pin) {
       },
       treninzi_klijenata: treninziKlijenata_(tDog, per.mjesecOd),
       zalihe: zalihe,
-      clanovi: clanoviPregled_(tabela_(TAB.CLANOVI).redovi.map(clanJavno_), t.datum),
-      svi_clanovi: tabela_(TAB.CLANOVI).redovi.map(clanJavno_).filter(function (c) { return c.member_id; }),
+      clanovi: clanoviPregled_(registar, t.datum),
+      svi_clanovi: registar.filter(function (c) { return c.member_id; }),
       proizvodi: proizvodi.map(function (p) {
         return {
           product_id: p.product_id, kategorija: p.kategorija, naziv: p.naziv, cijena: p.cijena, nabavna: p.nabavna,
@@ -2067,6 +2206,19 @@ function getAdminData(pin) {
       vlasnici: CONFIG.VLASNICI
     };
     return ja === 'Kenan' ? rez : ogranici_(rez);
+  });
+}
+
+function oznaciPregledano(pin, eventId) {
+  return api_(function () {
+    samoKenan_(pin);
+    return zakljucano_(function () {
+      var tabela = tabela_('ZA_PROVJERU');
+      var red = tabela.redovi.find(function (r) { return s_(r.event_id) === s_(eventId); });
+      if (!red) throw greska_('NEMA_UNOSA', 'Unos ne postoji.');
+      if (!red.pregledano) azurirajRed_(tabela, red, {pregledano: sada_().ts});
+      return {pregledano: true};
+    });
   });
 }
 
@@ -2441,7 +2593,8 @@ function ogranici_(r) {
 /* ═══════════════════════════════════════════════════════════════
  *  STATISTIKA PO DANIMA (samo Kenan)
  * ═══════════════════════════════════════════════════════════════ */
-function profitDogadjaja_(p, uk, q) {
+function profitDogadjaja_(p, uk, q, red) {
+  if (red && s_(red.profit_pri_upisu) !== '') return num_(red.profit_pri_upisu);
   return (p.tip === 'trener' && p.nabavna >= p.cijena) ? 0 : uk - q * trosak_(p);
 }
 
@@ -2465,7 +2618,7 @@ function getDani(pin, brojDana) {
       if (tip === 'SALE' || tip === 'UNDO_SALE') {
         x = dan(d);
         var q = num_(r.kolicina), uk = num_(r.ukupno), p = poId[s_(r.product_id)] || { nabavna: 0, prati_zalihu: false, cijena: 0 };
-        x.promet += uk; x.kom += q; x.profit += profitDogadjaja_(p, uk, q);
+        x.promet += uk; x.kom += q; x.profit += profitDogadjaja_(p, uk, q, r);
         if (p.tip === 'dnevna') x.dnevne += q; else if (p.tip === 'clanarina') x.mjesecne += q; else if (p.tip === 'trener') x.treneri += q;
       } else if (tip === 'POTROSNJA') {
         x = dan(d); var pp = poId[s_(r.product_id)] || { nabavna: 0, prati_zalihu: true };
@@ -2512,7 +2665,7 @@ function getDan(pin, datum) {
       var tip = s_(r.tip_dogadjaja), pid = s_(r.product_id);
       if (tip === 'SALE' || tip === 'UNDO_SALE') {
         var q = num_(r.kolicina), uk = num_(r.ukupno), p = poId[pid] || { nabavna: 0, prati_zalihu: false, cijena: 0, naziv: s_(r.proizvod) };
-        var pr = profitDogadjaja_(p, uk, q);
+        var pr = profitDogadjaja_(p, uk, q, r);
         promet += uk; profit += pr; kom += q;
         var x = poProizvodu[pid] || (poProizvodu[pid] = { naziv: p.naziv || s_(r.proizvod), kom: 0, promet: 0, profit: 0 });
         x.kom += q; x.promet += uk; x.profit += pr;
@@ -2619,7 +2772,7 @@ function resetNaNulu(pin, potvrda) {
       var ss = ss_();
       var oznaka = fmt_(nowDate_(), 'yyyy-MM-dd HH-mm');
       var rezultat = { arhivirano: {}, oznaka: oznaka };
-      [TAB.SMJENE, TAB.DOGADJAJI, TAB.INVENTURA, TAB.ULAZI].forEach(function (ime) {
+      [TAB.SMJENE, TAB.DOGADJAJI, TAB.INVENTURA, TAB.ULAZI, 'ZA_PROVJERU'].forEach(function (ime) {
         var sh = list_(ime);
         var lr = sh.getLastRow(), lc = sh.getLastColumn();
         if (lr < 2 || lc < 1) { rezultat.arhivirano[ime] = 0; return; }
@@ -3022,7 +3175,7 @@ function izvjestajDanaTekst_(d, tDog, tSm, poId) {
     if (tip === 'UNDO_SALE') { q = -Math.abs(q); uk = -Math.abs(uk); }
     var g = grupe[p.tip] || grupe.roba, x = g[p.naziv] || (g[p.naziv] = { kom: 0, km: 0 });
     x.kom += q; x.km += uk; promet += uk;
-    try { profit += profitDogadjaja_(p, uk, q); } catch (e) { /* */ }
+    try { profit += profitDogadjaja_(p, uk, q, r); } catch (e) { /* */ }
   });
   var L = [];
   L.push('PROMET: ' + f(promet) + ' KM · PROFIT: ' + f(profit) + ' KM');

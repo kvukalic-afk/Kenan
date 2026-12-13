@@ -333,6 +333,9 @@ test('E2E: scenarij prihvatanja kroz pravi ekran + offline, undo, dupli tap, dru
     await page.screenshot({ path: path.join(SLIKE, '7e-analiza-rada.png'), fullPage: true });
     await page.getByRole('button', { name: 'Danas', exact: true }).click();
     await page.getByText('PLATA RADNIKA', { exact: false }).waitFor();
+    await page.getByRole('heading', {name: 'Unosi nakon zatvaranja smjene'}).waitFor();
+    await page.getByRole('button', {name: 'Označi pregledano', exact: true}).click();
+    await page.getByRole('heading', {name: 'Unosi nakon zatvaranja smjene'}).waitFor({state:'detached'});
     await page.screenshot({ path: path.join(SLIKE, '7-vlasnik.png'), fullPage: true });
     // statistika po danima
     await page.locator('[data-tab="dani"]').click();
@@ -604,5 +607,46 @@ test('E2E: preskoči = nema, „prošli put" jednim tapom, ponovo se broji samo 
     const inv2 = g.__tabela('INVENTURA').filter(r => r.radnik === 'Edin');
     assert.deepEqual(['redbull', 'voda05', 'protein', 'voda1'].map(pid => inv2.find(r => r.product_id === pid).pocetno_stanje), [4, 10, 70, 0]);
     assert.deepEqual(greske.filter(x => !/favicon|Failed to load resource/.test(x)), [], 'nema JS grešaka');
+  } finally { await browser.close(); }
+});
+
+test('E2E: radnik nastavlja svoj nacrt i evidentira nabavku u dvije valute, vlasnik provjerava kasu', {skip: !playwright, timeout: 90000}, async () => {
+  const g = napraviOkruzenje({sada: () => new Date()});
+  g.setupSpreadsheet();
+  const browser = await playwright.chromium.launch();
+  try {
+    const {page, greske} = await noviTelefon(browser, g, {offline: false, pozivi: []});
+    await page.getByRole('button', {name: 'Edin', exact: true}).click();
+    await page.getByRole('button', {name: /Dalje/}).click();
+    await page.getByLabel('Gotovina na početku u KM').fill('-50');
+    assert.ok(await page.getByRole('button', {name: 'Upiši gotovinu u kasi'}).isDisabled());
+    await page.getByLabel('Gotovina na početku u KM').fill('300,00');
+    await page.locator('[data-pid="voda05"]').fill('5');
+    await page.reload();
+    await page.getByRole('button', {name: 'Nastavi brojanje · Edin'}).click();
+    assert.equal(await page.getByLabel('Gotovina na početku u KM').inputValue(), '300,00');
+    assert.equal(await page.locator('[data-pid="voda05"]').inputValue(), '5');
+    await page.getByRole('button', {name: 'ZAPOČNI SMJENU', exact:true}).click();
+    await page.getByRole('button', {name: /Tačno — ZAPOČNI/}).click();
+    await page.getByRole('button', {name: 'Radnje', exact:true}).click();
+    const dugme = page.getByRole('button', {name: /Uzeto iz kase/i});
+    await dugme.click();
+    await page.getByRole('dialog').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    await dugme.click();
+    await page.getByTestId('uzeto-iznos').fill('25');
+    await page.getByRole('button', {name: /Dodaj eure/}).click();
+    await page.getByTestId('uzeto-eur').fill('20');
+    await page.getByRole('dialog').getByRole('button', {name: 'Kenan', exact:true}).click();
+    await page.getByPlaceholder('npr. plaćena dostava pića').fill('Probna nabavka');
+    await page.getByRole('button', {name: /Zapiši: Kenan uzeo 64,12 KM/}).click();
+    await cekajSync(page);
+    await page.getByTestId('promet').filter({hasText:'235,88'}).waitFor();
+    await page.getByRole('button', {name:'Vlasnik ›'}).click();
+    await page.locator('input[type=password]').waitFor();
+    assert.equal(g.__tabela('DOGADJAJI').length, 1);
+    assert.equal(g.getAdminData(g.kenanPin_()).otvorena.kasa_treba, 235.88);
+    assert.deepEqual(greske, []);
   } finally { await browser.close(); }
 });

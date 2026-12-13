@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F0F11">
 <title>Adin Šank</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -124,6 +124,12 @@
     border-radius:12px; color:var(--text); font-size:14.5px; font-weight:700;}
   .ovl{position:fixed; inset:0; background:rgba(0,0,0,.75); display:flex;
     align-items:flex-end; justify-content:center; z-index:60;}
+  dialog.ovl{width:100%; max-width:none; height:100%; max-height:none; padding:0; margin:0; border:0; color:var(--text);}
+  dialog.ovl:not([open]){display:none;}
+  dialog.ovl::backdrop{background:transparent;}
+  .dock .radnje{color:var(--gold); border-color:var(--line); padding:0 10px;}
+  .reviewItem{border-top:1px solid var(--line); padding-top:12px; margin-top:12px; overflow-wrap:anywhere;}
+  @media(max-width:380px){.dock button{padding:0 8px; font-size:12px;}}
   .sheet{width:100%; max-width:560px; background:var(--bg);
     border-top:1px solid var(--line); border-radius:18px 18px 0 0;
     padding:16px 16px calc(24px + env(safe-area-inset-bottom));
@@ -206,7 +212,7 @@
 <body>
 <div id="root"></div>
 <script>
-/* Generisano iz src/app.jsx (2026-12-13 08:57 UTC) — ne uređuj ručno, pokreni npm run build */
+/* Generisano iz src/app.jsx (2026-12-13 08:59 UTC) — ne uređuj ručno, pokreni npm run build */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -226,6 +232,18 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
 var Logika = /* @__PURE__ */ function() {
   function uid(prefiks) {
     try {
@@ -350,6 +368,12 @@ var Logika = /* @__PURE__ */ function() {
       kasaTreba: Math.round(((Number(smjena && smjena.kasa_pocetna) || 0) + promet - uzeto) * 100) / 100
     };
   }
+  function iznosKase(v) {
+    var tekst = String(v == null ? "" : v).trim();
+    if (!/^\d+(?:[.,]\d{1,2})?$/.test(tekst)) return null;
+    var iznos = Number(tekst.replace(",", "."));
+    return iznos <= 1e5 ? iznos : null;
+  }
   function provjeraZavrsnog(smjena, proizvodi, brojanje, kasa) {
     var st = stanjeSmjene(smjena, proizvodi);
     var razlike = [];
@@ -358,9 +382,8 @@ var Logika = /* @__PURE__ */ function() {
       if (v === void 0 || v === "") return;
       if (Number(v) !== st.ocekivano[pid]) razlike.push(pid);
     });
-    var kasaBroj = Number(String(kasa === void 0 || kasa === null ? "" : kasa).replace(/\s/g, "").replace(",", "."));
-    var imaKasu = String(kasa === void 0 || kasa === null ? "" : kasa).trim() !== "" && isFinite(kasaBroj) && kasaBroj >= 0;
-    var kasaRazlika = imaKasu ? Math.round((kasaBroj - st.kasaTreba) * 100) / 100 : null;
+    var kasaBroj = iznosKase(kasa);
+    var kasaRazlika = kasaBroj !== null ? Math.round((kasaBroj - st.kasaTreba) * 100) / 100 : null;
     return {
       razlikeRobe: razlike.length,
       razlikePid: razlike,
@@ -673,6 +696,7 @@ var Logika = /* @__PURE__ */ function() {
     dT: dT2,
     trajanje,
     danasSarajevo,
+    iznosKase,
     stanjeSmjene,
     provjeraZavrsnog,
     nedostaje,
@@ -809,7 +833,7 @@ async function kopirajTekst(tekst) {
     return false;
   }
 }
-const VERZIJA = "13. 12. u 09:57";
+const VERZIJA = "13. 12. u 09:59";
 const Trag = (() => {
   const KLJUC = "adin_trag_v1";
   let kontekst = { radnik: "", shift_id: "", ekran: "" };
@@ -975,7 +999,14 @@ function App() {
     } catch (e) {
       const c = ls.get(LS.CACHE, null);
       if (c && c.proizvodi && c.proizvodi.length) {
-        setPodaci(c);
+        const clanovi = (c.clanovi || []).map((_a) => {
+          var _b = _a, { brava_id, napomena } = _b, clan = __objRest(_b, ["brava_id", "napomena"]);
+          const cifre = String(clan.telefon || "").replace(/\D/g, "");
+          return __spreadProps(__spreadValues({}, clan), { telefon: cifre.length >= 4 ? "••• " + cifre.slice(-4) : "" });
+        });
+        const ociscen = __spreadProps(__spreadValues({}, c), { clanovi });
+        ls.set(LS.CACHE, ociscen);
+        setPodaci(ociscen);
         setFaza((f) => f === "ucitavanje" ? "radnik" : f);
         pokaziToast("Nema interneta — prikazujem zadnje sačuvane podatke.", "err");
       } else {
@@ -997,7 +1028,7 @@ function App() {
     setSmjena((s) => s ? __spreadProps(__spreadValues({}, s), { dogadjaji: s.dogadjaji.filter((e) => !ids[e.event_id]) }) : s);
     const zatvorena = odbijeni.some((o) => o.code === "SMJENA_ZATVORENA" || o.code === "NEMA_SMJENE");
     if (zatvorena) {
-      pokaziToast("Ova smjena je zatvorena na drugom uređaju. " + odbijeni.length + " promjena nije upisano.", "err");
+      pokaziToast("Ova smjena je zatvorena na drugom uređaju. " + (odbijeni.every((o) => o.code === "SMJENA_ZATVORENA") ? odbijeni[0].message : "Pogledaj stanje prije novog unosa."), "err");
       ucitaj();
     } else {
       pokaziToast("Jedna promjena nije prihvaćena: " + odbijeni[0].message, "err");
@@ -1019,10 +1050,15 @@ function App() {
         if (e.clan) o.clan = e.clan;
         if (e.osoba) o.osoba = e.osoba;
         if (e.iznos !== void 0) o.iznos = e.iznos;
+        if (e.izlaz_km !== void 0) o.izlaz_km = e.izlaz_km;
+        if (e.izlaz_eur !== void 0) o.izlaz_eur = e.izlaz_eur;
         if (e.cijena_override !== void 0) o.cijena_override = e.cijena_override;
         return o;
       });
       const rez = await api("pushEvents", batch.shift_id, ocisceni);
+      if (rez.iznosi && Object.keys(rez.iznosi).length) {
+        setSmjena((s) => s && s.shift_id === batch.shift_id ? __spreadProps(__spreadValues({}, s), { dogadjaji: s.dogadjaji.map((e) => Object.prototype.hasOwnProperty.call(rez.iznosi, e.event_id) ? __spreadProps(__spreadValues({}, e), { ukupno: rez.iznosi[e.event_id] }) : e) }) : s);
+      }
       const gotovi = [].concat(rez.primljeno || [], rez.duplikati || [], (rez.odbijeni || []).map((o) => o.event_id));
       spremiRed(Logika.ukloniIzReda(redRef.current, gotovi));
       obradiOdbijene(rez.odbijeni || []);
@@ -1186,7 +1222,7 @@ function App() {
     }
     pokaziToast("✓ Dodano: " + r.proizvod.naziv + (kol > 0 ? " (+" + kol + " kom)" : "") + ". Vlasnik će ga vidjeti označenog kao novo.", "ok");
   }, [setSmjena, dodaj, pokaziToast]);
-  const zaglavlje = /* @__PURE__ */ React.createElement("div", { className: "head" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement(Amblem, { v: 34 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "logo" }, "FITNESS CLUB ", /* @__PURE__ */ React.createElement("span", { className: "zl" }, "ADIN")), /* @__PURE__ */ React.createElement("div", { className: "logoSub" }, faza === "admin" ? "VLASNIČKI PREGLED" : "RECEPCIJA · ŠANK"))), /* @__PURE__ */ React.createElement(Sync, { stanje: sinh, broj: red.length }));
+  const zaglavlje = /* @__PURE__ */ React.createElement("div", { className: "head" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement(Amblem, { v: 34 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "logo" }, "FITNESS CLUB ", /* @__PURE__ */ React.createElement("span", { className: "zl" }, "ADIN")), /* @__PURE__ */ React.createElement("div", { className: "logoSub" }, faza === "admin" ? "VLASNIČKI PREGLED" : "RECEPCIJA · ŠANK"))), /* @__PURE__ */ React.createElement(Sync, { stanje: sinh, broj: red.length, nacrt: faza === "pocetna" || faza === "zavrsna" }));
   const toastEl = toast && /* @__PURE__ */ React.createElement(
     "div",
     {
@@ -1204,6 +1240,13 @@ function App() {
       izabran: radnik,
       raspored: podaci.raspored || [],
       onDalje: (ime) => {
+        for (const dio of ["kasa_pocetna", "pocetno"]) {
+          const stari = LS.NACRT + ":" + dio;
+          const prethodni = ls.get(stari, null);
+          if (prethodni !== null && ls.get(stari + ":" + ime, null) === null) ls.set(stari + ":" + ime, prethodni);
+          ls.del(stari);
+        }
+        ls.set(LS.NACRT + ":radnik", ime);
         setRadnik(ime);
         setGreska("");
         setFaza("pocetna");
@@ -1241,6 +1284,10 @@ function App() {
       dodaj,
       pokaziToast,
       setClanovi: (c) => setPodaci((p) => __spreadProps(__spreadValues({}, p), { clanovi: c })),
+      onAdmin: () => {
+        setFaza("admin");
+        window.scrollTo(0, 0);
+      },
       onZavrsi: () => {
         setGreska("");
         setFaza("zavrsna");
@@ -1291,7 +1338,8 @@ function DanasTrening({ raspored }) {
   const lista = Logika.zaDan(raspored, dan);
   return /* @__PURE__ */ React.createElement("div", { className: "card trening", "data-testid": "danas-trening" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { className: "lab", style: { marginBottom: 0, color: "var(--gold)" } }, "🏋️ ", sutra ? "SUTRA" : "DANAS", " NA TRENINGU · ", Logika.DANI_IME[dan].toUpperCase()), /* @__PURE__ */ React.createElement("button", { className: "linkbtn", style: { padding: "4px 0" }, onClick: () => setSutra(!sutra) }, sutra ? "← danas" : "sutra →")), !lista.length && /* @__PURE__ */ React.createElement("div", { className: "sit" }, "Nema zakazanih treninga."), lista.map((t, i) => /* @__PURE__ */ React.createElement("div", { key: t.termin_id + i, className: "termin" }, /* @__PURE__ */ React.createElement("div", { className: "vr" }, t.vrijeme), /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, fontWeight: 600 } }, t.osobe), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, color: t.trening ? "var(--text)" : "var(--dim)" } }, t.trening || "plan nije upisan"), (t.trener || t.napomena) && /* @__PURE__ */ React.createElement("div", { className: "sit" }, t.trener ? "trener " + t.trener : "", t.trener && t.napomena ? " · " : "", t.napomena)))));
 }
-function Sync({ stanje, broj }) {
+function Sync({ stanje, broj, nacrt }) {
+  if (!broj && nacrt) return /* @__PURE__ */ React.createElement("div", { className: "sync", "data-testid": "sync" }, "Nacrt na uređaju");
   if (broj === 0 && stanje !== "greska") {
     return /* @__PURE__ */ React.createElement("div", { className: "sync", "data-testid": "sync" }, /* @__PURE__ */ React.createElement("span", { className: "dot", style: { background: "var(--green)" } }), "✓ Sve spremljeno");
   }
@@ -1304,7 +1352,9 @@ function Radnik({ radnici, izabran, onDalje, onAdmin, raspored }) {
   const [izbor, setIzbor] = useState(izabran && lista.indexOf(izabran) < 0 ? "Drugi" : izabran || null);
   const [drugi, setDrugi] = useState(izabran && lista.indexOf(izabran) < 0 ? izabran : "");
   const ime = izbor === "Drugi" ? drugi.trim() : izbor;
-  return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement("div", { className: "hero" }, /* @__PURE__ */ React.createElement(Amblem, { v: 72 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "lab", style: { marginBottom: 4 } }, "STIJENA · CAZIN"), /* @__PURE__ */ React.createElement("div", { className: "h1" }, "Ko je na smjeni?"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" } }, lista.concat(["Drugi"]).map((r) => /* @__PURE__ */ React.createElement("button", { key: r, className: "pick" + (izbor === r ? " on" : ""), onClick: () => setIzbor(r) }, r))), izbor === "Drugi" && /* @__PURE__ */ React.createElement(
+  const prethodni = ls.get(LS.NACRT + ":radnik", "");
+  const imaNacrt = prethodni && (ls.get(LS.NACRT + ":kasa_pocetna:" + prethodni, "") !== "" || Object.keys(ls.get(LS.NACRT + ":pocetno:" + prethodni, {})).length > 0);
+  return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement("div", { className: "hero" }, /* @__PURE__ */ React.createElement(Amblem, { v: 72 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "lab", style: { marginBottom: 4 } }, "STIJENA · CAZIN"), /* @__PURE__ */ React.createElement("div", { className: "h1" }, "Ko je na smjeni?"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" } }, lista.concat(["Drugi"]).map((r) => /* @__PURE__ */ React.createElement("button", { key: r, className: "pick" + (izbor === r ? " on" : ""), onClick: () => setIzbor(r) }, r))), !izbor && imaNacrt && /* @__PURE__ */ React.createElement("button", { className: "btn2", onClick: () => onDalje(prethodni) }, "Nastavi brojanje · ", prethodni), izbor === "Drugi" && /* @__PURE__ */ React.createElement(
     "input",
     {
       className: "inp",
@@ -1314,7 +1364,7 @@ function Radnik({ radnici, izabran, onDalje, onAdmin, raspored }) {
       onChange: (e) => setDrugi(e.target.value),
       placeholder: "Upiši ime"
     }
-  ), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !ime, onClick: () => onDalje(ime) }, "Dalje — prebroji robu"), /* @__PURE__ */ React.createElement(DanasTrening, { raspored }), /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", marginTop: 30 } }, /* @__PURE__ */ React.createElement("button", { className: "linkbtn", onClick: onAdmin }, "Vlasnik ›")), /* @__PURE__ */ React.createElement("div", { className: "sit", style: { textAlign: "center", opacity: 0.5 } }, "verzija 13. 12. u 09:57"));
+  ), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !ime, onClick: () => onDalje(ime) }, "Dalje — prebroji robu"), /* @__PURE__ */ React.createElement(DanasTrening, { raspored }), /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", marginTop: 30 } }, /* @__PURE__ */ React.createElement("button", { className: "linkbtn", onClick: onAdmin }, "Vlasnik ›")), /* @__PURE__ */ React.createElement("div", { className: "sit", style: { textAlign: "center", opacity: 0.5 } }, "verzija 13. 12. u 09:59"));
 }
 function Podsjetnik({ pid, mjera, pod, prij, v, set, onTap }) {
   const imaPrij = prij !== void 0 && prij !== null;
@@ -1343,6 +1393,7 @@ function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) 
       {
         className: "cin" + (prazno ? " prazno" : ""),
         "data-pid": pid,
+        "aria-label": naziv + (mjera === "posto" ? " u postocima" : " u komadima"),
         inputMode: "numeric",
         pattern: "[0-9]*",
         value: v === void 0 ? "" : v,
@@ -1361,6 +1412,7 @@ function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) 
     {
       className: "cin" + (prazno ? " prazno" : ""),
       "data-pid": pid,
+      "aria-label": naziv + (mjera === "posto" ? " u postocima" : " u komadima"),
       inputMode: "numeric",
       pattern: "[0-9]*",
       value: v === void 0 ? "" : v,
@@ -1393,9 +1445,9 @@ function Pocetna({ proizvodi, prijedlog, prijavljeno, radnik, greska, radi, naza
   const roba = proizvodi.filter((p) => p.prati_zalihu);
   const [novi, setNovi] = useState(false);
   const [potvrda, setPotvrda] = useState(false);
-  const [kasa, setKasa] = useNacrt("kasa_pocetna", "");
-  const kasaOk = String(kasa).trim() !== "" && isFinite(Number(String(kasa).replace(",", ".")));
-  const [v, setV] = useNacrt("pocetno", {});
+  const [kasa, setKasa] = useNacrt("kasa_pocetna:" + radnik, "");
+  const kasaOk = Logika.iznosKase(kasa) !== null;
+  const [v, setV] = useNacrt("pocetno:" + radnik, {});
   const fali = Logika.nedostaje(roba, v);
   const mjeri = useRef({ od: Date.now(), prosli: 0, dirano: {}, zapisano: false });
   const post = (id, nov) => {
@@ -1449,13 +1501,14 @@ function Pocetna({ proizvodi, prijedlog, prijavljeno, radnik, greska, radi, naza
     {
       className: "inp",
       "data-testid": "kasa-pocetna",
+      "aria-label": "Gotovina na početku u KM",
       inputMode: "decimal",
       value: kasa,
       placeholder: "0,00",
       style: { fontSize: 26, fontWeight: 700, textAlign: "center", minHeight: 62 },
-      onChange: (e) => setKasa(e.target.value.replace(/[^\d.,]/g, "").slice(0, 9))
+      onChange: (e) => setKasa(e.target.value)
     }
-  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 17, color: "var(--dim)" } }, "KM")), /* @__PURE__ */ React.createElement("div", { className: "sit", style: { marginTop: 8 } }, "Prebroji sav novac u kasi (i kusur). Ako je prazna, upiši 0.")), greska && /* @__PURE__ */ React.createElement("div", { className: "err" }, greska), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !kasaOk || radi, onClick: () => {
+  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 17, color: "var(--dim)" } }, "KM")), kasa && !kasaOk && /* @__PURE__ */ React.createElement("div", { className: "err", role: "alert" }, "Upiši iznos od 0 do 100.000 KM, s najviše dvije decimale."), /* @__PURE__ */ React.createElement("div", { className: "sit", style: { marginTop: 8 } }, "Prebroji sav novac u kasi (i kusur). Ako je prazna, upiši 0.")), greska && /* @__PURE__ */ React.createElement("div", { className: "err" }, greska), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !kasaOk || radi, onClick: () => {
     if (fali.length) setPotvrda(true);
     else kreni(v);
   } }, radi ? "Počinjem…" : !kasaOk ? "Upiši gotovinu u kasi" : "ZAPOČNI SMJENU"), fali.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "sit", "data-testid": "preskoceno-broj", style: { textAlign: "center", marginTop: -2, marginBottom: 6 } }, fali.length === 1 ? "1 proizvod nije upisan" : fali.length + " proizvoda nije upisano", " — računa se da ih nema (0)"), /* @__PURE__ */ React.createElement("button", { className: "btn2", onClick: nazad }, "Nazad"), potvrda && /* @__PURE__ */ React.createElement(
@@ -1475,7 +1528,8 @@ function Pocetna({ proizvodi, prijedlog, prijavljeno, radnik, greska, radi, naza
     }
   ));
 }
-function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radnici, dodaj, pokaziToast, setClanovi, onZavrsi, onNovi }) {
+function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radnici, dodaj, pokaziToast, setClanovi, onZavrsi, onNovi, onAdmin }) {
+  const radnjeRef = useRef(null);
   const osobe = [];
   ["Edin", "Kenan"].concat(radnici || [], treneri || [], [smjena.radnik]).forEach((o) => {
     if (o && osobe.indexOf(o) < 0) osobe.push(o);
@@ -1585,9 +1639,12 @@ function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radni
       /* @__PURE__ */ React.createElement("span", { className: "nm" }, p.naziv),
       /* @__PURE__ */ React.createElement("span", { className: "bot" }, /* @__PURE__ */ React.createElement("span", { className: "pr" }, km(p.cijena), " KM"), opisM && /* @__PURE__ */ React.createElement("span", { className: "st" + (nisko ? " low" : "") }, opisM), ost !== null && /* @__PURE__ */ React.createElement("span", { className: "st" + (nisko ? " low" : "") }, ost <= 0 && nestaloLista.indexOf(p) >= 0 ? "NESTALO" : "ima " + ost, p.jedinica && p.jedinica !== "kom" ? " " + p.jedinica.slice(0, 4) + "." : ""))
     );
-  })))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 14 } }, /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { flex: 2 }, onClick: () => setSheet("dopuna") }, "+ DOPUNA ZALIHE"), /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { flex: 1 }, onClick: () => setSheet("ispravka") }, "Ispravka")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8 } }, /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { flex: 1 }, onClick: () => setSheet("potrosnja") }, "☕ Potrošnja osoblja"), /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { flex: 1 }, onClick: () => setSheet("uzeto") }, "💶 Uzeto iz kase")), (klijenti || []).length > 0 && /* @__PURE__ */ React.createElement("button", { className: "btn2", "data-testid": "treninzi-klijenata", onClick: () => setSheet("klijenti") }, "🏋️ Treninzi Kenanovih klijenata"), /* @__PURE__ */ React.createElement("button", { className: "btn2 novo", onClick: () => setSheet("novi") }, "＋ Novo piće / proizvod (nema na listi)"), /* @__PURE__ */ React.createElement("button", { className: "btn2", onClick: () => setSheet("napomena") }, "✎ Napomena za vlasnika")), zadnji && /* @__PURE__ */ React.createElement("div", { className: "undo", "data-testid": "undo", onClick: (e) => {
+  })))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 14 } }, /* @__PURE__ */ React.createElement("button", { ref: radnjeRef, className: "btn2", style: { flex: 2 }, onClick: () => setSheet("dopuna") }, "+ DOPUNA ZALIHE"), /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { flex: 1 }, onClick: () => setSheet("ispravka") }, "Ispravka")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8 } }, /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { flex: 1 }, onClick: () => setSheet("potrosnja") }, "☕ Potrošnja osoblja"), /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { flex: 1 }, onClick: () => setSheet("uzeto") }, "💶 Uzeto iz kase")), (klijenti || []).length > 0 && /* @__PURE__ */ React.createElement("button", { className: "btn2", "data-testid": "treninzi-klijenata", onClick: () => setSheet("klijenti") }, "🏋️ Treninzi Kenanovih klijenata"), /* @__PURE__ */ React.createElement("button", { className: "btn2 novo", onClick: () => setSheet("novi") }, "＋ Novo piće / proizvod (nema na listi)"), /* @__PURE__ */ React.createElement("button", { className: "btn2", onClick: () => setSheet("napomena") }, "✎ Napomena za vlasnika"), /* @__PURE__ */ React.createElement("button", { className: "linkbtn", onClick: onAdmin }, "Vlasnik ›")), zadnji && /* @__PURE__ */ React.createElement("div", { className: "undo", "data-testid": "undo", onClick: (e) => {
     if (!(e.target && e.target.closest && e.target.closest("button"))) Trag.zabiljezi("dupli_tap", { pid: zadnji.p.product_id, detalji: "traka" });
-  } }, /* @__PURE__ */ React.createElement("span", null, "✓ ", zadnji.p.naziv, " +1", zadnji.n > 1 ? " (×" + zadnji.n + ")" : ""), /* @__PURE__ */ React.createElement("button", { onClick: ponisti }, "PONIŠTI")), /* @__PURE__ */ React.createElement("div", { className: "dock" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 9.5, letterSpacing: 1.6, color: "var(--dim)" } }, "U KASI TREBA BITI"), /* @__PURE__ */ React.createElement("div", { className: "n", "data-testid": "promet" }, /* @__PURE__ */ React.createElement(AnimBroj, { v: st.kasaTreba }), /* @__PURE__ */ React.createElement("span", { className: "u" }, "KM")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--dim)" } }, "promet ", km(st.promet), " · ", st.kom, " kom", st.uzeto ? " · uzeto " + km(st.uzeto) : "")), /* @__PURE__ */ React.createElement("button", { onClick: () => setSheet("zavrsi") }, "ZAVRŠI SMJENU")), sheet === "potrosnja" && /* @__PURE__ */ React.createElement(
+  } }, /* @__PURE__ */ React.createElement("span", null, "✓ ", zadnji.p.naziv, " +1", zadnji.n > 1 ? " (×" + zadnji.n + ")" : ""), /* @__PURE__ */ React.createElement("button", { onClick: ponisti }, "PONIŠTI")), /* @__PURE__ */ React.createElement("div", { className: "dock" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 9.5, letterSpacing: 1.6, color: "var(--dim)" } }, "U KASI TREBA BITI"), /* @__PURE__ */ React.createElement("div", { className: "n", "data-testid": "promet" }, /* @__PURE__ */ React.createElement(AnimBroj, { v: st.kasaTreba }), /* @__PURE__ */ React.createElement("span", { className: "u" }, "KM")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--dim)" } }, "promet ", km(st.promet), " · ", st.kom, " kom", st.uzeto ? " · uzeto " + km(st.uzeto) : "")), /* @__PURE__ */ React.createElement("button", { className: "radnje", onClick: () => {
+    radnjeRef.current.focus();
+    radnjeRef.current.scrollIntoView({ block: "center" });
+  } }, "Radnje"), /* @__PURE__ */ React.createElement("button", { onClick: () => setSheet("zavrsi") }, "ZAVRŠI SMJENU")), sheet === "potrosnja" && /* @__PURE__ */ React.createElement(
     Potrosnja,
     {
       roba: proizvodi.filter((p) => p.prati_zalihu && smjena.pocetna.hasOwnProperty(p.product_id)),
@@ -1606,8 +1663,8 @@ function Smjena({ smjena, raspored, proizvodi, clanovi, treneri, klijenti, radni
       osobe,
       kasaTreba: st.kasaTreba,
       zatvori: () => setSheet(null),
-      zapisi: (osoba, iznos, napomena) => {
-        zapisi("KASA_IZLAZ", "", 0, napomena, null, { osoba, iznos });
+      zapisi: (osoba, iznos, napomena, marke, euri) => {
+        zapisi("KASA_IZLAZ", "", 0, napomena, null, { osoba, iznos, izlaz_km: marke, izlaz_eur: euri });
         setSheet(null);
         pokaziToast("✓ Zapisano: " + osoba + " uzeo " + km(iznos) + " KM iz kase.", "ok");
       }
@@ -1775,20 +1832,26 @@ function UzetoIzKase({ osobe, kasaTreba, zatvori, zapisi }) {
   const [osoba, setOsoba] = useState(osobe[0] || "");
   const [iznos, setIznos] = useState("");
   const [nap, setNap] = useState("");
-  const n = Number(String(iznos).replace(",", "."));
+  const [euri, setEuri] = useState("");
+  const [imaEure, setImaEure] = useState(false);
+  const marke = Logika.iznosKase(iznos || 0);
+  const eur = Logika.iznosKase(euri || 0);
+  const n = marke === null || eur === null ? null : (Math.round(marke * 100) + Math.round(Math.round(eur * 100) * 195583 / 1e5)) / 100;
+  const ispravno = n > 0 && n <= 1e5;
   return /* @__PURE__ */ React.createElement(Sheet, { naslov: "💶 Uzeto iz kase", zatvori }, /* @__PURE__ */ React.createElement("div", { className: "sit", style: { marginBottom: 10 } }, "Upiši svaki put kad neko uzme novac iz kase (vlasnik, plaćanje dostavljaču…). U kasi sada treba biti ", km(kasaTreba), " KM."), /* @__PURE__ */ React.createElement("div", { className: "lab" }, "KOLIKO (KM)"), /* @__PURE__ */ React.createElement(
     "input",
     {
       className: "inp",
       "data-testid": "uzeto-iznos",
+      "aria-label": "Iznos uzet iz kase u KM",
       inputMode: "decimal",
       autoFocus: true,
       value: iznos,
       placeholder: "0,00",
       style: { fontSize: 26, fontWeight: 700, textAlign: "center" },
-      onChange: (e) => setIznos(e.target.value.replace(/[^\d.,]/g, "").slice(0, 9))
+      onChange: (e) => setIznos(e.target.value)
     }
-  ), /* @__PURE__ */ React.createElement("div", { className: "lab", style: { marginTop: 12 } }, "KO JE UZEO"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, osobe.map((o) => /* @__PURE__ */ React.createElement("button", { key: o, className: "chip" + (osoba === o ? " on" : ""), style: { minWidth: 80 }, onClick: () => setOsoba(o) }, o))), /* @__PURE__ */ React.createElement("div", { className: "lab", style: { marginTop: 12 } }, "ZAŠTO (NIJE OBAVEZNO)"), /* @__PURE__ */ React.createElement("input", { className: "inp", value: nap, maxLength: 120, placeholder: "npr. plaćena dostava pića", onChange: (e) => setNap(e.target.value) }), /* @__PURE__ */ React.createElement("button", { className: "btn", style: { marginTop: 14 }, disabled: !(n > 0) || !osoba, onClick: () => zapisi(osoba, String(n), nap.trim()) }, n > 0 ? "Zapiši: " + osoba + " uzeo " + km(n) + " KM" : "Upiši iznos"));
+  ), imaEure ? /* @__PURE__ */ React.createElement("label", { className: "lab", style: { display: "block", marginTop: 12 } }, "DODATNO U EURIMA (€)", /* @__PURE__ */ React.createElement("input", { className: "inp", "data-testid": "uzeto-eur", inputMode: "decimal", value: euri, placeholder: "0,00", onChange: (e) => setEuri(e.target.value) })) : /* @__PURE__ */ React.createElement("button", { className: "linkbtn", onClick: () => setImaEure(true) }, "＋ Dodaj eure"), imaEure && /* @__PURE__ */ React.createElement("div", { className: "sit" }, "1 € = 1,95583 KM", ispravno ? " · Ukupno " + km(n) + " KM" : ""), (iznos || euri) && !ispravno && /* @__PURE__ */ React.createElement("div", { className: "err", role: "alert" }, "Upiši pozitivan iznos do 100.000 KM, s najviše dvije decimale."), /* @__PURE__ */ React.createElement("div", { className: "lab", style: { marginTop: 12 } }, "KO JE UZEO"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, osobe.map((o) => /* @__PURE__ */ React.createElement("button", { key: o, className: "chip" + (osoba === o ? " on" : ""), style: { minWidth: 80 }, onClick: () => setOsoba(o) }, o))), /* @__PURE__ */ React.createElement("div", { className: "lab", style: { marginTop: 12 } }, "ZAŠTO (NIJE OBAVEZNO)"), /* @__PURE__ */ React.createElement("input", { className: "inp", value: nap, maxLength: 120, placeholder: "npr. plaćena dostava pića", onChange: (e) => setNap(e.target.value) }), /* @__PURE__ */ React.createElement("button", { className: "btn", style: { marginTop: 14 }, disabled: !ispravno || !osoba, onClick: () => zapisi(osoba, n, nap.trim(), marke, eur) }, ispravno ? "Zapiši: " + osoba + " uzeo " + km(n) + " KM" : "Upiši iznos"));
 }
 function AnimBroj({ v }) {
   const [prikaz, setPrikaz] = useState(v);
@@ -1912,7 +1975,8 @@ function Clanarina({ clanarine, trenerProizvodi, treneri, clanovi, zatvori, potv
   const [trenerIme, setTrenerIme] = useState("");
   const [trenerCijena, setTrenerCijena] = useState("");
   const danas = Logika.danasSarajevo();
-  const lista = Logika.traziClanove(clanovi, upit).slice(0, 40);
+  const brojUpita = /^[+\d\s()-]+$/.test(upit) ? upit.replace(/\D/g, "").slice(-4) : "";
+  const lista = Logika.traziClanove(clanovi, brojUpita || upit).slice(0, 40);
   const pk = Logika.paket(karta, trener, trenerIme, clan, danas, trenerCijena);
   const listaTrenera = treneri && treneri.length ? treneri : ["Kenan", "Edin"];
   const izaberi = (c) => {
@@ -1928,7 +1992,7 @@ function Clanarina({ clanarine, trenerProizvodi, treneri, clanovi, zatvori, potv
     const dana = Math.round((Date.parse(c.istek) - Date.parse(danas)) / 864e5);
     return dana < 0 ? { t: "istekla " + dT(c.istek), b: "var(--red)" } : { t: "do " + dT(c.istek), b: dana <= 5 ? "var(--gold)" : "var(--green)" };
   };
-  return /* @__PURE__ */ React.createElement(Sheet, { naslov, zatvori }, korak === "clan" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("input", { className: "inp", placeholder: "Traži po imenu ili telefonu…", value: upit, onChange: (e) => setUpit(e.target.value) }), /* @__PURE__ */ React.createElement("button", { className: "btn", style: { marginTop: 10 }, onClick: () => {
+  return /* @__PURE__ */ React.createElement(Sheet, { naslov, zatvori }, korak === "clan" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("input", { className: "inp", placeholder: "Ime ili zadnje 4 cifre telefona…", value: upit, onChange: (e) => setUpit(e.target.value) }), /* @__PURE__ */ React.createElement("button", { className: "btn", style: { marginTop: 10 }, onClick: () => {
     setIme(upit.trim());
     setKorak("novi");
   } }, "+ Novi član"), /* @__PURE__ */ React.createElement("div", { className: "card0", style: { marginTop: 12 } }, !lista.length && /* @__PURE__ */ React.createElement("div", { className: "info", style: { border: "none" } }, upit ? 'Nema takvog člana. Klikni „Novi član".' : "Još nema upisanih članova."), lista.map((c) => {
@@ -2056,17 +2120,18 @@ function Zavrsna({ smjena, proizvodi, razlozi, greska, radi, cekaju, nazad, onGo
     {
       className: "inp",
       "data-testid": "kasa",
+      "aria-label": "Gotovina na kraju u KM",
       inputMode: "decimal",
       value: kasa,
       placeholder: "0,00",
       style: { fontSize: 30, fontWeight: 700, textAlign: "center", minHeight: 70 },
       onChange: (e) => {
-        setKasa(e.target.value.replace(/[^\d.,]/g, "").slice(0, 9));
+        setKasa(e.target.value);
         setProvjereno(false);
         setRazlog("");
       }
     }
-  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18, color: "var(--dim)" } }, "KM")), !provjereno && /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !kasaOk, onClick: () => {
+  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18, color: "var(--dim)" } }, "KM")), kasa && !kasaOk && /* @__PURE__ */ React.createElement("div", { className: "err", role: "alert" }, "Upiši iznos od 0 do 100.000 KM, s najviše dvije decimale."), !provjereno && /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !kasaOk, onClick: () => {
     mjeri.current.provjera += 1;
     Trag.zabiljezi("provjera", { broj: mjeri.current.provjera, detalji: { roba: pr.razlikeRobe, kasa: pr.kasaRazlika, pids: pr.razlikePid.slice(0, 8) } });
     setProvjereno(true);
@@ -2250,7 +2315,17 @@ function AdminDanas({ d, pin, osvjezi, pokaziToast }) {
       setRadi(false);
     }
   };
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, (d.potvrde || []).map((x) => /* @__PURE__ */ React.createElement(PotvrdaUzetog, { key: x.datum, dan: x, pin, osvjezi, pokaziToast })), o ? /* @__PURE__ */ React.createElement("div", { className: o.stara ? "err" : "card", style: o.stara ? {} : { borderColor: "var(--gold)" } }, /* @__PURE__ */ React.createElement("div", { className: "lab", style: { color: o.stara ? "var(--red)" : "var(--gold)" } }, o.stara ? "⚠ SMJENA OTVORENA PREDUGO" : "SMJENA U TOKU"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 17, fontWeight: 600, color: "var(--text)" } }, o.radnik, " · od ", o.od, " (", dT(o.datum), ")"), /* @__PURE__ */ React.createElement("div", { className: "sit" }, o.sati, " h · ", o.kom, " kom", o.promet !== void 0 ? " · promet " + km(o.promet) + " KM" : ""), o.kasa_treba !== void 0 && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 6, color: "var(--text)", fontSize: 14 } }, "💶 U kasi sada treba biti ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--gold)" } }, km(o.kasa_treba), " KM"), " ", /* @__PURE__ */ React.createElement("span", { className: "sit" }, "(početno ", km(o.kasa_pocetna), o.uzeto_iz_kase ? ", uzeto " + km(o.uzeto_iz_kase) : "", ")")), o.stara && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, color: "var(--text)", fontSize: 13 } }, "Vjerovatno je zaboravljeno zatvaranje. Najbolje je da radnik sam završi smjenu s brojanjem. Ako to nije moguće, zatvori je ovdje."), !zatvaranje && /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { marginTop: 10 }, onClick: () => setZatvaranje(true) }, "Zatvori bez brojanja…"), zatvaranje && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("input", { className: "inp", style: { marginTop: 10 }, placeholder: "Napomena (obavezno)", value: nap, onChange: (e) => setNap(e.target.value) }), gr && /* @__PURE__ */ React.createElement("div", { className: "err", style: { marginTop: 8 } }, gr), /* @__PURE__ */ React.createElement("button", { className: "btn red", disabled: !nap.trim() || radi, onClick: zatvori }, radi ? "Zatvaram…" : "Zatvori smjenu"))) : /* @__PURE__ */ React.createElement("div", { className: "info" }, "Trenutno nema otvorene smjene."), d.ograniceno && /* @__PURE__ */ React.createElement("div", { className: "info" }, "Ovdje vidiš evidenciju i rad: smjene, zalihe, članove i raspored. Promet, zarada i statistika su samo za Kenana."), (d.greske || []).filter((g) => !g.pregledano).length > 0 && /* @__PURE__ */ React.createElement("div", { className: "err" }, "⚠ ", (d.greske || []).filter((g) => !g.pregledano).length, " ", (d.greske || []).filter((g) => !g.pregledano).length === 1 ? "greška za provjeru" : "grešaka za provjeru", '. Otvori tab „Greške" i vidi gdje i kako provjeriti.'), !d.ograniceno && /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement(Broj, { lab: "PROMET DANAS", v: km(d.danas.promet), boja: "var(--gold)", sit: d.danas.kom + " kom" }), /* @__PURE__ */ React.createElement(Broj, { lab: "PROFIT DANAS", v: km(d.danas.profit), boja: "var(--green)" })), !d.ograniceno && /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement(Broj, { lab: "PROFIT OVE SEDMICE", v: km(d.sedmica.profit), sit: "promet " + km(d.sedmica.promet) + " KM" }), /* @__PURE__ */ React.createElement(Broj, { lab: "ZADNJIH 7 DANA", v: km(d.d7.promet), sit: "promet KM" })), !d.ograniceno && /* @__PURE__ */ React.createElement("div", { className: "card", style: { borderColor: "var(--gold)" } }, /* @__PURE__ */ React.createElement("div", { className: "lab" }, "PLATA RADNIKA (", Math.round(d.plata.udio * 100), "% SEDMIČNOG PROFITA)"), /* @__PURE__ */ React.createElement("div", { className: "ln" }, /* @__PURE__ */ React.createElement("span", null, "Za prošlu sedmicu (", dT(d.periodi.proslaOd), "–", dT(d.periodi.proslaDo), ") — isplata u ponedjeljak"), /* @__PURE__ */ React.createElement("b", { style: { color: "var(--gold)", fontSize: 18 } }, km(d.plata.prosla), " KM")), /* @__PURE__ */ React.createElement("div", { className: "ln" }, /* @__PURE__ */ React.createElement("span", null, "Ova sedmica do sada"), /* @__PURE__ */ React.createElement("b", null, km(d.plata.ova_do_sada), " KM")), /* @__PURE__ */ React.createElement("div", { className: "sit" }, "Profit prošle sedmice: ", km(d.prosla.profit), " KM (promet ", km(d.prosla.promet), " KM)")), (d.clanovi.istice.length > 0 || d.clanovi.istekli.length > 0) && /* @__PURE__ */ React.createElement("div", { className: "warn" }, "Članarine: ", d.clanovi.istice.length, " ističe u narednih 5 dana, ", d.clanovi.istekli.length, ' isteklo. Vidi tab „Članovi".'), !d.ograniceno && /* @__PURE__ */ React.createElement(AdminOsoblje, { d }), (d.proizvodi || []).some((p) => p.dodao) && /* @__PURE__ */ React.createElement("div", { className: "warn" }, "★ Radnik je dodao novi proizvod: ", (d.proizvodi || []).filter((p) => p.dodao).map((p) => p.naziv).join(", "), '. Provjeri cijenu i upiši nabavnu u tabu „Proizvodi".'), d.zalihe.some((z) => z.nestalo) && /* @__PURE__ */ React.createElement("div", { className: "err" }, "NESTALO u ovoj smjeni: ", d.zalihe.filter((z) => z.nestalo).map((z) => z.naziv).join(", ")), d.zalihe.some((z) => z.nisko && !z.nestalo) && /* @__PURE__ */ React.createElement("div", { className: "warn" }, "Nisko na zalihi: ", d.zalihe.filter((z) => z.nisko && !z.nestalo).map((z) => z.naziv + " (" + z.kolicina + (z.jedinica && z.jedinica !== "kom" ? " " + z.jedinica : "") + ")").join(", ")));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, (d.za_provjeru || []).length > 0 && /* @__PURE__ */ React.createElement("section", { className: "card" }, /* @__PURE__ */ React.createElement("h2", { style: { fontSize: 18 } }, "Unosi nakon zatvaranja smjene"), /* @__PURE__ */ React.createElement("p", { className: "sit" }, "Telefon je ove unose poslao nakon zatvaranja. Provjeri ih s radnikom. Označavanje služi samo za evidenciju pregleda."), d.za_provjeru.map((r) => /* @__PURE__ */ React.createElement("div", { className: "reviewItem", key: r.event_id }, /* @__PURE__ */ React.createElement("strong", null, r.opis), /* @__PURE__ */ React.createElement("div", { className: "sit" }, r.radnik, " · ", r.vrijeme, " · smjena ", r.shift_id), /* @__PURE__ */ React.createElement("div", null, r.kolicina ? r.kolicina + " kom " : "", r.iznos !== "" ? r.iznos + " KM " : "", r.detalji), /* @__PURE__ */ React.createElement("button", { className: "btn2", disabled: radi, onClick: async () => {
+    setRadi(true);
+    try {
+      await api("oznaciPregledano", pin, r.event_id);
+      await osvjezi();
+    } catch (e) {
+      pokaziToast(e.message, "err");
+    } finally {
+      setRadi(false);
+    }
+  } }, "Označi pregledano")))), (d.potvrde || []).map((x) => /* @__PURE__ */ React.createElement(PotvrdaUzetog, { key: x.datum, dan: x, pin, osvjezi, pokaziToast })), o ? /* @__PURE__ */ React.createElement("div", { className: o.stara ? "err" : "card", style: o.stara ? {} : { borderColor: "var(--gold)" } }, /* @__PURE__ */ React.createElement("div", { className: "lab", style: { color: o.stara ? "var(--red)" : "var(--gold)" } }, o.stara ? "⚠ SMJENA OTVORENA PREDUGO" : "SMJENA U TOKU"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 17, fontWeight: 600, color: "var(--text)" } }, o.radnik, " · od ", o.od, " (", dT(o.datum), ")"), /* @__PURE__ */ React.createElement("div", { className: "sit" }, o.sati, " h · ", o.kom, " kom", o.promet !== void 0 ? " · promet " + km(o.promet) + " KM" : ""), o.kasa_treba !== void 0 && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 6, color: "var(--text)", fontSize: 14 } }, "💶 U kasi sada treba biti ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--gold)" } }, km(o.kasa_treba), " KM"), " ", /* @__PURE__ */ React.createElement("span", { className: "sit" }, "(početno ", km(o.kasa_pocetna), o.uzeto_iz_kase ? ", uzeto " + km(o.uzeto_iz_kase) : "", ")")), o.stara && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, color: "var(--text)", fontSize: 13 } }, "Vjerovatno je zaboravljeno zatvaranje. Najbolje je da radnik sam završi smjenu s brojanjem. Ako to nije moguće, zatvori je ovdje."), !zatvaranje && /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { marginTop: 10 }, onClick: () => setZatvaranje(true) }, "Zatvori bez brojanja…"), zatvaranje && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("input", { className: "inp", style: { marginTop: 10 }, placeholder: "Napomena (obavezno)", value: nap, onChange: (e) => setNap(e.target.value) }), gr && /* @__PURE__ */ React.createElement("div", { className: "err", style: { marginTop: 8 } }, gr), /* @__PURE__ */ React.createElement("button", { className: "btn red", disabled: !nap.trim() || radi, onClick: zatvori }, radi ? "Zatvaram…" : "Zatvori smjenu"))) : /* @__PURE__ */ React.createElement("div", { className: "info" }, "Trenutno nema otvorene smjene."), d.ograniceno && /* @__PURE__ */ React.createElement("div", { className: "info" }, "Ovdje vidiš evidenciju i rad: smjene, zalihe, članove i raspored. Promet, zarada i statistika su samo za Kenana."), (d.greske || []).filter((g) => !g.pregledano).length > 0 && /* @__PURE__ */ React.createElement("div", { className: "err" }, "⚠ ", (d.greske || []).filter((g) => !g.pregledano).length, " ", (d.greske || []).filter((g) => !g.pregledano).length === 1 ? "greška za provjeru" : "grešaka za provjeru", '. Otvori tab „Greške" i vidi gdje i kako provjeriti.'), !d.ograniceno && /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement(Broj, { lab: "PROMET DANAS", v: km(d.danas.promet), boja: "var(--gold)", sit: d.danas.kom + " kom" }), /* @__PURE__ */ React.createElement(Broj, { lab: "PROFIT DANAS", v: km(d.danas.profit), boja: "var(--green)" })), !d.ograniceno && /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement(Broj, { lab: "PROFIT OVE SEDMICE", v: km(d.sedmica.profit), sit: "promet " + km(d.sedmica.promet) + " KM" }), /* @__PURE__ */ React.createElement(Broj, { lab: "ZADNJIH 7 DANA", v: km(d.d7.promet), sit: "promet KM" })), !d.ograniceno && /* @__PURE__ */ React.createElement("div", { className: "card", style: { borderColor: "var(--gold)" } }, /* @__PURE__ */ React.createElement("div", { className: "lab" }, "PLATA RADNIKA (", Math.round(d.plata.udio * 100), "% SEDMIČNOG PROFITA)"), /* @__PURE__ */ React.createElement("div", { className: "ln" }, /* @__PURE__ */ React.createElement("span", null, "Za prošlu sedmicu (", dT(d.periodi.proslaOd), "–", dT(d.periodi.proslaDo), ") — isplata u ponedjeljak"), /* @__PURE__ */ React.createElement("b", { style: { color: "var(--gold)", fontSize: 18 } }, km(d.plata.prosla), " KM")), /* @__PURE__ */ React.createElement("div", { className: "ln" }, /* @__PURE__ */ React.createElement("span", null, "Ova sedmica do sada"), /* @__PURE__ */ React.createElement("b", null, km(d.plata.ova_do_sada), " KM")), /* @__PURE__ */ React.createElement("div", { className: "sit" }, "Profit prošle sedmice: ", km(d.prosla.profit), " KM (promet ", km(d.prosla.promet), " KM)")), (d.clanovi.istice.length > 0 || d.clanovi.istekli.length > 0) && /* @__PURE__ */ React.createElement("div", { className: "warn" }, "Članarine: ", d.clanovi.istice.length, " ističe u narednih 5 dana, ", d.clanovi.istekli.length, ' isteklo. Vidi tab „Članovi".'), !d.ograniceno && /* @__PURE__ */ React.createElement(AdminOsoblje, { d }), (d.proizvodi || []).some((p) => p.dodao) && /* @__PURE__ */ React.createElement("div", { className: "warn" }, "★ Radnik je dodao novi proizvod: ", (d.proizvodi || []).filter((p) => p.dodao).map((p) => p.naziv).join(", "), '. Provjeri cijenu i upiši nabavnu u tabu „Proizvodi".'), d.zalihe.some((z) => z.nestalo) && /* @__PURE__ */ React.createElement("div", { className: "err" }, "NESTALO u ovoj smjeni: ", d.zalihe.filter((z) => z.nestalo).map((z) => z.naziv).join(", ")), d.zalihe.some((z) => z.nisko && !z.nestalo) && /* @__PURE__ */ React.createElement("div", { className: "warn" }, "Nisko na zalihi: ", d.zalihe.filter((z) => z.nisko && !z.nestalo).map((z) => z.naziv + " (" + z.kolicina + (z.jedinica && z.jedinica !== "kom" ? " " + z.jedinica : "") + ")").join(", ")));
 }
 function GreskaKartica({ g, pregledano, mala }) {
   return /* @__PURE__ */ React.createElement("div", { className: "card greska", "data-greska": g.vrsta, style: { borderColor: g.ozbiljnost === "kriticno" ? "var(--red)" : "rgba(232,163,61,.55)", opacity: g.pregledano ? 0.6 : 1 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15.5, fontWeight: 700, color: g.ozbiljnost === "kriticno" ? "var(--red)" : "var(--gold)" } }, g.ozbiljnost === "kriticno" ? "⛔ " : "⚠ ", g.naslov), /* @__PURE__ */ React.createElement("div", { className: "lab", style: { margin: "10px 0 3px" } }, "GDJE"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14 } }, g.gdje), /* @__PURE__ */ React.createElement("div", { className: "lab", style: { margin: "10px 0 3px" } }, "KAKO PROVJERITI"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13.5, lineHeight: 1.55, color: "var(--text)" } }, g.kako), pregledano && !g.pregledano && /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { marginTop: 10 }, onClick: () => pregledano(g) }, "✓ Pregledao sam"));
@@ -2764,7 +2839,22 @@ function AdminMjesec({ d }) {
   return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "sit" }, "Od ", dT(d.periodi.mjesecOd), " do danas · ", m.smjena, " zatvorenih smjena"), tk.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "grp" }, "TRENINZI MOJIH KLIJENATA (ZAMJENA)"), /* @__PURE__ */ React.createElement("div", { className: "card", "data-testid": "mjesec-treninzi" }, tk.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.klijent, style: { padding: "6px 0", borderBottom: "1px solid var(--line)" } }, /* @__PURE__ */ React.createElement("div", { className: "ln", style: { padding: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 600 } }, x.klijent), /* @__PURE__ */ React.createElement("b", null, x.n, "×")), x.treninzi.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "sit" }, x.treninzi.map((t) => dT(t.datum).slice(0, 6) + " " + t.vrijeme + " (" + t.radnik + ")").join(" · ")))))), /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement(Broj, { lab: "PROMET", v: km(m.promet), boja: "var(--gold)", sit: m.kom + " kom" }), /* @__PURE__ */ React.createElement(Broj, { lab: "PROFIT", v: km(m.profit), boja: "var(--green)" })), /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement(Broj, { lab: "MANJAK ROBE", v: km(m.manjak_km), boja: m.manjak_km < 0 ? "var(--red)" : "var(--text)", sit: m.visak_km ? "višak " + km(m.visak_km) + " KM" : "" }), /* @__PURE__ */ React.createElement(Broj, { lab: "RAZLIKE KASE", v: km(m.kasa_razlike), boja: m.kasa_razlike ? "var(--red)" : "var(--text)" })), /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "lab" }, "TOP PROIZVODI (PO PROMETU)"), !m.top.length && /* @__PURE__ */ React.createElement("div", { className: "sit" }, "Još nema prodaje."), m.top.map((t, i) => /* @__PURE__ */ React.createElement("div", { className: "ln", key: t.product_id }, /* @__PURE__ */ React.createElement("span", null, i + 1, ". ", t.naziv), /* @__PURE__ */ React.createElement("b", null, t.kom, " kom · ", km(t.promet), " KM ", /* @__PURE__ */ React.createElement("span", { style: { color: "var(--green)", fontWeight: 400 } }, "(", km(t.profit), ")"))))), /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "lab" }, "PO RADNIKU"), !m.po_radniku.length && /* @__PURE__ */ React.createElement("div", { className: "sit" }, "Još nema prodaje."), m.po_radniku.map((r) => /* @__PURE__ */ React.createElement("div", { className: "ln", key: r.radnik }, /* @__PURE__ */ React.createElement("span", null, r.radnik), /* @__PURE__ */ React.createElement("b", null, r.kom, " kom · ", km(r.promet), " KM")))), /* @__PURE__ */ React.createElement("div", { className: "sit" }, "Detaljna tabela po proizvodima je u Google Sheetu, tab PREGLED."));
 }
 function Sheet({ naslov, zatvori, children }) {
-  return /* @__PURE__ */ React.createElement("div", { className: "ovl", onClick: zatvori }, /* @__PURE__ */ React.createElement("div", { className: "sheet", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 17, fontWeight: 600 } }, naslov), /* @__PURE__ */ React.createElement("button", { onClick: zatvori, "aria-label": "Zatvori", style: { width: 44, height: 44, background: "none", border: "none", color: "var(--dim)", fontSize: 20 } }, "✕")), children));
+  const okvir = useRef(null);
+  const naslovId = React.useId();
+  useEffect(() => {
+    const el = okvir.current;
+    const prethodni = document.activeElement;
+    if (el.showModal) el.showModal();
+    else el.setAttribute("open", "");
+    return () => {
+      if (el.close && el.open) el.close();
+      if (prethodni && prethodni.isConnected) prethodni.focus();
+    };
+  }, []);
+  return /* @__PURE__ */ React.createElement("dialog", { ref: okvir, className: "ovl", "aria-labelledby": naslovId, onCancel: (e) => {
+    e.preventDefault();
+    zatvori();
+  }, onClick: zatvori }, /* @__PURE__ */ React.createElement("div", { className: "sheet", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("span", { id: naslovId, style: { fontSize: 17, fontWeight: 600 } }, naslov), /* @__PURE__ */ React.createElement("button", { onClick: zatvori, "aria-label": "Zatvori", style: { width: 44, height: 44, background: "none", border: "none", color: "var(--dim)", fontSize: 20 } }, "✕")), children));
 }
 ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, null));
 </script>
