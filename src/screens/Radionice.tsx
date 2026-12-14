@@ -54,6 +54,13 @@ export function Radionice({ pocetniPrikaz = 'radionice' }: { pocetniPrikaz?: Pri
             <Ikona ime="desno" />
           </a>
         )}
+        {jeRad && (
+          <a className="alat program-ulaz" href="#/prezentacije">
+            <span className="alat-ikona" aria-hidden>🎬</span>
+            <span className="rastegni"><strong>Prezentacije za čas – 6 interaktivnih</strong><span>Jedan klik, Pod pritiskom, Mozak u nadogradnji, Moje NE, Vulkan u meni… · šta uče, pokreni, evidentiraj</span></span>
+            <Ikona ime="desno" />
+          </a>
+        )}
         {jeRad && <a className="alat" href="./cas.html" target="_blank" rel="noopener noreferrer">
           <span className="alat-ikona"><Ikona ime="knjiga" /></span>
           <span className="rastegni"><strong>Teme za čas i prezentacije</strong><span>Pripreme za vođenje časa i slajdovi za projektor · nova kartica</span></span>

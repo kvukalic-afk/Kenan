@@ -21,6 +21,7 @@ import { FormaAktivnost, FormaRadionica, FormaRazgovor, FormaSaradnja } from './
 import { Zakljucano } from './screens/Zakljucano';
 import { IzvjestajPeriod } from './screens/IzvjestajPeriod';
 import { UnosIzTeksta } from './screens/UnosIzTeksta';
+import { Prezentacije } from './screens/Prezentacije';
 import { PlanRada } from './screens/PlanRada';
 import { BrzeBiljeske } from './screens/BrzeBiljeske';
 import { AnalizaDetalj } from './screens/AnalizaDetalj';
@@ -208,6 +209,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
   else if (d0 === 'popuni' && d1) { navigacija = false; ekran = <Popuni key={d1} id={d1} email={ruta.upit.get('m') ?? undefined} skola={ruta.upit.get('s') ?? undefined} />; }
   else if (d0 === 'raspored') ekran = <RasporedCasova key={ruta.upit.get('odjeljenje') ?? ''} odjeljenje={ruta.upit.get('odjeljenje') ?? undefined} />;
   else if (d0 === 'popravka') ekran = <Popravka />;
+  else if (d0 === 'prezentacije') ekran = <Prezentacije />;
   else if (d0 === 'sedmica') ekran = <Sedmica />;
   else if (d0 === 'teskoce') ekran = <Teskoce urediSifru={ruta.upit.get('sifra') ?? undefined} />;
   else if (d0 === 'kalendar') ekran = <Kalendar od={ruta.upit.get('od') ?? undefined} do={ruta.upit.get('do') ?? undefined} />;
@@ -269,7 +271,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
     ekran = <Pocetna />;
   }
 
-  const aktivniTab = ['ucenici', 'radionice'].includes(d0) ? d0 : d0 === 'teskoce' ? 'ucenici' : ['dokumentacija', 'uvid', 'statistika', 'izvjestaj', 'plan', 'instrumenti'].includes(d0) ? 'dokumentacija' : ['program'].includes(d0) ? 'radionice' : d0 ? '-' : '';
+  const aktivniTab = ['ucenici', 'radionice'].includes(d0) ? d0 : d0 === 'teskoce' ? 'ucenici' : ['dokumentacija', 'uvid', 'statistika', 'izvjestaj', 'plan', 'instrumenti'].includes(d0) ? 'dokumentacija' : ['program', 'prezentacije'].includes(d0) ? 'radionice' : d0 ? '-' : '';
 
   const bocna = d0 !== 'popuni' && d0 !== 'print';
   usePrecice(otkljucano && bocna);

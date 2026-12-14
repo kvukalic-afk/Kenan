@@ -1563,3 +1563,8 @@ kbd {
 .kalk-unos input { font-size: 1.4rem; padding: 8px 12px; }
 .kalk-tabela { margin-top: 14px; }
 .zadatak-start .red-dugmadi { margin-top: 10px; }
+
+/* Prezentacije za čas */
+.prez-mreza { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.prez-kartica { margin: 0; display: flex; flex-direction: column; }
+.prez-kartica .red-dugmadi:first-of-type { margin-top: auto; }

@@ -109,6 +109,7 @@ export function BocnaNavigacija({ aktivno, skola }: { aktivno: string; skola?: s
     { naslov: 'Rad', stavke: [
       { put: '/radionice', ime: 'radionica', naziv: 'Radionice i aktivnosti', kljuc: 'radionice' },
       { put: '/program', ime: 'mapa', naziv: 'Program radionica', kljuc: 'program' },
+      { put: '/prezentacije', ime: 'iskra', naziv: 'Prezentacije za čas', kljuc: 'prezentacije' },
       { put: '/instrumenti', ime: 'knjiga', naziv: 'Instrumenti', kljuc: 'instrumenti', znacka: cekaNalaz },
       { put: '/teskoce', ime: 'zastava', naziv: 'Učenici s teškoćama', kljuc: 'teskoce' },
     ] },
