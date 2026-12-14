@@ -16,6 +16,7 @@ import { useToast } from '../components/Toast';
 import { danasIso, prikaz } from '../lib/datum';
 import { idi } from '../lib/router';
 import { parsirajTekst, uputaZaAI, type ParsiranUnos } from '../lib/unosIzTeksta';
+import { prepoznajDan } from '../lib/prepoznajDan';
 import { punoIme, type Ucenik } from '../types';
 
 const KLJUC = 'unos-iz-teksta-nacrt';
@@ -88,6 +89,15 @@ export function UnosIzTeksta() {
     setTekst(odgovor); pisi(odgovor);
     setNacin('zalijepi'); // „Nazad na tekst“ vodi na blokove da se mogu ispraviti (npr. šifra ???)
     pregledaj(odgovor);
+  };
+  /** Razvrstavanje bez AI-ja – odmah, na uređaju (ništa se ne šalje). */
+  const razvrstajOdmah = () => {
+    const blokovi = prepoznajDan(dan);
+    if (!blokovi.trim()) { toast('Napiši bar jednu rečenicu o tome šta si radio/la', 'greska'); return; }
+    izvorRef.current = { anon: '', veze: null };
+    setTekst(blokovi); pisi(blokovi);
+    setNacin('zalijepi');
+    pregledaj(blokovi);
   };
   const pretvori = async () => {
     const r = await ai.posalji({ sistem: sistem(), poruke: [{ uloga: 'user', tekst: await porukaDana() }], napor: 'medium', maxTokens: 8000 });
@@ -174,6 +184,10 @@ export function UnosIzTeksta() {
                       <Ikona ime="brava" />
                       <span>Imena učenika i razrednika app <strong>sam zamijeni šiframa</strong> prije slanja. Ostale odrasle navedi ulogom (majka, nastavnica bosanskog). AI napravi razgovore, bilješke, saradnju i aktivnosti – ti ih pregledaš prije čuvanja.</span>
                     </div>
+                    <div className="info-traka">
+                      <Ikona ime="iskra" />
+                      <span><strong>⚡ Razvrstaj odmah</strong> radi i bez AI-ja i bez interneta: app sama prepozna čas odjeljenske zajednice, radionicu, zamjenu, razgovor, saradnju s roditeljem, testiranje, sjednicu… Svaku aktivnost napiši u svojoj rečenici (ili poveži sa „poslije toga“, „zatim“). Prije snimanja sve vidiš i možeš ispraviti.</span>
+                    </div>
                     {!ai.automatski && <RucniAI pripremi={async () => `${sistem()}\n\n${await porukaDana()}`} onOdgovor={uBlokove} dugme="Pregledaj unose" />}
                   </>
                 )}
@@ -219,6 +233,9 @@ export function UnosIzTeksta() {
           {!pregled && nacin === 'ispricaj' ? (
             <>
               <button type="button" className="dugme" onClick={() => idi('/')}>Odustani</button>
+              <button type="button" className={`dugme${ai.automatski ? '' : ' primarno'}`} disabled={!dan.trim() || ai.faza === 'salje'} onClick={razvrstajOdmah}>
+                ⚡ Razvrstaj odmah
+              </button>
               {ai.automatski && (
                 <button type="button" className="dugme primarno" disabled={!dan.trim() || ai.faza === 'salje'} onClick={() => void pretvori()}>
                   <Ikona ime="iskra" /> Pretvori u unose

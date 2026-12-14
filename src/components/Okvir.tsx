@@ -50,7 +50,7 @@ export const NOVI_UNOSI: { put: string; ikona: string; naziv: string; klasa?: st
   { put: '/novi/aktivnost', ikona: 'aktivnost', naziv: 'Ostala aktivnost' },
   { put: '/obrazac/sluzbena-biljeska', ikona: 'prazno', naziv: 'Službena bilješka' },
   { put: '/instrumenti', ikona: 'knjiga', naziv: 'Instrumenti (upitnici)' },
-  { put: '/unos-tekst', ikona: 'mikrofon', naziv: 'Ispričaj dan (AI)', klasa: 'ai-stavka' },
+  { put: '/unos-tekst', ikona: 'mikrofon', naziv: 'Ispričaj dan', klasa: 'ai-stavka' },
   { put: '/ai', ikona: 'iskra', naziv: 'Pametni alati', klasa: 'ai-stavka' },
 ];
 
