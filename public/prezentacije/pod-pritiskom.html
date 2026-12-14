@@ -168,60 +168,122 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
 .navbtn{position:fixed;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#ccc;font-size:26px;cursor:pointer;z-index:10}#prev{left:12px}#next{right:12px}
 #fsBtn{position:fixed;top:14px;right:14px;z-index:30;width:56px;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font-size:28px;cursor:pointer}
 @media print{#fsBtn,.navbtn{display:none}}
+
+/* ===== zajedničko: interaktivno ===== */
+.dugme{font-family:inherit;font-weight:700;font-size:clamp(14px,1.35vw,21px);padding:1.4vh 1.5vw;cursor:pointer;transition:transform .15s,background .3s}
+.dugme:active{transform:scale(.94)}
+.pluta{display:inline-block;animation:pluta 4s ease-in-out infinite}@keyframes pluta{50%{transform:translateY(-2vh) rotate(3deg)}}
+.flipm{display:grid;gap:1.4vw;width:100%;max-width:1450px}
+.flip{perspective:1400px;height:var(--fh,24vh);cursor:pointer}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.3,1.35,.5,1);transform-style:preserve-3d}
+.flip.okr .in{transform:rotateY(180deg)}
+.flip .k.fr,.flip .k.bk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;rotate:0deg}
+.flip .k.fr,.flip .k.bk{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.flip .k.fr{transform:rotateY(0deg)}.flip .k.bk{transform:rotateY(180deg)}
+.flip .hint{position:absolute;bottom:1.2vh;right:1.2vw;font-size:12px;opacity:.55}
+.flip:hover .in{translate:0 -4px}
+
+:root{--bg:#031526;--lj:#38bdf8;--roz:#a78bfa;--cy:#5eead4;--zel:#4ade80;--zut:#fde68a;--crv:#fb7185}
+html,body{font-family:"Trebuchet MS","Segoe UI",sans-serif;color:#eafffb}
+h1,h2,.g{font-family:"Trebuchet MS","Segoe UI",sans-serif;letter-spacing:-.01em}
+.slide{background:linear-gradient(180deg,#031526 0%,#062a49 55%,#0b4262 100%)}
+.slide:before{inset:-10%;background:radial-gradient(ellipse 55% 35% at 25% 8%,rgba(94,234,212,.30),transparent 65%),radial-gradient(ellipse 45% 30% at 78% 16%,rgba(167,139,250,.30),transparent 65%),radial-gradient(ellipse 40% 25% at 50% 0%,rgba(56,189,248,.22),transparent 70%);animation:aurora 16s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate(-5%,3%) skewX(-6deg) scale(1.08)}}
+.slide:after{inset:auto 0 0 0;height:26vh;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 200' preserveAspectRatio='none'%3E%3Cpath d='M0 110 Q200 50 400 110 T800 110 T1200 110 T1600 110 V200 H0Z' fill='%235eead4' fill-opacity='.10'/%3E%3Cpath d='M0 140 Q200 90 400 140 T800 140 T1200 140 T1600 140 V200 H0Z' fill='%2338bdf8' fill-opacity='.13'/%3E%3C/svg%3E") repeat-x 0 100%/1600px 100%;animation:val 22s linear infinite}
+@keyframes val{to{background-position:1600px 100%}}
+.crna{background:radial-gradient(circle at 50% 55%,#0b3b5a,#020b14 72%)!important}
+.glitch:before,.glitch:after,.kursor{display:none!important}
+.nad:before{content:"〰  "}
+.k,.mk,.tri .op,.dil .op,.ruke .r{background:rgba(255,255,255,.07);border:1px solid rgba(94,234,212,.28);border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.14)}
+.sjaj{background:linear-gradient(90deg,var(--cy),#fff,var(--lj),var(--roz),var(--cy));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 6s linear infinite}
+@keyframes shim{to{background-position:200% center}}
+.dugme{background:rgba(94,234,212,.14);color:#eafffb;border:1px solid rgba(94,234,212,.55);border-radius:40px}
+.dugme:hover{background:rgba(94,234,212,.3)}
+.mj{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.mj span{position:absolute;bottom:-60px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.4),rgba(94,234,212,.04) 60%);animation:mj linear infinite;opacity:.55}
+@keyframes mj{to{transform:translateY(-118vh) translateX(40px)}}
+/* anketa */
+.anketa{display:grid;grid-template-columns:repeat(5,1fr);gap:1.4vw;width:min(90vw,1200px)}
+.stup{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.3);border-radius:26px;padding:2vh 1vw;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1vh;font-family:inherit;transition:transform .15s,background .3s}
+.stup:hover{background:rgba(255,255,255,.12)}.stup:active{transform:scale(.94)}
+.stv{height:30vh;width:62%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;background:rgba(255,255,255,.05);border-radius:16px;overflow:hidden}
+.stv i{display:block;width:100%;height:0;border-radius:16px;transition:height .6s cubic-bezier(.3,1.4,.5,1)}
+.stv b{position:absolute;top:1vh;left:0;right:0;text-align:center;font-size:clamp(18px,2vw,34px)}
+.stup span{font-size:6vh;line-height:1}.stup small{font-size:clamp(12px,1.1vw,17px);opacity:.8}
+/* balon */
+.balonW{height:60vh;width:32vw;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.balon{--h:185;--s:1;position:relative;width:15vh;height:18vh;border-radius:50% 50% 48% 52%/55% 55% 45% 45%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.75),transparent 22%),hsl(var(--h) 80% 55%);scale:var(--s);transform-origin:50% 100%;transition:scale .7s cubic-bezier(.3,1.6,.5,1),background .6s,box-shadow .6s;display:flex;align-items:center;justify-content:center;font-size:7vh;box-shadow:0 0 80px hsla(var(--h),85%,55%,.45)}
+.balon:after{content:"";position:absolute;bottom:-1.3vh;left:50%;transform:translateX(-50%);border:1vh solid transparent;border-bottom:1.2vh solid hsl(var(--h) 75% 42%)}
+.konac{width:2px;height:13vh;background:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.1));margin-top:.2vh}
+.balonL{font-weight:800;font-size:clamp(18px,2vw,32px);margin-top:1.5vh;min-height:4vh}
+.balonW.puca .balon{animation:tres .12s infinite}.balonW.puca .balonL{color:var(--crv)}
+@keyframes tres{50%{transform:translateX(7px) rotate(3deg)}}
+.stresori{display:grid;grid-template-columns:1fr 1fr;gap:1.2vh 1vw}
+.stresor.uzet{opacity:.35;text-decoration:line-through}
 </style></head><body>
 <div class="deck" id="deck">
 <canvas id="platno" style="display:none"></canvas>
 <section class="slide " data-notes="<b>Naslovna.</b> Reci: <i>„Danas nećemo pričati da stres ne postoji. Naučićemo kako ga ukrotiti – kao profesionalni sportisti, piloti i hirurzi.“</i>">
-<div class="nad a a1">Razredni čas · 6–9. razred</div>
-<h1 class="a a2" style="font-size:clamp(54px,9vw,160px)"><span class="grad glitch" data-t="Pod pritiskom">Pod pritiskom</span><span class="kursor"></span></h1>
-<div class="sub a a3">Šta se desi u tijelu kad nas uhvati trema, stres ili panika – i 5 trikova koje možeš koristiti već sutra.</div>
+<div class="nad a a1">Razredni čas · 6–9. razred</div><div class="a a2" style="font-size:13vh;line-height:1;margin-bottom:1vh"><span class="pluta">🫧</span></div><h1 class="a a2" style="font-size:clamp(54px,9vw,160px)"><span class="sjaj">Pod pritiskom</span></h1><div class="sub a a3">Šta se desi u tijelu kad nas uhvati trema, stres ili panika – i 5 trikova koje možeš koristiti već sutra.</div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Ruke gore (2 min).</b> Bez komentara. Na kraju: <i>„Vidite – to je normalno. Tijelo radi svoj posao. Danas učimo kako da ga mi vodimo.“</i>">
+<section class="slide " data-notes="<b>Stres-o-metar (3 min).</b> Pitaj: <i>„Koliko ste pod stresom ove sedmice?“</i> Za svako lice pitaj ko se prepoznaje i <b>klikni na stub onoliko puta koliko je ruku</b>. Stubovi rastu uživo. Komentariši bez osuđivanja: <i>„Vidite, niste sami.“</i> ↺ briše rezultat.">
+<div class="nad">Anketa uživo</div><h2 style="margin-bottom:3vh">Koliko si pod stresom ove sedmice?</h2><div class="anketa" id="ank"><button class="stup"><div class="stv"><i style="background:linear-gradient(0deg,#4ade80,#4ade8088)"></i><b>0</b></div><span>😌</span><small>Opušteno</small></button><button class="stup"><div class="stv"><i style="background:linear-gradient(0deg,#5eead4,#5eead488)"></i><b>0</b></div><span>🙂</span><small>Uglavnom ok</small></button><button class="stup"><div class="stv"><i style="background:linear-gradient(0deg,#fde68a,#fde68a88)"></i><b>0</b></div><span>😐</span><small>Malo napeto</small></button><button class="stup"><div class="stv"><i style="background:linear-gradient(0deg,#fb923c,#fb923c88)"></i><b>0</b></div><span>😟</span><small>Dosta stresa</small></button><button class="stup"><div class="stv"><i style="background:linear-gradient(0deg,#fb7185,#fb718588)"></i><b>0</b></div><span>😫</span><small>Previše!</small></button></div><button class="dugme" id="ankRes" style="margin-top:2.5vh">↺ ispočetka</button>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Ruke gore (2 min).</b> Bez komentara. Na kraju: <i>„To je normalno. Tijelo radi svoj posao. Danas učimo kako da ga mi vodimo.“</i>">
 <div class="nad">Iskreno, bez imena</div><h2>Podigni ruku ako ti se nekad desilo…</h2><div class="ruke"><div class="r korak"><span class="em">📝</span>…da znaš gradivo, a na testu ti se „ugasi“ glava</div><div class="r korak"><span class="em">💓</span>…da ti srce lupa prije odgovaranja</div><div class="r korak"><span class="em">🌙</span>…da ne možeš zaspati zbog sutrašnjeg dana</div><div class="r korak"><span class="em">🤢</span>…da te boli stomak pred nešto važno</div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Alarm u mozgu (4 min).</b> Amigdala reaguje za djelić sekunde – brže nego što stignemo razmisliti. Prije 10.000 godina to nas je spašavalo od vuka. Danas isto reaguje na test, ali test nije vuk. Pitaj: <i>„Šta je vaš vuk?“</i>">
+<section class="slide " data-notes="<b>Balon stresa (4 min).</b> Pitaj razred šta sve „puni balon“. Za svaki stresor koji kažu – klikni dugme. Balon raste i mijenja boju; na 5 se trese – BLOKADA. Pitaj: <i>„Šta se desi s balonom koji se samo puni?“</i> Onda klikni <b>3 spora izdaha</b> – svi zajedno izdišu dok se balon ispušta.">
+<div class="nad">Eksperiment</div><h2 style="margin-bottom:1vh">Balon stresa 🎈</h2><div class="scena" style="gap:4vw"><div class="balonW" id="balonW"><div class="balon" id="balon"><span id="balonTxt">😌</span></div><div class="konac"></div><div class="balonL" id="balonL">Mirno</div></div><div style="max-width:44vw"><p class="sub" style="text-align:left;margin:0 0 2vh">Šta tebe „napuhuje“? Klikni:</p><div class="stresori"><button class="dugme stresor">📝 Test sutra</button><button class="dugme stresor">😤 Svađa s drugom</button><button class="dugme stresor">📱 Poruke do ponoći</button><button class="dugme stresor">⚽ Važna utakmica</button><button class="dugme stresor">🏠 Napeto kod kuće</button><button class="dugme stresor">😴 Nisam spavao/la</button></div><button class="dugme" id="izdah" style="margin-top:2.6vh;width:100%">🌬️ 3 spora izdaha – ispusti zrak</button></div></div>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Alarm u mozgu (4 min).</b> Amigdala reaguje za djelić sekunde – brže nego što stignemo razmisliti. Prije 10.000 godina to nas je spašavalo od vuka. Danas isto reaguje na test – ali test nije vuk.">
 <div class="nad">Kako radi mozak</div><h2>Tvoj mozak misli da je test – vuk 🐺</h2><div class="mreza" style="grid-template-columns:repeat(4,1fr)"><div class="k korak"><span class="term">Amigdala</span><span class="em">🚨</span><b>Alarm</b><span>Za 0,1 sekundu procijeni opasnost i pali uzbunu – prije razmišljanja.</span></div><div class="k korak"><span class="term">Adrenalin</span><span class="em">⚡</span><b>Gas do daske</b><span>Srce brže, dah plići, mišići napeti. Tijelo se sprema da bježi ili se bori.</span></div><div class="k korak"><span class="term">Prefrontalni korteks</span><span class="em">🧠</span><b>Pilot se gasi</b><span>Dio koji pamti i razmišlja dobija manje „struje“. Zato „zaboraviš“ gradivo.</span></div><div class="k korak"><span class="term">Dobra vijest</span><span class="em">🔁</span><b>Ima prekidač</b><span>Sporo disanje šalje tijelu poruku „sigurno je“ – i pilot se vraća.</span></div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Stres nije samo loš (3 min).</b> Malo stresa pomaže (fokus, energija). Previše – blokira. Pitaj gdje su oni pred kontrolni. Cilj nije nula stresa, nego zelena zona.">
+<section class="slide " data-notes="<b>Srce uživo (3 min).</b> EKG trenutno juri (118). Pitaj: <i>„Kad vam srce ovako lupa?“</i> Klikni <b>Sporo disanje</b> – brojka polako pada, linija postaje mirna i tirkizna. Objasni: dug izdah aktivira vagusni nerv = kočnica. Možeš ponovo kliknuti Panika za poređenje.">
+<div class="nad">Srce pod lupom</div><h2 style="margin-bottom:3vh">Šta disanje radi tvom srcu?</h2><div class="scena" style="gap:4vw"><div class="k" style="width:min(54vw,900px);height:44vh;padding:1.5vh"><canvas id="ekg" style="width:100%;height:100%;display:block"></canvas></div><div style="max-width:28vw"><div class="brojka" id="bpm">118</div><div class="oznaka">otkucaja u minuti</div><p class="sub" id="ekgL" style="text-align:left;min-height:13vh">Alarm upaljen: srce juri, dah je plitak, misli se raspadaju.</p><div style="display:flex;gap:1vw;flex-wrap:wrap"><button class="dugme" id="panika">😱 Panika</button><button class="dugme" id="smiri">🌬️ Sporo disanje</button></div></div></div>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Zona performanse (3 min).</b> Malo stresa pomaže, previše blokira. Pitaj gdje su oni pred kontrolni.">
 <div class="nad">Zona performanse</div><h2>Malo stresa je gorivo. Previše – kočnica.</h2><div class="skala"><div class="korak" style="background:rgba(156,163,175,.25)">😴 Dosada<br><small style="font-weight:400">bez energije</small></div><div class="korak" style="background:rgba(52,211,153,.35)">🎯 Zelena zona<br><small style="font-weight:400">fokus, brzina, motivacija</small></div><div class="korak" style="background:rgba(251,191,36,.35)">😬 Napeto<br><small style="font-weight:400">greške, žurba</small></div><div class="korak" style="background:rgba(244,63,94,.4)">🤯 Blokada<br><small style="font-weight:400">„prazna glava“</small></div></div><p class="vel korak" style="margin-top:5vh">Cilj nije da stres nestane. Cilj je da ga <b class="grad">vratiš u zelenu zonu.</b></p>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Mit ili istina (5 min).</b> Glasanje rukama: lijeva = mit, desna = istina. Klik otkriva.">
-<div class="nad">Zagrijavanje</div><h2 style="margin-bottom:3vh">Mit ili istina?</h2><div class="mit"><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Ako sam nervozan/na, sigurno ću pasti.“</div><div class="pr">Sportisti pred finale osjećaju isto. Razlika je u tome šta urade s tim osjećajem.</div></div><i class="skr korak" data-pecat="0"></i><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Učenje cijelu noć pred test najviše pomaže.“</div><div class="pr">San „snima“ gradivo u pamćenje. Bez sna mozak zaboravlja i do 40% više.</div></div><i class="skr korak" data-pecat="1"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Sporo disanje može smiriti srce za manje od minute.“</div><div class="pr">Dug izdah aktivira „kočnicu“ nervnog sistema (vagusni nerv).</div></div><i class="skr korak" data-pecat="2"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Reći „uzbuđen/a sam“ umjesto „nervozan/na sam“ pomaže.“</div><div class="pr">Istraživanja pokazuju bolji rezultat – tijelo je isto, ali ga mozak tumači kao energiju.</div></div><i class="skr korak" data-pecat="3"></i></div>
+<section class="slide " data-korak data-notes="<b>Mit ili istina (5 min).</b> Lijeva ruka = mit, desna = istina. Klik otkriva pečat.">
+<div class="nad">Zagrijavanje</div><h2 style="margin-bottom:3vh">Mit ili istina?</h2><div class="mit"><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Ako sam nervozan/na, sigurno ću pasti.“</div><div class="pr">Sportisti pred finale osjećaju isto. Razlika je u tome šta urade s tim osjećajem.</div></div><i class="skr korak" data-pecat="0"></i><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Učenje cijelu noć pred test najviše pomaže.“</div><div class="pr">San „snima“ gradivo u pamćenje. Bez sna mozak zaboravlja mnogo više.</div></div><i class="skr korak" data-pecat="1"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Sporo disanje može smiriti srce za manje od minute.“</div><div class="pr">Dug izdah aktivira „kočnicu“ nervnog sistema (vagusni nerv).</div></div><i class="skr korak" data-pecat="2"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Reći „uzbuđen/a sam“ umjesto „nervozan/na sam“ pomaže.“</div><div class="pr">Tijelo je isto, ali ga mozak tumači kao energiju – i rezultat je bolji.</div></div><i class="skr korak" data-pecat="3"></i></div>
 </section>
 
-<section class="slide crna" data-notes="<b>Vježba disanja (3 min).</b> Ugasi svjetlo ako možeš. Svi prate krug 2–3 kruga (16 s po krugu). Pitaj poslije: <i>„Šta ste primijetili u tijelu?“</i> Ovo koriste specijalne jedinice i piloti (box breathing).">
+<section class="slide crna" data-notes="<b>Kutija za disanje (3 min).</b> Ugasi svjetlo ako možeš. Svi prate krug 2–3 kruga (16 s po krugu). Ovo koriste piloti i specijalne jedinice. Pitaj poslije: <i>„Šta ste primijetili u tijelu?“</i>">
 <div class="nad">Probajmo odmah, svi zajedno</div><h2 style="margin-bottom:3vh">Kutija za disanje 📦</h2><div class="dah-w"><div class="dah"></div><div class="dah-t"><span>udahni…</span><span>zadrži…</span><span>izdahni…</span><span>zadrži…</span></div></div><p class="sub">Krug raste = udah na nos · krug se smanjuje = polako izdah na usta</p>
 </section>
 
-<section class="slide " data-korak data-notes="<b>5-4-3-2-1 (3 min).</b> Tehnika uzemljenja kad misli „pobjegnu“. Uradite je zajedno, naglas ili u sebi. Svaki klik – sljedeći korak.">
-<div class="nad">Kad misli pobjegnu</div><h2>Trik 5 – 4 – 3 – 2 – 1</h2><div class="ruke"><div class="r korak"><span class="em">👀</span><b style="color:var(--cy);margin-right:1vw">5</b> stvari koje VIDIŠ</div><div class="r korak"><span class="em">✋</span><b style="color:var(--cy);margin-right:1vw">4</b> stvari koje možeš DODIRNUTI</div><div class="r korak"><span class="em">👂</span><b style="color:var(--cy);margin-right:1vw">3</b> zvuka koja ČUJEŠ</div><div class="r korak"><span class="em">👃</span><b style="color:var(--cy);margin-right:1vw">2</b> mirisa koja osjetiš</div><div class="r korak"><span class="em">💧</span><b style="color:var(--cy);margin-right:1vw">1</b> dubok udah i gutljaj vode</div></div>
+<section class="slide " data-korak data-notes="<b>5-4-3-2-1 (3 min).</b> Tehnika uzemljenja kad misli „pobjegnu“. Uradite je zajedno. Svaki klik – sljedeći korak.">
+<div class="nad">Kad misli pobjegnu</div><h2>Trik 5 – 4 – 3 – 2 – 1</h2><div class="ruke"><div class="r korak"><span class="em">👀</span><b style="color:var(--cy);margin-right:1vw">5</b>stvari koje VIDIŠ</div><div class="r korak"><span class="em">✋</span><b style="color:var(--cy);margin-right:1vw">4</b>stvari koje možeš DODIRNUTI</div><div class="r korak"><span class="em">👂</span><b style="color:var(--cy);margin-right:1vw">3</b>zvuka koja ČUJEŠ</div><div class="r korak"><span class="em">👃</span><b style="color:var(--cy);margin-right:1vw">2</b>mirisa koja osjetiš</div><div class="r korak"><span class="em">💧</span><b style="color:var(--cy);margin-right:1vw">1</b>dubok udah i gutljaj vode</div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Misli koje pojačavaju stres (4 min).</b> Pokaži lijevo misao-zamku, klikom desno zamjenu. Pitaj razred da sami predlože zamjenu prije otkrivanja.">
-<div class="nad">Trener u glavi</div><h2>Promijeni rečenicu – promijeni osjećaj</h2><div class="mreza" style="grid-template-columns:1fr 1fr"><div class="k korak" style="border-color:rgba(244,63,94,.5)"><span class="term" style="color:var(--crv)">Zamka</span><b>„Sigurno ću pasti.“</b></div><div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="term" style="color:var(--zel)">Trener</span><b>„Spremio/la sam ovo i ovo. Idem korak po korak.“</b></div><div class="k korak" style="border-color:rgba(244,63,94,.5)"><span class="term" style="color:var(--crv)">Zamka</span><b>„Svi su bolji od mene.“</b></div><div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="term" style="color:var(--zel)">Trener</span><b>„Poredim se sa sobom od prošlog mjeseca.“</b></div><div class="k korak" style="border-color:rgba(244,63,94,.5)"><span class="term" style="color:var(--crv)">Zamka</span><b>„Ako pogriješim, sramota.“</b></div><div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="term" style="color:var(--zel)">Trener</span><b>„Greška = informacija šta još vježbati.“</b></div></div>
+<section class="slide " data-korak data-notes="<b>Trener u glavi (4 min).</b> Pokaži zamku, pa pitaj razred da sami predlože zamjenu prije otkrivanja.">
+<div class="nad">Trener u glavi</div><h2>Promijeni rečenicu – promijeni osjećaj</h2><div class="mreza" style="grid-template-columns:1fr 1fr"><div class="k korak" style="border-color:rgba(251,113,133,.6)"><span class="term" style="color:var(--crv)">Zamka</span><b>„Sigurno ću pasti.“</b></div><div class="k korak" style="border-color:rgba(74,222,128,.6)"><span class="term" style="color:var(--zel)">Trener</span><b>„Spremio/la sam ovo i ovo. Idem korak po korak.“</b></div><div class="k korak" style="border-color:rgba(251,113,133,.6)"><span class="term" style="color:var(--crv)">Zamka</span><b>„Svi su bolji od mene.“</b></div><div class="k korak" style="border-color:rgba(74,222,128,.6)"><span class="term" style="color:var(--zel)">Trener</span><b>„Poredim se sa sobom od prošlog mjeseca.“</b></div><div class="k korak" style="border-color:rgba(251,113,133,.6)"><span class="term" style="color:var(--crv)">Zamka</span><b>„Ako pogriješim, sramota.“</b></div><div class="k korak" style="border-color:rgba(74,222,128,.6)"><span class="term" style="color:var(--zel)">Trener</span><b>„Greška = informacija šta još vježbati.“</b></div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Dilema (3 min).</b> Glasanje 1/2/3. Klik otkriva. Naglasi: preskočiti zadatak nije poraz, to je strategija.">
-<div></div><div class="dil-br">SITUACIJA</div><p class="dil-sit">Kontrolni iz matematike. Prvi zadatak ne znaš i osjećaš kako te hvata panika.</p><div class="tri" id="d1"><div class="op los"><b>1</b>Gledam u taj zadatak 15 minuta dok ne smislim.<small>Panika raste, vrijeme ističe, i lakše zadatke ne stigneš.</small></div><div class="op sred"><b>2</b>Pogledam šta piše kod druga.<small>Rizik + i dalje si u panici. Ne rješava stvar.</small></div><div class="op dob"><b>3</b>3 spora izdaha, preskočim, krenem od najlakšeg.<small>Lagani zadaci vraćaju samopouzdanje – a i mozak se „otključa“.</small></div></div><i class="skr korak" data-cilj="d1"></i>
+<section class="slide " data-korak data-notes="<b>Dilema (3 min).</b> Glasanje 1/2/3 prstima. Klik otkriva. Preskočiti zadatak nije poraz – to je strategija.">
+<div></div><div class="dil-br">SITUACIJA</div><p class="dil-sit">Kontrolni iz matematike. Prvi zadatak ne znaš i osjećaš kako te hvata panika.</p><div class="tri" id="d1"><div class="op los"><b>1</b>Gledam u taj zadatak 15 minuta dok ne smislim.<small>Panika raste, vrijeme ističe, a lakše zadatke ne stigneš.</small></div><div class="op sred"><b>2</b>Pogledam šta piše kod druga.<small>Rizik – i dalje si u panici. Ne rješava stvar.</small></div><div class="op dob"><b>3</b>3 spora izdaha, preskočim, krenem od najlakšeg.<small>Laki zadaci vraćaju samopouzdanje – i mozak se „otključa“.</small></div></div><i class="skr korak" data-cilj="d1"></i>
 </section>
 
-<section class="slide crna" data-korak data-notes="<b>10 sekundi tišine (1 min).</b> Klikni – počinje odbrojavanje. Poslije pitaj koliko je bilo teško biti 10 s bez telefona i misli.">
+<section class="slide crna" data-korak data-notes="<b>10 sekundi tišine.</b> Klikni – počinje odbrojavanje. Poslije pitaj koliko je bilo teško.">
 <div class="nad">Izazov</div><h2 style="margin-bottom:2vh">Izazov: <span class="grad">10 sekundi</span> tišine</h2><div class="tajmer" id="t5">10</div><div class="bar5"><i id="b5"></i></div><p class="sub korak" data-tajmer="10">Zatvori oči. Samo prati svoj dah. Ništa više.</p>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Komplet (4 min).</b> Neka svako izabere jedan alat koji će probati ove sedmice. Ako ima vremena – ispisati ga na papirić i staviti u pernicu.">
-<div class="nad">Tvoj komplet za preživljavanje</div><h2>5 alata koje nosiš uvijek sa sobom</h2><div class="zav"><div class="k korak"><span class="br">01</span><b>Kutija za disanje</b><span>4 – 4 – 4 – 4, dva kruga. Prije testa, odgovaranja, utakmice.</span></div><div class="k korak"><span class="br">02</span><b>5-4-3-2-1</b><span>Kad misli pobjegnu – vrati se u sobu.</span></div><div class="k korak"><span class="br">03</span><b>„Uzbuđen/a sam“</b><span>Ista energija, drugo ime – bolji rezultat.</span></div><div class="k korak"><span class="br">04</span><b>Spavanje > noćno učenje</b><span>8–10 sati sna = gradivo „snimljeno“.</span></div><div class="k korak"><span class="br">05</span><b>Reci nekome</b><span>Roditelj, razrednik, psiholog. Stres podijeljen je upola manji.</span></div><div class="k korak"><span class="br">06</span><b>…tvoj trik?</b><span>Šta tebi pomaže? Muzika, šetnja, sport?</span></div></div><p class="vel korak" style="margin-top:3vh">Ne moraš se riješiti treme. <b class="grad">Treba samo da je voziš ti.</b></p>
+<section class="slide " data-korak data-notes="<b>Komplet (4 min).</b> Neka svako izabere jedan alat koji će probati ove sedmice i zapiše ga na papirić za pernicu.">
+<div class="nad">Tvoj komplet za preživljavanje</div><h2>5 alata koje nosiš uvijek sa sobom</h2><div class="zav"><div class="k korak"><span class="br">01</span><b>Kutija za disanje</b><span>4 – 4 – 4 – 4, dva kruga. Prije testa, odgovaranja, utakmice.</span></div><div class="k korak"><span class="br">02</span><b>5-4-3-2-1</b><span>Kad misli pobjegnu – vrati se u sobu.</span></div><div class="k korak"><span class="br">03</span><b>„Uzbuđen/a sam“</b><span>Ista energija, drugo ime – bolji rezultat.</span></div><div class="k korak"><span class="br">04</span><b>Spavanje > noćno učenje</b><span>8–10 sati sna = gradivo „snimljeno“.</span></div><div class="k korak"><span class="br">05</span><b>Reci nekome</b><span>Roditelj, razrednik, psiholog. Podijeljen stres je upola manji.</span></div><div class="k korak"><span class="br">06</span><b>…tvoj trik?</b><span>Šta tebi pomaže? Muzika, šetnja, sport?</span></div></div><p class="vel korak" style="margin-top:3vh">Ne moraš se riješiti treme. <b class="grad">Treba samo da je voziš ti.</b></p>
 </section>
 
 <section class="slide crna" data-notes="<b>Završna misao.</b> Pauza 3 sekunde.">
 <p class="citat a a1" style="font-size:clamp(30px,4.2vw,70px)">Ti nisi tvoj stres.<br><span class="grad">Ti si onaj ko ga vozi.</span></p><p class="sub a a3">Ponekad je najhrabrija stvar – tri spora izdaha.</p>
 </section>
 
-<section class="slide " data-notes="<b>Hvala.</b> Podijeli papiriće za anonimna pitanja. Reci da tvoja vrata uvijek mogu pokucati ako stres traje danima.">
+<section class="slide " data-notes="<b>Hvala.</b> Podijeli papiriće za anonimna pitanja. Reci da mogu doći ako stres traje danima.">
 <h1 class="a a1 grad" style="font-size:clamp(50px,7vw,120px)">Hvala.</h1><p class="sub a a2">Imaš pitanje koje ne želiš postaviti naglas? Napiši ga na papirić – anonimno.</p><p class="sub a a3" style="opacity:.5">Kenan Vukalić · psiholog · JU OŠ „Stijena“ Cazin</p>
 </section>
 
@@ -276,7 +338,7 @@ document.addEventListener('keydown',function(e){var k=e.key;
   if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();naprijed()}
   else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();nazad()}
   else if(k==='f'||k==='F')fs();else if(k==='n'||k==='N')$('biljeske').classList.toggle('vid')});
-$('deck').addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
+$('deck').addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button,.biljeske,.ia'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
 $('prev').onclick=function(e){e.stopPropagation();nazad()};$('next').onclick=function(e){e.stopPropagation();naprijed()};
 var tx=0;addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
 addEventListener('touchend',function(e){var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60){d<0?naprijed():nazad()}});
@@ -287,6 +349,26 @@ document.addEventListener('fullscreenchange',fsu);document.addEventListener('web
 addEventListener('resize',function(){if(S[i].id==='sSirenje')velicina()});
 setTimeout(function(){$('pomoc').style.opacity=0},7000);
 prikazi((parseInt(location.hash.slice(1))||1)-1);
+})();
+</script>
+<script>
+(function(){document.querySelectorAll('.flip').forEach(function(f){f.addEventListener('click',function(){f.classList.toggle('okr')})});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(b)setTimeout(function(){b.blur()},0)},true)})();
+(function(){var $=function(i){return document.getElementById(i)};
+var mj=document.createElement('div');mj.className='mj';for(var k=0;k<20;k++){var s=document.createElement('span'),d=8+Math.random()*36;s.style.cssText='left:'+(Math.random()*100)+'%;width:'+d+'px;height:'+d+'px;animation-duration:'+(12+Math.random()*16)+'s;animation-delay:-'+(Math.random()*24)+'s';mj.appendChild(s)}document.body.appendChild(mj);
+var br=[0,0,0,0,0],st=document.querySelectorAll('#ank .stup');
+function crtajA(){var m=Math.max.apply(null,br.concat([1]));st.forEach(function(b,i){b.querySelector('i').style.height=(br[i]/m*100)+'%';b.querySelector('b').textContent=br[i]})}
+st.forEach(function(b,i){b.addEventListener('click',function(){br[i]++;crtajA()})});$('ankRes').onclick=function(){br=[0,0,0,0,0];crtajA()};
+var v=0,bal=$('balon'),iv,sts=document.querySelectorAll('.stresor');
+function bR(){bal.style.setProperty('--s',(1+v*.2).toFixed(2));bal.style.setProperty('--h',Math.max(0,185-v*36));$('balonW').classList.toggle('puca',v>=5);$('balonTxt').textContent=v>=5?'🤯':v>=3?'😰':v>=1?'😐':'😌';$('balonL').textContent=v>=5?'BLOKADA! Glava je „prazna“.':v>=3?'Napeto…':v>=1?'Još je ok':'Mirno'}
+sts.forEach(function(b){b.addEventListener('click',function(){if(b.classList.contains('uzet'))return;b.classList.add('uzet');v++;bR()})});
+$('izdah').onclick=function(){clearInterval(iv);iv=setInterval(function(){if(v<=0){clearInterval(iv);sts.forEach(function(b){b.classList.remove('uzet')});bR();return}v--;bR();$('balonTxt').textContent='🌬️'},1100)};bR();
+var c=$('ekg'),x=c.getContext('2d'),bpm=118,cilj=118,ph=0,buf=[];
+function ob(p){if(p<.08)return 0;if(p<.14)return .12*Math.sin((p-.08)/.06*Math.PI);if(p<.2)return 0;if(p<.22)return -(p-.2)/.02*.18;if(p<.25)return -.18+(p-.22)/.03*1.18;if(p<.28)return 1-(p-.25)/.03*1.35;if(p<.31)return -.35+(p-.28)/.03*.35;if(p<.42)return 0;if(p<.56)return .25*Math.sin((p-.42)/.14*Math.PI);return 0}
+function ekg(){requestAnimationFrame(ekg);if(!c.closest('.slide').classList.contains('on'))return;var w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==h){c.width=w;c.height=h;buf=[]}
+bpm+=(cilj-bpm)*.012;for(var s=0;s<3;s++){ph=(ph+bpm/60/180)%1;buf.push(ob(ph))}while(buf.length>w)buf.shift();
+x.clearRect(0,0,w,h);var col=bpm>95?'#fb7185':bpm>80?'#fde68a':'#5eead4';x.strokeStyle=col;x.lineWidth=3;x.shadowColor=col;x.shadowBlur=16;x.beginPath();for(var i=0;i<buf.length;i++){var yy=h*.62-buf[i]*h*.48;i?x.lineTo(i,yy):x.moveTo(i,yy)}x.stroke();$('bpm').textContent=Math.round(bpm);$('bpm').style.color=col}
+ekg();$('panika').onclick=function(){cilj=125;$('ekgL').textContent='Alarm upaljen: srce juri, dah je plitak, misli se raspadaju.'};$('smiri').onclick=function(){cilj=64;$('ekgL').textContent='Dugi, spori izdasi pritiskaju „kočnicu“ – srce se smiruje, pilot se vraća.'};
 })();
 </script>
 </body></html>

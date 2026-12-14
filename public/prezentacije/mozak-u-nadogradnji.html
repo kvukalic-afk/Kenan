@@ -168,45 +168,103 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
 .navbtn{position:fixed;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#ccc;font-size:26px;cursor:pointer;z-index:10}#prev{left:12px}#next{right:12px}
 #fsBtn{position:fixed;top:14px;right:14px;z-index:30;width:56px;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font-size:28px;cursor:pointer}
 @media print{#fsBtn,.navbtn{display:none}}
+
+/* ===== zajedničko: interaktivno ===== */
+.dugme{font-family:inherit;font-weight:700;font-size:clamp(14px,1.35vw,21px);padding:1.4vh 1.5vw;cursor:pointer;transition:transform .15s,background .3s}
+.dugme:active{transform:scale(.94)}
+.pluta{display:inline-block;animation:pluta 4s ease-in-out infinite}@keyframes pluta{50%{transform:translateY(-2vh) rotate(3deg)}}
+.flipm{display:grid;gap:1.4vw;width:100%;max-width:1450px}
+.flip{perspective:1400px;height:var(--fh,24vh);cursor:pointer}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.3,1.35,.5,1);transform-style:preserve-3d}
+.flip.okr .in{transform:rotateY(180deg)}
+.flip .k.fr,.flip .k.bk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;rotate:0deg}
+.flip .k.fr,.flip .k.bk{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.flip .k.fr{transform:rotateY(0deg)}.flip .k.bk{transform:rotateY(180deg)}
+.flip .hint{position:absolute;bottom:1.2vh;right:1.2vw;font-size:12px;opacity:.55}
+.flip:hover .in{translate:0 -4px}
+
+:root{--bg:#fdf8ee;--lj:#6d28d9;--roz:#e11d48;--cy:#0369a1;--zel:#15803d;--zut:#ca8a04;--crv:#dc2626;--siva:#64748b}
+html,body{color:#1e293b;background:#fdf8ee}
+h1,h2{font-family:"Comic Sans MS","Chalkboard SE","Segoe Print",cursive;letter-spacing:0;color:#1e293b}
+.slide{background:#fdf8ee}
+.slide:before{inset:0;animation:none;background:linear-gradient(90deg,transparent 6vw,rgba(225,29,72,.35) 6vw,rgba(225,29,72,.35) calc(6vw + 2px),transparent calc(6vw + 2px)),repeating-linear-gradient(180deg,transparent 0 37px,rgba(3,105,161,.12) 37px 38px)}
+.slide:after{background:radial-gradient(circle at 3vw 20vh,#e7e0d0 0 9px,transparent 10px),radial-gradient(circle at 3vw 50vh,#e7e0d0 0 9px,transparent 10px),radial-gradient(circle at 3vw 80vh,#e7e0d0 0 9px,transparent 10px)}
+.grad{background:linear-gradient(transparent 55%,#fde047 55%,#fde047 92%,transparent 92%)!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:inherit!important;padding:0 .12em}
+.glitch:before,.glitch:after,.kursor{display:none!important}
+.nad{color:#e11d48;font-family:"Comic Sans MS",cursive;letter-spacing:.08em}.nad:before{content:"✏️ "}
+.k{position:relative;background:#fef3c7;border:none;border-radius:4px;box-shadow:0 14px 26px rgba(0,0,0,.12);rotate:-1.2deg}
+.k:nth-child(2n){background:#dbeafe;rotate:1.1deg}.k:nth-child(3n){background:#dcfce7;rotate:-.6deg}.k:nth-child(4n){background:#fce7f3;rotate:1.4deg}
+.k:before{content:"";position:absolute;top:-11px;left:50%;width:76px;height:22px;background:rgba(253,224,71,.65);transform:translateX(-50%) rotate(-3deg)}
+.k b{font-family:"Comic Sans MS",cursive}
+.mk,.tri .op,.dil .op,.ruke .r{background:#fff;border:2px solid #cbd5e1;box-shadow:4px 4px 0 #cbd5e1}
+.ruke .r{border-radius:12px}
+.ja{color:#fff}
+.dil-sit,.citat{font-family:"Comic Sans MS",cursive}
+.crna{background:#1f3a2e!important;color:#f1f5f9;box-shadow:inset 0 0 0 16px #8b5a2b,inset 0 0 0 20px #6b4420}
+.crna:before{display:block!important;inset:0;animation:none;background:radial-gradient(ellipse at center,rgba(255,255,255,.07),transparent 70%)}
+.crna h2,.crna .citat{color:#f1f5f9;font-family:"Comic Sans MS",cursive}
+.crna .grad{background:none!important;color:#fde047!important;text-decoration:underline wavy #fde047 3px;text-underline-offset:8px}
+.crna .tajmer{background:none;color:#fde047;-webkit-text-fill-color:#fde047;font-family:"Comic Sans MS",cursive}
+.crna .nad{color:#fda4af}
+.dugme{background:#fff;color:#1e293b;border:2px solid #1e293b;border-radius:12px;box-shadow:4px 4px 0 #1e293b}
+.dugme:hover{background:#fef9c3}
+.navbtn{background:rgba(0,0,0,.06);color:#475569}#fsBtn{background:#fff;color:#334155;border-color:#cbd5e1}.brojac,.pomoc{color:#64748b}
+.traka{background:repeating-linear-gradient(90deg,#6d28d9 0 20px,#e11d48 20px 40px);height:5px}
+.load{height:24px;border:3px solid #1e293b;border-radius:12px;overflow:hidden;background:#fff}
+.load i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,#6d28d9 0 14px,#8b5cf6 14px 28px)}
+.on .load i{animation:load 4s 1s ease-out forwards}@keyframes load{to{width:100%}}
+.mem{display:grid;grid-template-columns:repeat(6,1fr);gap:1vw;width:min(90vw,1300px)}
+.rij{background:#fff;border:2px solid #1e293b;border-radius:12px;padding:2.4vh .5vw;text-align:center;font:700 clamp(16px,1.6vw,26px) "Comic Sans MS",cursive;box-shadow:3px 3px 0 #1e293b;transition:.4s}
+.rij.vid3{background:#fef9c3;transform:rotate(-1.5deg) scale(1.04)}
+.memSat{font:700 clamp(18px,2vw,32px) "Comic Sans MS",cursive;margin:2.4vh 0;color:#6d28d9}
+.neur{width:min(80vw,1000px);height:auto}
+#stz{transition:stroke-width .5s}
+.stzL{font:700 clamp(20px,2.4vw,38px) "Comic Sans MS",cursive;color:#6d28d9;min-height:5vh}
+.kriva{width:min(84vw,1150px);height:auto}
+.kriva text{font-family:"Comic Sans MS",cursive;font-size:24px;fill:#334155}
+.on .krv{stroke-dasharray:1400;stroke-dashoffset:1400;animation:crt 2.6s .4s forwards}@keyframes crt{to{stroke-dashoffset:0}}
+.krz{stroke-dasharray:2400;stroke-dashoffset:2400;transition:stroke-dashoffset 3.2s ease}.vid .krz{stroke-dashoffset:0}
 </style></head><body>
 <div class="deck" id="deck">
 <canvas id="platno" style="display:none"></canvas>
-<section class="slide " data-notes="<b>Naslovna.</b> Reci: <i>„Niko vas nikad nije učio KAKO se uči. Danas je taj dan.“</i>">
-<div class="nad a a1">Razredni čas · 6–9. razred</div>
-<h1 class="a a2" style="font-size:clamp(54px,9vw,160px)"><span class="grad glitch" data-t="Mozak u nadogradnji">Mozak u nadogradnji</span><span class="kursor"></span></h1>
-<div class="sub a a3">Kako učiti kraće, a zapamtiti više – trikovi koje koriste najbolji studenti svijeta.</div>
+<section class="slide " id="sNaslov" data-notes="<b>Naslovna.</b> Pusti da se „instalacija“ napuni do 100%. Reci: <i>„Niko vas nikad nije učio KAKO se uči. Danas je taj dan – instaliramo nadogradnju.“</i>">
+<div class="nad a a1">Razredni čas · 6–9. razred</div><div class="a a2"><span class="pluta" style="font-size:13vh">🧠</span></div><h1 class="a a2" style="font-size:clamp(50px,8vw,140px)">Mozak u <span class="grad">nadogradnji</span></h1><div class="a a3" style="width:min(60vw,700px);margin-top:3vh"><div class="load"><i></i></div><div style="margin-top:1.2vh;font:700 clamp(14px,1.4vw,22px) Consolas,monospace">⚙️ Instaliram: pametno učenje… <b id="ldp">0</b>%</div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Ruke gore (2 min).</b> Većina će dići ruke. Reci: <i>„Ovo su najčešće i – nažalost – najslabije metode. Imamo bolje.“</i>">
+<section class="slide " data-korak data-notes="<b>Ruke gore (2 min).</b> Većina će dići ruke. Reci: <i>„Ovo su najčešće – i nažalost najslabije – metode. Imamo bolje.“</i>">
 <div class="nad">Iskreno, bez imena</div><h2>Podigni ruku ako…</h2><div class="ruke"><div class="r korak"><span class="em">📖</span>…učiš tako što čitaš lekciju više puta</div><div class="r korak"><span class="em">🖍️</span>…podvlačiš skoro sve markerom</div><div class="r korak"><span class="em">📱</span>…učiš uz telefon pored sebe</div><div class="r korak"><span class="em">😩</span>…naučiš, a za 3 dana ne znaš ništa</div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Neuroplastičnost (3 min).</b> Svaki put kad nešto vježbaš, veza između neurona jača – kao staza kroz travu: što više hodaš, to je jasnija. Mozak u 6–9. razredu se intenzivno „prepravlja“ – ovo je savršeno vrijeme za navike.">
-<div class="nad">Kako radi mozak</div><h2>Mozak je kao staza kroz travu 🌿</h2><div class="mreza" style="grid-template-columns:repeat(3,1fr)"><div class="k korak"><span class="term">1. put</span><span class="em">🌱</span><b>Jedva vidljiva</b><span>Prvi put kad učiš – veza je slaba i brzo nestaje.</span></div><div class="k korak"><span class="term">5. put</span><span class="em">🥾</span><b>Utabana staza</b><span>Svako prisjećanje jača vezu između neurona.</span></div><div class="k korak"><span class="term">20. put</span><span class="em">🛣️</span><b>Autoput</b><span>Vještina postaje automatska – kao vožnja bicikla.</span></div></div><p class="vel korak" style="margin-top:4vh">Pamet nije nešto što imaš. <b class="grad">To je nešto što gradiš.</b></p>
+<section class="slide " data-korak data-notes="<b>Igra pamćenja (5 min).</b> Svi spuste olovke. Klikni <b>Kreni</b> – 20 s samo gledaju. Kad riječi nestanu, 1 minuta da napišu sve čega se sjećaju. Klikni <b>Otkrij</b>. Pitaj: ko ima 5+? 8+? Koje su najlakše? (obično prve i posljednje). Klikni dalje za trik priče – pa ponovi igru: rezultat raste!">
+<div class="nad">Igra pamćenja</div><h2 style="margin-bottom:2vh">Koliko riječi zapamtiš za 20 sekundi?</h2><div class="mem" id="mem"><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div><div class="rij">?</div></div><div class="memSat" id="memSat">Spremni? Olovke dolje! ✋</div><div style="display:flex;gap:1vw"><button class="dugme" id="memStart">▶ Kreni – 20 sekundi</button><button class="dugme" id="memShow">👀 Otkrij riječi</button></div><p class="vel korak" style="margin-top:3vh">💡 Trik: poveži ih u <b class="grad">ludu priču</b> – 🔑 ključ otvara 🐘 slona koji pleše po 🌧️ kiši i jede 🍕 pizzu…</p>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Kriva zaboravljanja (3 min).</b> Ebbinghaus: bez ponavljanja za dan zaboravimo veliki dio. Svako ponavljanje „podiže“ krivu i ona pada sporije.">
-<div class="nad">Kriva zaboravljanja</div><h2>Za 24 sata zaboraviš više od pola</h2><div class="skala"><div class="korak" style="background:rgba(52,211,153,.4)">Danas<br>100%</div><div class="korak" style="background:rgba(251,191,36,.35)">Sutra<br>~40%</div><div class="korak" style="background:rgba(244,63,94,.35)">Za 7 dana<br>~20%</div><div class="korak" style="background:rgba(244,63,94,.5)">Za mjesec<br>~10%</div></div><p class="vel korak" style="margin-top:5vh">Rješenje? Ne učiti duže – nego <b class="grad">ponoviti u pravo vrijeme.</b></p>
+<section class="slide " data-korak data-notes="<b>Staza u mozgu (3 min).</b> Klikći <b>Ponovi jednom</b> i pitaj razred da broje. Impuls putuje, staza se podebljava. Na 5 postaje utabana, na 15 autoput. Poenta: vještina = broj ponavljanja, ne talenat.">
+<div class="nad">Kako radi mozak</div><h2 style="margin-bottom:1vh">Svako ponavljanje utabava stazu 🌿</h2><svg class="neur" viewBox="0 0 900 300"><g transform="translate(110 150)"><line x1="0" y1="0" x2="67" y2="21" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="33" y2="62" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="-21" y2="67" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="-62" y2="33" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="-67" y2="-21" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="-33" y2="-62" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="21" y2="-67" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="62" y2="-33" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><circle r="42" fill="#c4b5fd" stroke="#6d28d9" stroke-width="5"/><circle r="14" fill="#6d28d9"/></g><g transform="translate(790 150)"><line x1="0" y1="0" x2="67" y2="21" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="33" y2="62" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="-21" y2="67" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="-62" y2="33" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="-67" y2="-21" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="-33" y2="-62" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="21" y2="-67" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="0" x2="62" y2="-33" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/><circle r="42" fill="#c4b5fd" stroke="#6d28d9" stroke-width="5"/><circle r="14" fill="#6d28d9"/></g><path id="stz" d="M165 150 C 330 20, 570 280, 735 150" fill="none" stroke="#6d28d9" stroke-linecap="round"/><circle r="11" fill="#fde047" stroke="#6d28d9" stroke-width="3" opacity="0"><animateMotion id="imp" dur=".9s" begin="indefinite" path="M165 150 C 330 20, 570 280, 735 150"/><animate attributeName="opacity" values="1;1;0" dur=".9s" begin="imp.begin"/></circle><text x="110" y="290" text-anchor="middle" font-family="Comic Sans MS" font-size="22" fill="#334155">neuron A</text><text x="790" y="290" text-anchor="middle" font-family="Comic Sans MS" font-size="22" fill="#334155">neuron B</text></svg><div style="font:700 clamp(14px,1.3vw,20px) Consolas,monospace">Ponavljanja: <b id="stzN">0</b></div><div class="stzL" id="stzL"></div><div style="display:flex;gap:1vw;margin-top:1.4vh"><button class="dugme" id="stz1">🔁 Ponovi jednom</button><button class="dugme" id="stz5">⏩ Ponovi 5×</button><button class="dugme" id="stz0">↺ Ispočetka</button></div><p class="vel korak" style="margin-top:2.5vh">Pamet nije nešto što imaš. <b class="grad">To je nešto što gradiš.</b></p>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Kriva zaboravljanja (3 min).</b> Crvena linija se sama nacrta: bez ponavljanja brzo zaboravljamo (Ebbinghaus). Klikni – zelena linija: svako ponavljanje „podigne“ pamćenje i ono pada sve sporije.">
+<div class="nad">Kriva zaboravljanja</div><h2 style="margin-bottom:2vh">Šta se desi s gradivom poslije testa?</h2><svg class="kriva" viewBox="0 0 1000 430"><line x1="70" y1="25" x2="70" y2="370" stroke="#334155" stroke-width="3"/><line x1="70" y1="370" x2="970" y2="370" stroke="#334155" stroke-width="3"/><text x="8" y="48">100%</text><text x="25" y="372">0%</text><text x="70" y="408" text-anchor="middle">danas</text><text x="210" y="408" text-anchor="middle">1 dan</text><text x="430" y="408" text-anchor="middle">3 dana</text><text x="710" y="408" text-anchor="middle">7 dana</text><text x="930" y="408" text-anchor="middle">mjesec</text><path class="krv" d="M70 40 C 120 260, 270 320, 950 352" stroke="#dc2626" stroke-width="7" fill="none" stroke-linecap="round"/><text x="770" y="320" fill="#dc2626" style="fill:#dc2626">bez ponavljanja 😬</text><g class="korak"><path class="krz" d="M70 40 C 110 150,160 170,210 176 L210 45 C 270 120,340 136,430 142 L430 45 C 530 86,630 100,710 106 L710 45 C 810 62,890 70,950 72" stroke="#15803d" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="600" y="30" style="fill:#15803d">s ponavljanjem 1 – 3 – 7 😎</text></g></svg><p class="vel korak" style="margin-top:2vh">Ne učiti duže – nego <b class="grad">ponoviti u pravo vrijeme.</b></p>
 </section>
 
 <section class="slide " data-korak data-notes="<b>Mit ili istina (5 min).</b> Lijeva ruka = mit, desna = istina.">
-<div class="nad">Zagrijavanje</div><h2 style="margin-bottom:3vh">Mit ili istina?</h2><div class="mit"><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Višestruko čitanje je najbolji način učenja.“</div><div class="pr">Stvara osjećaj „znam ovo“, ali mozak samo prepoznaje, ne pamti.</div></div><i class="skr korak" data-pecat="0"></i><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Mogu učiti i dopisivati se istovremeno.“</div><div class="pr">Mozak ne radi dvije stvari – stalno se prebacuje i gubi do 40% učinka.</div></div><i class="skr korak" data-pecat="1"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Testirati samog sebe je bolje od ponovnog čitanja.“</div><div class="pr">Svako prisjećanje „utabava stazu“. To je najjači trik u nauci o učenju.</div></div><i class="skr korak" data-pecat="2"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Kratka šetnja ili vježba poboljšava pamćenje.“</div><div class="pr">Kretanje povećava protok krvi i kisika u mozak.</div></div><i class="skr korak" data-pecat="3"></i></div>
+<div class="nad">Zagrijavanje</div><h2 style="margin-bottom:3vh">Mit ili istina?</h2><div class="mit"><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Višestruko čitanje je najbolji način učenja.“</div><div class="pr">Stvara osjećaj „znam ovo“, ali mozak samo prepoznaje, ne pamti.</div></div><i class="skr korak" data-pecat="0"></i><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Mogu učiti i dopisivati se istovremeno.“</div><div class="pr">Mozak se stalno prebacuje i gubi mnogo učinka.</div></div><i class="skr korak" data-pecat="1"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Testirati samog sebe je bolje od ponovnog čitanja.“</div><div class="pr">Svako prisjećanje „utabava stazu“. Najjači trik u nauci o učenju.</div></div><i class="skr korak" data-pecat="2"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Kratka šetnja ili vježba poboljšava pamćenje.“</div><div class="pr">Kretanje povećava protok krvi i kisika u mozak.</div></div><i class="skr korak" data-pecat="3"></i></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Supermoći učenja (6 min).</b> Svaku karticu objasni kratkim primjerom iz njihovih predmeta (historija, biologija, engleski).">
-<div class="nad">Nauka kaže</div><h2>4 supermoći učenja</h2><div class="mreza" style="grid-template-columns:repeat(4,1fr)"><div class="k korak"><span class="term">Aktivno prisjećanje</span><span class="em">🧠</span><b>Zatvori knjigu</b><span>Pročitaj, zatvori i napiši sve čega se sjećaš. Onda provjeri.</span></div><div class="k korak"><span class="term">Raspoređeno ponavljanje</span><span class="em">📅</span><b>1 – 3 – 7</b><span>Ponovi nakon 1 dana, 3 dana, 7 dana. Kratko, ali redovno.</span></div><div class="k korak"><span class="term">Feynman tehnika</span><span class="em">👶</span><b>Objasni mlađem</b><span>Ako to možeš objasniti sestri iz 3. razreda – stvarno znaš.</span></div><div class="k korak"><span class="term">Pomodoro</span><span class="em">🍅</span><b>25 + 5</b><span>25 minuta fokus bez telefona, 5 minuta pauza.</span></div></div>
+<section class="slide " data-korak data-notes="<b>4 supermoći (6 min).</b> Pokaži karticu po karticu. Prije nego <b>klikneš na karticu</b> (okrene se), pitaj razred: <i>„Kako biste ovo primijenili na biologiju / engleski?“</i> Pozadi je konkretan primjer.">
+<div class="nad">Nauka kaže</div><h2 style="margin-bottom:2vh">4 supermoći učenja</h2><p class="sub" style="margin:-1vh 0 2.5vh">👆 klikni karticu da vidiš kako se koristi</p><div class="flipm" style="grid-template-columns:repeat(4,1fr);--fh:34vh"><div class="flip ia korak"><div class="in"><div class="k fr"><span class="term">Aktivno prisjećanje</span><span class="em">🧠</span><b>Zatvori knjigu</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Probaj ovako</span><span>Pročitaj 1 stranu historije, zatvori knjigu i napiši 5 stvari koje pamtiš. Onda provjeri šta fali.</span></div></div></div><div class="flip ia korak"><div class="in"><div class="k fr"><span class="term">Raspoređeno ponavljanje</span><span class="em">📅</span><b>1 – 3 – 7</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Probaj ovako</span><span>Danas 10 riječi iz engleskog. Sutra 5 min, za 3 dana 5 min, za sedmicu 5 min. Gotovo!</span></div></div></div><div class="flip ia korak"><div class="in"><div class="k fr"><span class="term">Feynman tehnika</span><span class="em">👶</span><b>Objasni mlađem</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Probaj ovako</span><span>Objasni fotosintezu bratu iz 3. razreda: biljka „kuha“ hranu od sunca, vode i zraka.</span></div></div></div><div class="flip ia korak"><div class="in"><div class="k fr"><span class="term">Pomodoro</span><span class="em">🍅</span><b>25 + 5</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Probaj ovako</span><span>Tajmer na 25 minuta, telefon u drugu sobu. Zazvoni → 5 min pauze → ponovi.</span></div></div></div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Feynman izazov (4 min).</b> U parovima: jedan za 30 s objasni nešto iz zadnje lekcije „kao petogodišnjaku“, drugi postavlja pitanje „zašto?“. Zamijene se.">
+<section class="slide " data-korak data-notes="<b>Feynman izazov (4 min).</b> U parovima: jedan za 30 s objasni nešto iz zadnje lekcije „kao petogodišnjaku“, drugi pita „zašto?“. Zamjena.">
 <div class="nad">Probaj odmah</div><p class="citat korak" style="font-size:clamp(30px,4vw,64px)">Objasni drugu pored sebe<br><span class="grad">kao da ima 5 godina.</span></p><p class="sub korak">Tema: bilo šta iz zadnjeg časa · 30 sekundi · onda zamjena</p>
 </section>
 
-<section class="slide crna" data-korak data-notes="<b>Tajmer 30 s.</b> Klikni kad prvi par počne. Pa ponovi slajd (strelica lijevo pa desno) za drugog.">
+<section class="slide crna" data-korak data-notes="<b>Tajmer 30 s.</b> Za drugi krug: strelica lijevo pa desno.">
 <div class="nad">Izazov</div><h2 style="margin-bottom:2vh">Feynman: <span class="grad">30 sekundi</span></h2><div class="tajmer" id="t5">30</div><div class="bar5"><i id="b5"></i></div><p class="sub korak" data-tajmer="30">Kreni! Bez gledanja u svesku.</p>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Telefon (3 min).</b> Istraživanja pokazuju da i sam telefon na stolu, ugašen ekranom nadolje, smanjuje koncentraciju. Pitaj: <i>„Gdje vam je telefon dok učite?“</i>">
-<div class="nad">Neprijatelj broj 1</div><div class="vs"><div class="k korak" style="border-color:rgba(244,63,94,.5)"><span class="em">📱</span><b>Telefon na stolu</b><span>Mozak ga „čuva na oku“. Svaka notifikacija = do 20 minuta da se vratiš u fokus.</span></div><div class="ili korak">VS</div><div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="em">🚪</span><b>Telefon u drugoj sobi</b><span>Bolja koncentracija, brže učenje – i više slobodnog vremena poslije.</span></div></div>
+<section class="slide " data-korak data-notes="<b>Telefon (3 min).</b> I telefon na stolu, ekranom nadolje, smanjuje koncentraciju. Pitaj: <i>„Gdje vam je telefon dok učite?“</i>">
+<div class="nad">Neprijatelj broj 1</div><div class="vs"><div class="k korak"><span class="em">📱</span><b>Telefon na stolu</b><span>Mozak ga „čuva na oku“. Svaka notifikacija = i do 20 minuta da se vratiš u fokus.</span></div><div class="ili korak">VS</div><div class="k korak"><span class="em">🚪</span><b>Telefon u drugoj sobi</b><span>Bolja koncentracija, brže učenje – i više slobodnog vremena poslije.</span></div></div>
 </section>
 
 <section class="slide " data-korak data-notes="<b>Dilema (3 min).</b> Glasanje 1/2/3.">
@@ -214,14 +272,14 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
 </section>
 
 <section class="slide " data-korak data-notes="<b>Plan (3 min).</b> Neka svako zapiše JEDAN trik koji će probati ove sedmice. Za 2 sedmice pitaj kako je prošlo.">
-<div class="nad">Tvoj plan učenja</div><h2>Od sutra probaj ovo</h2><div class="zav"><div class="k korak"><span class="br">01</span><b>Telefon van sobe</b><span>Samo dok učiš. Poslije – nagrada.</span></div><div class="k korak"><span class="br">02</span><b>25 + 5</b><span>Jedan pomodoro po predmetu je već dobar početak.</span></div><div class="k korak"><span class="br">03</span><b>Zatvori knjigu</b><span>Napiši šta pamtiš. Pa provjeri šta fali.</span></div><div class="k korak"><span class="br">04</span><b>1 – 3 – 7</b><span>Upiši ponavljanje u kalendar/svesku.</span></div><div class="k korak"><span class="br">05</span><b>Objasni nekome</b><span>Roditelju, bratu, drugu – ili ogledalu.</span></div><div class="k korak"><span class="br">06</span><b>Spavaj</b><span>San je „dugme za snimanje“ gradiva.</span></div></div><p class="vel korak" style="margin-top:3vh">Nisi „loš/a za matematiku“. <b class="grad">Samo još nisi utabao/la stazu.</b></p>
+<div class="nad">Tvoj plan učenja</div><h2>Od sutra probaj ovo</h2><div class="zav"><div class="k korak"><span class="br">01</span><b>Telefon van sobe</b><span>Samo dok učiš. Poslije – nagrada.</span></div><div class="k korak"><span class="br">02</span><b>25 + 5</b><span>Jedan pomodoro po predmetu je već dobar početak.</span></div><div class="k korak"><span class="br">03</span><b>Zatvori knjigu</b><span>Napiši šta pamtiš. Pa provjeri šta fali.</span></div><div class="k korak"><span class="br">04</span><b>1 – 3 – 7</b><span>Upiši ponavljanja u kalendar ili svesku.</span></div><div class="k korak"><span class="br">05</span><b>Objasni nekome</b><span>Roditelju, bratu, drugu – ili ogledalu.</span></div><div class="k korak"><span class="br">06</span><b>Spavaj</b><span>San je „dugme za snimanje“ gradiva.</span></div></div><p class="vel korak" style="margin-top:3vh">Nisi „loš/a za matematiku“. <b class="grad">Samo još nisi utabao/la stazu.</b></p>
 </section>
 
-<section class="slide crna" data-notes="<b>Završna misao.</b> Carol Dweck – mentalitet rasta. Naglasi riječ JOŠ.">
+<section class="slide crna" data-notes="<b>Završna misao.</b> Mentalitet rasta (Carol Dweck). Naglasi riječ JOŠ.">
 <p class="citat a a1" style="font-size:clamp(30px,4.2vw,70px)">Ne „nisam pametan/na“.<br><span class="grad">Nego: „još nisam naučio/la“.</span></p><p class="sub a a3">Riječ „još“ mijenja sve.</p>
 </section>
 
-<section class="slide " data-notes="<b>Hvala.</b> Ponudi da pomogneš onima koji žele napraviti plan učenja.">
+<section class="slide " data-notes="<b>Hvala.</b> Ponudi pomoć onima koji žele napraviti plan učenja.">
 <h1 class="a a1 grad" style="font-size:clamp(50px,7vw,120px)">Hvala.</h1><p class="sub a a2">Imaš pitanje koje ne želiš postaviti naglas? Napiši ga na papirić – anonimno.</p><p class="sub a a3" style="opacity:.5">Kenan Vukalić · psiholog · JU OŠ „Stijena“ Cazin</p>
 </section>
 
@@ -276,7 +334,7 @@ document.addEventListener('keydown',function(e){var k=e.key;
   if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();naprijed()}
   else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();nazad()}
   else if(k==='f'||k==='F')fs();else if(k==='n'||k==='N')$('biljeske').classList.toggle('vid')});
-$('deck').addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
+$('deck').addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button,.biljeske,.ia'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
 $('prev').onclick=function(e){e.stopPropagation();nazad()};$('next').onclick=function(e){e.stopPropagation();naprijed()};
 var tx=0;addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
 addEventListener('touchend',function(e){var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60){d<0?naprijed():nazad()}});
@@ -287,6 +345,19 @@ document.addEventListener('fullscreenchange',fsu);document.addEventListener('web
 addEventListener('resize',function(){if(S[i].id==='sSirenje')velicina()});
 setTimeout(function(){$('pomoc').style.opacity=0},7000);
 prikazi((parseInt(location.hash.slice(1))||1)-1);
+})();
+</script>
+<script>
+(function(){document.querySelectorAll('.flip').forEach(function(f){f.addEventListener('click',function(){f.classList.toggle('okr')})});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(b)setTimeout(function(){b.blur()},0)},true)})();
+(function(){var $=function(i){return document.getElementById(i)};
+var ld=0;setInterval(function(){var s=document.querySelector('.slide.on');if(s&&s.id==='sNaslov'&&ld<100){ld++;$('ldp').textContent=ld}},45);
+var W=['🔑 ključ','🐘 slon','🌧️ kiša','🍕 pizza','🎸 gitara','🌉 most','🐱 mačka','⏰ sat','🚀 raketa','🍎 jabuka','🌊 more','📕 knjiga'],cells=document.querySelectorAll('#mem .rij'),mt;
+function pokazi(){cells.forEach(function(c,i){c.textContent=W[i];c.classList.add('vid3')})}
+$('memStart').onclick=function(){clearInterval(mt);var t=20;pokazi();$('memSat').textContent='⏳ '+t+' s – samo gledaj, ne piši!';mt=setInterval(function(){t--;$('memSat').textContent='⏳ '+t+' s – samo gledaj, ne piši!';if(t<=0){clearInterval(mt);cells.forEach(function(c){c.textContent='?';c.classList.remove('vid3')});$('memSat').textContent='✍️ Sad napiši sve riječi kojih se sjećaš!'}},1000)};
+$('memShow').onclick=function(){clearInterval(mt);pokazi();$('memSat').textContent='🎯 Koliko si ih pogodio/la?'};
+var n=0;function stz(d){n=Math.max(0,n+d);var p=$('stz');p.setAttribute('stroke-width',Math.min(3+n*1.1,28));p.setAttribute('stroke-dasharray',n<5?'4 14':n<15?'20 7':'none');p.style.filter='drop-shadow(0 0 '+Math.min(n*1.4,22)+'px rgba(109,40,217,.55))';$('stzN').textContent=n;$('stzL').textContent=n===0?'Nova informacija – staze još nema':n<5?'🌱 Jedva vidljiva staza – lako se zaboravi':n<15?'🥾 Utabana staza – sve lakše se sjetiš':'🛣️ AUTOPUT! Znaš to bez razmišljanja';if(d>0){var a=$('imp');if(a&&a.beginElement)a.beginElement()}}
+$('stz1').onclick=function(){stz(1)};$('stz5').onclick=function(){stz(5)};$('stz0').onclick=function(){stz(-999)};stz(0);
 })();
 </script>
 </body></html>

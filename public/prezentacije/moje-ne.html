@@ -168,52 +168,120 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
 .navbtn{position:fixed;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#ccc;font-size:26px;cursor:pointer;z-index:10}#prev{left:12px}#next{right:12px}
 #fsBtn{position:fixed;top:14px;right:14px;z-index:30;width:56px;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font-size:28px;cursor:pointer}
 @media print{#fsBtn,.navbtn{display:none}}
+
+/* ===== zajedničko: interaktivno ===== */
+.dugme{font-family:inherit;font-weight:700;font-size:clamp(14px,1.35vw,21px);padding:1.4vh 1.5vw;cursor:pointer;transition:transform .15s,background .3s}
+.dugme:active{transform:scale(.94)}
+.pluta{display:inline-block;animation:pluta 4s ease-in-out infinite}@keyframes pluta{50%{transform:translateY(-2vh) rotate(3deg)}}
+.flipm{display:grid;gap:1.4vw;width:100%;max-width:1450px}
+.flip{perspective:1400px;height:var(--fh,24vh);cursor:pointer}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.3,1.35,.5,1);transform-style:preserve-3d}
+.flip.okr .in{transform:rotateY(180deg)}
+.flip .k.fr,.flip .k.bk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;rotate:0deg}
+.flip .k.fr,.flip .k.bk{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.flip .k.fr{transform:rotateY(0deg)}.flip .k.bk{transform:rotateY(180deg)}
+.flip .hint{position:absolute;bottom:1.2vh;right:1.2vw;font-size:12px;opacity:.55}
+.flip:hover .in{translate:0 -4px}
+
+:root{--bg:#ffd60a;--lj:#3a86ff;--roz:#ef233c;--cy:#3a86ff;--zel:#06d6a0;--zut:#ffd60a;--crv:#ef233c;--siva:#6c757d}
+html,body{color:#111;background:#ffd60a}
+h1,h2{font-family:Impact,"Arial Black","Segoe UI Black",sans-serif;letter-spacing:.01em;text-transform:uppercase;color:#111;font-weight:400}
+h2{background:#fff;border:4px solid #111;padding:.15em .6em;box-shadow:7px 7px 0 #111;rotate:-1deg}
+.slide{background:#ffd60a}
+.slide:after{inset:-60%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.22) 0 7deg,transparent 7deg 20deg);animation:vrti 80s linear infinite}
+@keyframes vrti{to{transform:rotate(360deg)}}
+.slide:before{inset:0;animation:none;background:radial-gradient(circle,rgba(0,0,0,.16) 1.7px,transparent 2.2px) 0 0/15px 15px;-webkit-mask:radial-gradient(ellipse at 90% 95%,#000,transparent 55%);mask:radial-gradient(ellipse at 90% 95%,#000,transparent 55%);z-index:1}
+.grad{background:none!important;color:#ef233c!important;-webkit-text-fill-color:#ef233c;text-shadow:3px 3px 0 #111}
+.glitch:before,.glitch:after,.kursor{display:none!important}
+.nad{color:#fff;background:#111;padding:.45em 1em;display:inline-block;rotate:-2deg;letter-spacing:.12em}.nad:before{content:""}
+.k,.mk,.tri .op,.dil .op,.ruke .r{background:#fff;border:4px solid #111;border-radius:8px;box-shadow:8px 8px 0 #111}
+.k b,.tri .op b{font-family:Impact,"Arial Black",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.02em}
+.k span{opacity:.85}.k .term{color:#ef233c}
+.dil-br{background:#ef233c;color:#fff;padding:.4em 1em;border:3px solid #111;box-shadow:4px 4px 0 #111}
+.dil-sit{background:#fff;border:4px solid #111;border-radius:40px;padding:2.2vh 2.4vw;box-shadow:8px 8px 0 #111;font-weight:700}
+.citat{font-family:Impact,"Arial Black",sans-serif;font-weight:400;text-transform:uppercase}
+.crna{background:#ef233c!important;color:#fff}
+.crna:after{display:block!important;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(0,0,0,.09) 0 7deg,transparent 7deg 20deg)}
+.crna .citat{color:#fff;text-shadow:5px 5px 0 #111}.crna .grad{color:#ffd60a!important;-webkit-text-fill-color:#ffd60a}
+.tajmer{background:none!important;color:#fff!important;-webkit-text-fill-color:#fff;text-shadow:10px 10px 0 #111;font-family:Impact,"Arial Black",sans-serif!important;font-weight:400!important}
+.bar5{background:#fff;border:4px solid #111;height:22px}
+.vs .ili{color:#ef233c;-webkit-text-stroke:2px #111;font-family:Impact,sans-serif;font-size:clamp(40px,5vw,90px);rotate:-10deg;opacity:1}
+.navbtn{background:#fff;color:#111;border:3px solid #111}#fsBtn{background:#fff;color:#111;border:3px solid #111}.brojac,.pomoc{color:#111}
+.traka{background:#111;height:7px}
+.dugme{background:#fff;color:#111;border:3px solid #111;box-shadow:5px 5px 0 #111;font-family:Impact,sans-serif;font-weight:400;text-transform:uppercase}
+.burstW{filter:drop-shadow(10px 10px 0 #111)}
+.burst{width:34vh;height:34vh;background:#ef233c;clip-path:polygon(100.0% 50.0%,86.3% 57.2%,96.2% 69.1%,80.8% 70.6%,85.4% 85.4%,70.6% 80.8%,69.1% 96.2%,57.2% 86.3%,50.0% 100.0%,42.8% 86.3%,30.9% 96.2%,29.4% 80.8%,14.6% 85.4%,19.2% 70.6%,3.8% 69.1%,13.7% 57.2%,0.0% 50.0%,13.7% 42.8%,3.8% 30.9%,19.2% 29.4%,14.6% 14.6%,29.4% 19.2%,30.9% 3.8%,42.8% 13.7%,50.0% 0.0%,57.2% 13.7%,69.1% 3.8%,70.6% 19.2%,85.4% 14.6%,80.8% 29.4%,96.2% 30.9%,86.3% 42.8%);display:flex;align-items:center;justify-content:center}
+.on .burst{animation:bum 1.5s ease-in-out infinite}@keyframes bum{50%{transform:scale(1.08) rotate(5deg)}}
+.burst span{font:400 11vh Impact,"Arial Black",sans-serif;color:#fff;-webkit-text-stroke:3px #111;rotate:-8deg}
+.pritisak{position:relative;width:min(94vw,1450px);height:66vh}
+.pritisak .lik{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:17vh;line-height:1;transition:.4s}
+.bubl{position:absolute;background:#fff;border:4px solid #111;border-radius:30px;padding:1.5vh 1.6vw;font:400 clamp(18px,2.1vw,34px) Impact,"Arial Black",sans-serif;text-transform:uppercase;box-shadow:6px 6px 0 #111;max-width:30vw}
+.bubl:after{content:"";position:absolute;bottom:-22px;left:34px;border:11px solid transparent;border-top:14px solid #111}
+.pritisak .stamp{position:absolute;left:50%;top:50%;translate:-50% -50%;background:#ef233c;color:#fff;font:400 clamp(50px,7vw,120px) Impact,"Arial Black",sans-serif;padding:1vh 2.4vw;border:8px solid #111;box-shadow:14px 14px 0 #111;white-space:nowrap;transform:scale(3) rotate(-12deg);opacity:0;transition:all .45s cubic-bezier(.3,1.6,.5,1)}
+.pritisak .stamp.vid{transform:scale(1) rotate(-12deg);opacity:1}
+.asch{display:flex;gap:4.5vw;align-items:flex-end;height:25vh;background:#fff;border:4px solid #111;box-shadow:8px 8px 0 #111;padding:2vh 4vw 1vh;margin-bottom:2.2vh}
+.asch>div{display:flex;flex-direction:column;align-items:center;gap:.6vh;font:400 clamp(18px,1.8vw,28px) Impact,sans-serif}
+.asch .ln{width:14px;background:#3a86ff;transition:.5s}.asch .a0 .ln{background:#111}
+.asch.tacno .t .ln{background:#06d6a0;box-shadow:0 0 0 4px #111;width:22px}.asch.tacno .t b:after{content:" ✔";color:#06d6a0}
+.likovi{display:flex;gap:1.6vw;margin-bottom:1.6vh}
+.av{display:flex;flex-direction:column;align-items:center}.av .f{font-size:6.4vh;line-height:1}
+.av .bb{background:#fff;border:3px solid #111;border-radius:14px;padding:.2vh .9vw;font:400 clamp(16px,1.6vw,26px) Impact,sans-serif;margin-bottom:.6vh;box-shadow:3px 3px 0 #111}
+.av.ti .bb{background:#ef233c;color:#fff}
+.neBtn{width:28vh;height:28vh;border-radius:50%;background:#ef233c;color:#fff;border:8px solid #111;box-shadow:12px 12px 0 #111;font:400 11vh Impact,"Arial Black",sans-serif;cursor:pointer;transition:transform .08s,box-shadow .08s;-webkit-text-stroke:3px #111}
+.neBtn:active{transform:translate(8px,8px);box-shadow:4px 4px 0 #111}
+.neBam{position:absolute;left:50%;top:-6vh;translate:-50% 0;font:400 clamp(40px,5vw,80px) Impact,sans-serif;color:#ffd60a;-webkit-text-stroke:3px #111;opacity:0;pointer-events:none}
+.neBam.pow{animation:pow .9s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pow{0%{opacity:1;transform:scale(0) rotate(-25deg)}40%{opacity:1;transform:scale(1.3) rotate(-8deg)}100%{opacity:0;transform:scale(1.1) rotate(-8deg) translateY(-4vh)}}
+.vel .grad,.sub .grad,.dil-sit .grad{text-shadow:none}
+.konf{position:fixed;inset:0;pointer-events:none;z-index:25}
 </style></head><body>
 <div class="deck" id="deck">
 <canvas id="platno" style="display:none"></canvas>
 <section class="slide " data-notes="<b>Naslovna.</b> Reci: <i>„Danas učimo vještinu koju i mnogi odrasli nemaju: kako reći NE, a da ne izgubiš sebe – ni prijatelje.“</i>">
-<div class="nad a a1">Razredni čas · 6–9. razred</div>
-<h1 class="a a2" style="font-size:clamp(54px,9vw,160px)"><span class="grad glitch" data-t="Moje NE">Moje NE</span><span class="kursor"></span></h1>
-<div class="sub a a3">Pritisak društva, granice i kako reći „ne“ – a da ostaneš svoj/a i ne izgubiš prijatelje.</div>
+<div class="a a1"><div class="burstW"><div class="burst"><span>NE!</span></div></div></div><h1 class="a a2" style="font-size:clamp(50px,8vw,140px);margin-top:2vh">Moje <span class="grad">NE</span></h1><div class="sub a a3" style="font-weight:600">Pritisak društva, granice i kako reći „ne“ – a da ostaneš svoj/a i ne izgubiš prijatelje.</div><div class="nad a a3" style="margin-top:3vh">Razredni čas · 6–9. razred</div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Ruke gore (2 min).</b> Reci: <i>„Svi mi smo ovo radili. Mozak tinejdžera je napravljen da želi pripadati – to nije slabost.“</i>">
+<section class="slide " data-korak data-notes="<b>Ruke gore (2 min).</b> Reci: <i>„Svi smo ovo radili. Mozak tinejdžera je napravljen da želi pripadati – to nije slabost.“</i>">
 <div class="nad">Iskreno, bez imena</div><h2>Podigni ruku ako si nekad…</h2><div class="ruke"><div class="r korak"><span class="em">🙄</span>…pristao/la na nešto samo da ne ispadneš „dosadan/na“</div><div class="r korak"><span class="em">😶</span>…rekao/la „može“, a mislio/la „ne“</div><div class="r korak"><span class="em">👟</span>…kupio/la ili obukao/la nešto jer „svi imaju“</div><div class="r korak"><span class="em">🫣</span>…se smijao/la šali koja ti nije bila smiješna</div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Zašto je teško (4 min).</b> Istraživanja (npr. Steinberg) pokazuju da tinejdžeri u prisustvu vršnjaka više rizikuju – mozak jače reaguje na nagradu kad drugi gledaju. Znati to = moći zaustaviti.">
+<section class="slide " data-korak data-notes="<b>Kako izgleda pritisak (3 min).</b> Čitaj svaki oblačić glasom „ekipe“ – sve glasnije. Pitaj: <i>„Kako se osjeća ovaj lik? Šta mu je u stomaku?“</i> Zadnji klik: pečat <b>NE, HVALA.</b> (+ konfete). Pitaj: <i>„Šta je trebalo da ovo kaže?“</i>">
+<div class="pritisak"><div class="lik" id="lik">😟</div><div class="bubl korak" style="left:3%;top:3%">Ajde bre, probaj!</div><div class="bubl korak" style="right:4%;top:1%">Ne budi dosadan!</div><div class="bubl korak" style="left:0;top:42%">Svi su probali!</div><div class="bubl korak" style="right:0;top:38%">Samo jednom, ništa neće biti!</div><div class="bubl korak" style="left:9%;bottom:3%">Šta se pališ?</div><div class="bubl korak" style="right:11%;bottom:1%">Kukavica! 🐔</div><div class="stamp korak" id="stamp">NE, HVALA.</div></div>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Zašto je teško (4 min).</b> Tinejdžeri u prisustvu vršnjaka više rizikuju – mozak jače reaguje na nagradu kad drugi gledaju. Znati to = moći zaustaviti.">
 <div class="nad">Psihologija</div><h2>Zašto je tako teško reći „ne“?</h2><div class="mreza" style="grid-template-columns:repeat(4,1fr)"><div class="k korak"><span class="term">Pripadanje</span><span class="em">🧲</span><b>Želimo biti dio grupe</b><span>U tinejdžerskom periodu mozak prihvatanje vršnjaka doživljava kao nagradu.</span></div><div class="k korak"><span class="term">Publika</span><span class="em">👀</span><b>Kad drugi gledaju</b><span>Pred društvom ljudi rizikuju više nego kad su sami.</span></div><div class="k korak"><span class="term">Konformizam</span><span class="em">🐑</span><b>„Svi to rade“</b><span>Kad svi nešto rade, lako povjerujemo da je to normalno i ok.</span></div><div class="k korak"><span class="term">Strah</span><span class="em">😰</span><b>Šta će misliti?</b><span>Plašimo se odbacivanja više nego posljedica.</span></div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Asch eksperiment (4 min).</b> 1951: ljudi su davali očito pogrešan odgovor o dužini linija jer su svi prije njih (glumci) rekli isti pogrešan odgovor. Oko 3/4 je bar jednom popustilo. Ali: kad je SAMO JEDAN glumac rekao tačno – popuštanje je drastično palo.">
-<div class="nad">Poznati eksperiment</div><h2>Koja linija je iste dužine kao A?</h2><div style="display:flex;gap:6vw;align-items:flex-end;height:30vh;margin-bottom:3vh"><div style="text-align:center"><div style="width:12px;height:22vh;background:#fff;margin:auto"></div><b>A</b></div><div style="width:2px;height:26vh;background:rgba(255,255,255,.2)"></div><div style="text-align:center"><div style="width:12px;height:14vh;background:var(--cy);margin:auto"></div><b>1</b></div><div style="text-align:center"><div style="width:12px;height:22vh;background:var(--cy);margin:auto"></div><b>2</b></div><div style="text-align:center"><div style="width:12px;height:28vh;background:var(--cy);margin:auto"></div><b>3</b></div></div><p class="vel korak">Kad su svi oko njih rekli „3“ – <b style="color:var(--crv)">većina je bar jednom popustila.</b></p><p class="vel korak" style="margin-top:2vh">Ali kad je <b class="grad">samo jedna osoba</b> rekla tačno – skoro svi su se usudili.</p>
+<section class="slide " data-korak data-notes="<b>Asch eksperiment (5 min).</b> Prvo neka razred sam odgovori (tačno je 2). Onda klikom „glumci“ jedan po jedan kažu <b>3!</b> Na „TI?“ pitaj: <i>„Biste li i dalje rekli 2?“</i> Klik pokaže tačan odgovor. 1951: oko 3/4 ljudi je bar jednom popustilo. Ali kad je <b>samo jedan</b> rekao tačno – popuštanje je drastično palo.">
+<div class="nad">Eksperiment · 1951.</div><h2 style="margin-bottom:2.4vh">Koja linija je iste dužine kao A?</h2><div class="asch" id="asch"><div class="a0"><div class="ln" style="height:15vh"></div><b>A</b></div><div style="width:3px;height:20vh;background:#111;opacity:.25"></div><div class=""><div class="ln" style="height:9vh"></div><b>1</b></div><div class="t"><div class="ln" style="height:15vh"></div><b>2</b></div><div class=""><div class="ln" style="height:20vh"></div><b>3</b></div></div><div class="likovi"><div class="av korak"><span class="bb">3!</span><span class="f">😀</span></div><div class="av korak"><span class="bb">3!</span><span class="f">🙂</span></div><div class="av korak"><span class="bb">3!</span><span class="f">😎</span></div><div class="av korak"><span class="bb">3!</span><span class="f">🤓</span></div><div class="av korak"><span class="bb">3!</span><span class="f">😏</span></div><div class="av korak"><span class="bb">3!</span><span class="f">😄</span></div><div class="av ti korak"><span class="bb">TI?</span><span class="f">🫵</span></div></div><i class="skr korak" data-cilj="asch" data-klasa="tacno"></i><p class="vel korak" style="font-weight:700">Kad su svi rekli „3“ – <span class="grad">većina je bar jednom popustila.</span> Ali kad je <span class="grad">samo jedna osoba</span> rekla tačno – skoro svi su se usudili.</p>
 </section>
 
 <section class="slide " data-korak data-notes="<b>Mit ili istina (4 min).</b>">
 <div class="nad">Zagrijavanje</div><h2 style="margin-bottom:3vh">Mit ili istina?</h2><div class="mit"><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Pravi prijatelj te tjera da se „opustiš“ i probaš.“</div><div class="pr">Pravi prijatelj prihvata tvoje „ne“ bez ruganja.</div></div><i class="skr korak" data-pecat="0"></i><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Ako kažem ne, svi će me odbaciti.“</div><div class="pr">Većina ljudi više poštuje onoga ko zna šta hoće.</div></div><i class="skr korak" data-pecat="1"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Drugi često misle isto kao ti, ali šute.“</div><div class="pr">„Pluralističko neznanje“ – svako misli da je jedini protiv.</div></div><i class="skr korak" data-pecat="2"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Reći „ne“ je vještina koja se vježba.“</div><div class="pr">Kao penal ili gitara – što češće, to lakše.</div></div><i class="skr korak" data-pecat="3"></i></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Tehnike odbijanja (5 min).</b> Objasni svaku. Zatim neka 2–3 volontera odglume situaciju (ti si „pritisak“, oni odbijaju).">
-<div class="nad">Alati</div><h2>6 načina da kažeš NE</h2><div class="zav"><div class="k korak"><span class="br">🔁</span><b>Pokvarena ploča</b><span>„Ne, hvala.“ … „Rekao/la sam ne, hvala.“ Isto, mirno, ponovo.</span></div><div class="k korak"><span class="br">🔀</span><b>Promijeni temu</b><span>„Ne. Nego, jesi vidio sinoćnju utakmicu?“</span></div><div class="k korak"><span class="br">😄</span><b>Šala</b><span>„Haha, moja mama bi me poslala na Mars.“</span></div><div class="k korak"><span class="br">🚶</span><b>Odlazak</b><span>„Ja ću ići. Vidimo se sutra.“</span></div><div class="k korak"><span class="br">🤝</span><b>Ponudi drugo</b><span>„Ne to – ali ajmo na basket.“</span></div><div class="k korak"><span class="br">🛡️</span><b>Izgovor je ok</b><span>„Ne mogu, trener nas testira.“ Nije laž ako te štiti.</span></div></div>
+<section class="slide " data-korak data-notes="<b>6 načina (6 min).</b> Za svaku karticu prvo pitaj razred: <i>„Kako biste ovo rekli?“</i> – pa <b>klikni karticu</b> da se okrene. Pozovi 2–3 volontera da odglume (ti si „pritisak“).">
+<div class="nad">Alati</div><h2 style="margin-bottom:2vh">6 načina da kažeš NE</h2><p class="sub" style="margin:0 0 2.4vh;font-weight:700">👆 prvo pogodite kako zvuči – pa klikni karticu</p><div class="flipm" style="grid-template-columns:repeat(3,1fr);--fh:20vh"><div class="flip ia korak"><div class="in"><div class="k fr"><span class="em">🔁</span><b>Pokvarena ploča</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Ovako zvuči</span><b style="font-family:inherit;text-transform:none;font-size:clamp(16px,1.5vw,24px)">„Ne, hvala.“ … „Rekao/la sam: ne, hvala.“ Isto, mirno, ponovo.</b></div></div></div><div class="flip ia korak"><div class="in"><div class="k fr"><span class="em">🔀</span><b>Promijeni temu</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Ovako zvuči</span><b style="font-family:inherit;text-transform:none;font-size:clamp(16px,1.5vw,24px)">„Ne. Nego, jesi gledao sinoćnju utakmicu?“</b></div></div></div><div class="flip ia korak"><div class="in"><div class="k fr"><span class="em">😄</span><b>Šala</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Ovako zvuči</span><b style="font-family:inherit;text-transform:none;font-size:clamp(16px,1.5vw,24px)">„Haha, mama bi me poslala na Mars.“</b></div></div></div><div class="flip ia korak"><div class="in"><div class="k fr"><span class="em">🚶</span><b>Odlazak</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Ovako zvuči</span><b style="font-family:inherit;text-transform:none;font-size:clamp(16px,1.5vw,24px)">„Ja ću ići. Vidimo se sutra!“</b></div></div></div><div class="flip ia korak"><div class="in"><div class="k fr"><span class="em">🤝</span><b>Ponudi drugo</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Ovako zvuči</span><b style="font-family:inherit;text-transform:none;font-size:clamp(16px,1.5vw,24px)">„Ne to – nego ajmo na basket.“</b></div></div></div><div class="flip ia korak"><div class="in"><div class="k fr"><span class="em">🛡️</span><b>Izgovor je ok</b><small class="hint">👆 klikni</small></div><div class="k bk"><span class="term">Ovako zvuči</span><b style="font-family:inherit;text-transform:none;font-size:clamp(16px,1.5vw,24px)">„Ne mogu, trener nas testira.“ Ako te štiti – smiješ.</b></div></div></div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Glas, tijelo, pogled (3 min).</b> 70% poruke je neverbalno. Demonstriraj slabo „ne…“ (pogled dolje, tiho) i jako „Ne.“ (pogled u oči, miran glas).">
-<div class="nad">Kako zvuči NE</div><div class="vs"><div class="k korak" style="border-color:rgba(244,63,94,.5)"><span class="em">😔</span><b>„Pa… ne znam… možda ne…“</b><span>Pogled dolje, tih glas, smijeh. Drugi čuju „nagovori me još malo“.</span></div><div class="ili korak">VS</div><div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="em">😌</span><b>„Ne. Ne zanima me.“</b><span>Pogled u oči, miran glas, uspravno. Kratko – bez objašnjavanja.</span></div></div>
+<section class="slide " data-korak data-notes="<b>Glas, tijelo, pogled (3 min).</b> Demonstriraj slabo „ne…“ (pogled dolje, tiho) pa jako „Ne.“ (pogled u oči, miran glas).">
+<div class="nad">Kako zvuči NE</div><div class="vs"><div class="k korak"><span class="em">😔</span><b>„Pa… ne znam… možda ne…“</b><span>Pogled dolje, tih glas, smijeh. Drugi čuju „nagovori me još malo“.</span></div><div class="ili korak">VS</div><div class="k korak"><span class="em">😌</span><b>„Ne. Ne zanima me.“</b><span>Pogled u oči, miran glas, uspravno. Kratko – bez objašnjavanja.</span></div></div>
 </section>
 
 <section class="slide " data-korak data-notes="<b>Dilema 1.</b> Glasanje 1/2/3.">
 <div></div><div class="dil-br">DILEMA 01</div><p class="dil-sit">Ekipa poslije škole vapuje iza zgrade. Neko ti pruži: „Ajde, probaj, nije ništa.“</p><div class="tri" id="d1"><div class="op los"><b>1</b>Uzmem jednom, da me ne zezaju.<small>„Jednom“ je obično početak. A nikotin brzo stvara naviku.</small></div><div class="op sred"><b>2</b>Slažem da sam bolestan/na.<small>Radi – ali sljedeći put opet trebaš izgovor.</small></div><div class="op dob"><b>3</b>„Ne, hvala, nije za mene.“ i promijenim temu ili odem.<small>Kratko, jasno – i bez propovijedi. Najčešće se tu i završi.</small></div></div><i class="skr korak" data-cilj="d1"></i>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Dilema 2.</b> Ovo je online pritisak. Naglasi: intimne slike maloljetnika – nikad, i dijeljenje je krivično djelo. Uvijek reći odrasloj osobi.">
+<section class="slide " data-korak data-notes="<b>Dilema 2.</b> Online pritisak. Intimne slike maloljetnika – nikad; dijeljenje je krivično djelo. Uvijek reći odrasloj osobi.">
 <div></div><div class="dil-br">DILEMA 02</div><p class="dil-sit">Neko s kim se dopisuješ traži tvoju sliku „samo za njega/nju“ i kaže „da mi vjeruješ, poslao/la bi“.</p><div class="tri" id="d2"><div class="op los"><b>1</b>Pošaljem, da ne pokvarim odnos.<small>Slika više nije tvoja. Može se proslijediti – zauvijek.</small></div><div class="op sred"><b>2</b>Ignorišem i nastavim se dopisivati.<small>Pritisak se obično pojačava.</small></div><div class="op dob"><b>3</b>„Ne.“ Blokiram ako nastavi i kažem odrasloj osobi.<small>Ko te voli, ne ucjenjuje te. Ti nisi kriv/a ni za šta.</small></div></div><i class="skr korak" data-cilj="d2"></i>
 </section>
 
-<section class="slide crna" data-korak data-notes="<b>Vježba (1 min).</b> Klikni, i kad dođe do nule cijeli razred glasno kaže „Ne, hvala!“ – uz smijeh, ali jasno. Pa još jednom, mirnije i jače.">
-<div class="nad">Izazov</div><h2 style="margin-bottom:2vh">Vježba: reci NE za <span class="grad">5 sekundi</span></h2><div class="tajmer" id="t5">5</div><div class="bar5"><i id="b5"></i></div><p class="sub korak" data-tajmer="5">Svi zajedno, glasno i mirno: „NE, HVALA.“</p>
+<section class="slide crna" data-korak data-notes="<b>NE dugme (2 min).</b> Klikni tekst ispod tajmera – odbrojavanje 5 s, na nulu svi glasno: <i>„NE, HVALA!“</i> Onda pozovi učenike da redom kažu „ne“ i <b>klikni veliko NE dugme</b> za svakog – konfete i brojač.">
+<div class="nad">Vježba</div><h2 style="margin-bottom:3vh">Reci <span class="grad">NE</span> naglas!</h2><div class="scena" style="gap:7vw"><div style="text-align:center"><div class="tajmer" id="t5" style="font-size:clamp(120px,17vw,280px)">5</div><div class="bar5" style="width:min(30vw,420px);margin:2vh auto 0"><i id="b5"></i></div><p class="sub korak" data-tajmer="5" style="font-weight:700">Na nulu – svi glasno: „NE, HVALA!“</p></div><div style="text-align:center;position:relative"><div id="neBam" class="neBam"></div><button class="neBtn" id="neBtn">NE!</button><p class="sub" style="font-weight:700;margin-top:3vh">Rekli smo NE: <b id="neBr" style="font-size:1.8em">0</b> puta</p></div></div>
 </section>
 
-<section class="slide " data-korak data-notes="<b>Plan (3 min).</b> Neka svako u sebi smisli SVOJU rečenicu za odbijanje i zapiše je na papirić.">
+<section class="slide " data-korak data-notes="<b>Plan (3 min).</b> Neka svako smisli SVOJU rečenicu za odbijanje i zapiše je.">
 <div class="nad">Tvoje granice</div><h2>Zapamti</h2><div class="zav"><div class="k korak"><span class="br">01</span><b>Tvoje tijelo – tvoja odluka</b><span>Niko nema pravo da te tjera.</span></div><div class="k korak"><span class="br">02</span><b>„Ne“ je cijela rečenica</b><span>Ne duguješ dugo objašnjenje.</span></div><div class="k korak"><span class="br">03</span><b>Budi taj jedan</b><span>Kao u Asch eksperimentu: jedan glas mijenja sve.</span></div><div class="k korak"><span class="br">04</span><b>Biraj ekipu</b><span>Prijatelji koji poštuju tvoje „ne“ – to su pravi.</span></div><div class="k korak"><span class="br">05</span><b>Plan unaprijed</b><span>Smisli svoju rečenicu prije nego zatreba.</span></div><div class="k korak"><span class="br">06</span><b>Reci odraslom</b><span>Kad pritisak postane prijetnja – nije cinkarenje.</span></div></div><p class="vel korak" style="margin-top:3vh">Hrabrost nije da uradiš ono što svi rade. <b class="grad">Hrabrost je da ostaneš svoj/a.</b></p>
 </section>
 
@@ -276,7 +344,7 @@ document.addEventListener('keydown',function(e){var k=e.key;
   if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();naprijed()}
   else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();nazad()}
   else if(k==='f'||k==='F')fs();else if(k==='n'||k==='N')$('biljeske').classList.toggle('vid')});
-$('deck').addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
+$('deck').addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button,.biljeske,.ia'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
 $('prev').onclick=function(e){e.stopPropagation();nazad()};$('next').onclick=function(e){e.stopPropagation();naprijed()};
 var tx=0;addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
 addEventListener('touchend',function(e){var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60){d<0?naprijed():nazad()}});
@@ -287,6 +355,17 @@ document.addEventListener('fullscreenchange',fsu);document.addEventListener('web
 addEventListener('resize',function(){if(S[i].id==='sSirenje')velicina()});
 setTimeout(function(){$('pomoc').style.opacity=0},7000);
 prikazi((parseInt(location.hash.slice(1))||1)-1);
+})();
+</script>
+<script>
+(function(){document.querySelectorAll('.flip').forEach(function(f){f.addEventListener('click',function(){f.classList.toggle('okr')})});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(b)setTimeout(function(){b.blur()},0)},true)})();
+(function(){var $=function(i){return document.getElementById(i)};
+var cv=document.createElement('canvas');cv.className='konf';document.body.appendChild(cv);var cx=cv.getContext('2d'),P=[],rad=false;
+function konfeti(x0,y0){cv.width=innerWidth;cv.height=innerHeight;for(var i=0;i<130;i++){var a=Math.random()*Math.PI*2,s=4+Math.random()*11;P.push({x:x0,y:y0,vx:Math.cos(a)*s,vy:Math.sin(a)*s-7,r:Math.random()*6.28,vr:(Math.random()-.5)*.4,c:['#ef233c','#3a86ff','#111','#fff','#06d6a0'][i%5],w:8+Math.random()*10,h:5+Math.random()*6})}if(!rad){rad=true;an()}}
+function an(){cx.clearRect(0,0,cv.width,cv.height);P.forEach(function(p){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore()});P=P.filter(function(p){return p.y<cv.height+40});if(P.length)requestAnimationFrame(an);else{rad=false;cx.clearRect(0,0,cv.width,cv.height)}}
+var neN=0,RIJ=['POW!','BAM!','NE!','ZAP!','BOOM!'];$('neBtn').onclick=function(){neN++;$('neBr').textContent=neN;var r=this.getBoundingClientRect();konfeti(r.left+r.width/2,r.top+r.height/2);var b=$('neBam');b.textContent=RIJ[neN%RIJ.length];b.classList.remove('pow');void b.offsetWidth;b.classList.add('pow')};
+var stp=$('stamp');new MutationObserver(function(){if(stp.classList.contains('vid')){$('lik').textContent='😎';konfeti(innerWidth/2,innerHeight/2)}}).observe(stp,{attributes:true,attributeFilter:['class']});
 })();
 </script>
 </body></html>
