@@ -115,6 +115,7 @@ export function Karton({ sifra }: { sifra: string }) {
           {ucenik.razred && <a className="chip mali" href={`#/raspored?odjeljenje=${encodeURIComponent(ucenik.razred)}`} style={{ marginTop: 10, display: 'inline-flex', marginRight: 6 }}>🗓 Raspored {ucenik.razred}</a>}
           <div className="karton-obrasci">
             <span className="malo blijedo">Obrasci:</span>
+            <a className="chip" href={`#/obrazac/izvjestaj-roditelji?sifra=${encodeURIComponent(sifra)}`}>Izvještaj za roditelje</a>
             <a className="chip" href={`#/obrazac/misljenje?sifra=${encodeURIComponent(sifra)}`}>Mišljenje</a>
             <a className="chip" href={`#/obrazac/saglasnost?sifra=${encodeURIComponent(sifra)}`}>Saglasnost</a>
             <a className="chip" href={`#/obrazac/poziv?sifra=${encodeURIComponent(sifra)}`}>Poziv roditelju</a>

@@ -97,6 +97,26 @@ export const OBRASCI: DefinicijaObrasca[] = [
     potpisi: ['Psiholog', 'Direktor'], mp: true, aiNacrt: true,
   },
   {
+    vrsta: 'izvjestaj-roditelji', naslov: 'IZVJEŠTAJ ZA RODITELJE', naziv: 'Izvještaj za roditelje',
+    opis: 'Jednostavnim jezikom, bez bodova i dijagnoza: šta je rađeno, šta je uočeno i kako roditelji mogu pomoći. Dugme ispod popuni nacrt iz testiranja učenika.',
+    polja: [
+      { kljuc: 'datum', labela: 'Datum', tip: 'datum', obavezno: true },
+      { kljuc: 'ucenik', labela: 'Učenik', tip: 'ucenik', obavezno: true },
+      { kljuc: 'roditelj', labela: 'Roditelj/staratelj', tip: 'tekst', pomoc: 'može ostati prazno' },
+      { kljuc: 'povod', labela: 'Zašto je dijete bilo kod psihologa', tip: 'dugi', obavezno: true, pomoc: 'npr. na prijedlog učiteljice, zbog čestih bolova u stomaku' },
+      { kljuc: 'radjeno', labela: 'Šta smo radili', tip: 'dugi' },
+      { kljuc: 'vidjeli', labela: 'Šta smo uočili', tip: 'dugi', obavezno: true },
+      { kljuc: 'jake', labela: 'Jake strane djeteta', tip: 'dugi' },
+      { kljuc: 'preporuke', labela: 'Preporuke (pregledi, stručnjaci)', tip: 'dugi' },
+      { kljuc: 'kuca', labela: 'Kako možete pomoći kod kuće', tip: 'dugi' },
+      { kljuc: 'skola', labela: 'Šta radi škola', tip: 'dugi' },
+      { kljuc: 'dalje', labela: 'Sljedeći korak', tip: 'dugi' },
+    ],
+    uvod: 'Poštovani roditelji, u ovom izvještaju ukratko i jednostavno pišem šta smo radili s vašim djetetom, šta smo uočili i kako mu zajedno možemo pomoći.',
+    zavrsetak: 'Ovo je orijentaciona procjena školskog psihologa, a ne dijagnoza. Sve informacije su povjerljive i služe samo da djetetu bude lakše.',
+    potpisi: ['Školski psiholog', 'Upoznat/a sam (roditelj/staratelj)'],
+  },
+  {
     vrsta: 'dopis', naslov: 'DOPIS', naziv: 'Dopis / uputnica ustanovi',
     opis: 'Centar za socijalni rad, Centar za mentalno zdravlje, dom zdravlja…',
     polja: [

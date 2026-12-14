@@ -11,6 +11,7 @@ import { danasIso, prikaz } from '../lib/datum';
 import { AIGreskaBlok, AIRazmislja, RucniAI, useAIPoziv } from '../components/AIRad';
 import { procitajObrazac, sistemObrasca } from '../lib/aiAlati';
 import { definicija, type DefinicijaObrasca } from '../lib/obrasci';
+import { nacrtZaRoditelje } from '../lib/izvjestajRoditelji';
 import { useImenik } from '../lib/podaci';
 import { idi, nazad } from '../lib/router';
 import type { PopunjenObrazac } from '../types';
@@ -95,6 +96,17 @@ export function Obrazac({ vrsta, id, sifra: pocSifra, biljeskaId }: { vrsta: str
         {def.aiNacrt && (
           <button type="button" className="chip ai-chip" style={{ marginBottom: 14 }} disabled={!polja.ucenik} onClick={() => setNacrt(true)}>
             ✨ AI nacrt iz evidencije učenika
+          </button>
+        )}
+        {def.vrsta === 'izvjestaj-roditelji' && (
+          <button type="button" className="chip" style={{ marginBottom: 14 }} disabled={!polja.ucenik}
+            onClick={async () => {
+              const t = await db.testiranja.where('sifra').equals(polja.ucenik).toArray();
+              const n = nacrtZaRoditelje(t);
+              for (const [k, v] of Object.entries(n)) if (!polja[k]?.trim()) postavi(k, v);
+              toast(t.length ? `Nacrt iz ${t.length} testiranja ✓ Provjeri i dopuni [zagrade].` : 'Učenik nema testiranja – popunjeni su opšti dijelovi.');
+            }}>
+            📋 Popuni nacrt iz testiranja učenika
           </button>
         )}
         {def.polja.map((f) => {
