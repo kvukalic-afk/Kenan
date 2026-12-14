@@ -3,13 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jedan klik</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#07060f;--lj:#8b5cf6;--roz:#ff3d8b;--cy:#22d3ee;--zel:#34d399;--zut:#fbbf24;--crv:#f43f5e;--siva:#9ca3af}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#000;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#f4f2ff}
-h1,h2,.g{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.03em;line-height:1.02}
-.mono{font-family:"JetBrains Mono",Consolas,monospace}
+h1,h2,.g{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif,Inter,sans-serif;letter-spacing:-.03em;line-height:1.02}
+.mono{font-family:Consolas,"Courier New",Consolas,monospace}
 .deck{position:fixed;inset:0}
 .slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7vh 7vw;opacity:0;visibility:hidden;transition:opacity .8s,transform .8s,visibility 0s .8s;transform:scale(1.03);overflow:hidden;background:var(--bg)}
 .slide:before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 20% 20%,rgba(139,92,246,.28),transparent 40%),radial-gradient(circle at 80% 80%,rgba(255,61,139,.2),transparent 42%);animation:lebdi 18s ease-in-out infinite alternate;z-index:0;pointer-events:none}
@@ -22,7 +21,7 @@ h1,h2,.g{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.03em;line
 h1{font-size:clamp(60px,11vw,190px);font-weight:700}
 h2{font-size:clamp(30px,4.3vw,70px);font-weight:700;text-align:center;margin-bottom:4vh}
 .grad{background:linear-gradient(90deg,var(--cy),var(--lj),var(--roz));-webkit-background-clip:text;background-clip:text;color:transparent}
-.nad{font:600 clamp(12px,1.1vw,17px) "JetBrains Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--cy);margin-bottom:2.2vh}
+.nad{font:600 clamp(12px,1.1vw,17px) Consolas,"Courier New",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--cy);margin-bottom:2.2vh}
 .nad:before{content:"// "}
 p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-height:1.35}
 .sub{font-size:clamp(17px,1.8vw,27px);opacity:.7;margin-top:2.5vh;text-align:center;max-width:1100px;line-height:1.4}
@@ -43,15 +42,15 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
 .mreza{display:grid;gap:1.6vw;width:100%;max-width:1480px}
 .k{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:3vh 1.6vw;backdrop-filter:blur(8px)}
 .k .em{font-size:clamp(30px,3.2vw,52px);display:block;margin-bottom:1vh}
-.k b{font-family:"Space Grotesk";font-size:clamp(19px,1.8vw,29px);display:block;margin-bottom:.7vh}
+.k b{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(19px,1.8vw,29px);display:block;margin-bottom:.7vh}
 .k span{font-size:clamp(14px,1.25vw,20px);opacity:.78;line-height:1.45}
-.k .term{font:600 clamp(11px,.95vw,15px) "JetBrains Mono",monospace;color:var(--cy);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:1vh;opacity:1}
+.k .term{font:600 clamp(11px,.95vw,15px) Consolas,"Courier New",monospace;color:var(--cy);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:1vh;opacity:1}
 /* mit ili istina */
 .mit{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;width:100%;max-width:1400px}
 .mk{position:relative;padding:3vh 7vw 3vh 1.8vw;border-radius:20px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);min-height:19vh}
-.mk .izj{font-family:"Space Grotesk";font-size:clamp(18px,1.8vw,29px);font-weight:500;line-height:1.3}
+.mk .izj{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(18px,1.8vw,29px);font-weight:500;line-height:1.3}
 .mk .pr{margin-top:1.6vh;font-size:clamp(14px,1.2vw,19px);opacity:0;line-height:1.45;transition:.6s}
-.mk .pecat{position:absolute;top:2vh;right:1.4vw;font:700 clamp(13px,1.2vw,18px) "JetBrains Mono";padding:.5vh .8vw;border-radius:8px;border:2px solid;transform:rotate(8deg) scale(1.6);opacity:0;transition:.45s cubic-bezier(.3,1.6,.5,1)}
+.mk .pecat{position:absolute;top:2vh;right:1.4vw;font:700 clamp(13px,1.2vw,18px) Consolas,"Courier New";padding:.5vh .8vw;border-radius:8px;border:2px solid;transform:rotate(8deg) scale(1.6);opacity:0;transition:.45s cubic-bezier(.3,1.6,.5,1)}
 .mk.vid2 .pr{opacity:.85}.mk.vid2 .pecat{opacity:1;transform:rotate(8deg)}
 .mk.m.vid2{border-color:rgba(244,63,94,.6)}.mk.m .pecat{color:var(--crv);border-color:var(--crv)}
 .mk.i.vid2{border-color:rgba(52,211,153,.6)}.mk.i .pecat{color:var(--zel);border-color:var(--zel)}
@@ -67,25 +66,25 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
 .on1{background:#211d3b;align-self:flex-start;border-bottom-left-radius:5px}
 .ja{background:linear-gradient(135deg,var(--lj),var(--roz));align-self:flex-end;border-bottom-right-radius:5px}
 .reak{position:absolute;bottom:-1.4vh;right:.6vw;background:#2a2645;border-radius:20px;padding:.1vh .4vw;font-size:.8em}
-.sis{font-size:clamp(10px,.9vw,14px);opacity:.5;align-self:center;font-family:"JetBrains Mono"}
+.sis{font-size:clamp(10px,.9vw,14px);opacity:.5;align-self:center;font-family:Consolas,"Courier New"}
 .slika{align-self:flex-start;width:66%;height:14vh;border-radius:16px;background:linear-gradient(135deg,#2e2852,#4c3d8f);display:flex;align-items:center;justify-content:center;font-size:5vh;position:relative;overflow:hidden}
-.slika:after{content:"IMG_2047.jpg";position:absolute;bottom:.6vh;left:.6vw;font:500 1.2vh "JetBrains Mono";opacity:.5}
+.slika:after{content:"IMG_2047.jpg";position:absolute;bottom:.6vh;left:.6vw;font:500 1.2vh Consolas,"Courier New";opacity:.5}
 .kuca{align-self:flex-start;background:#211d3b;border-radius:18px;padding:1.3vh 1vw;display:flex;gap:.3vw}
 .kuca span{width:.9vh;height:.9vh;border-radius:50%;background:#a5a0c8;animation:sk 1.2s infinite}.kuca span:nth-child(2){animation-delay:.2s}.kuca span:nth-child(3){animation-delay:.4s}
 @keyframes sk{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-.6vh);opacity:1}}
 .pitanje-bok{max-width:34vw}
-.pitanje-bok .q{font-family:"Space Grotesk";font-size:clamp(24px,2.8vw,46px);font-weight:700;line-height:1.15;margin-bottom:3vh}
+.pitanje-bok .q{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(24px,2.8vw,46px);font-weight:700;line-height:1.15;margin-bottom:3vh}
 .pitanje-bok .q span{color:var(--cy)}
 /* mreza sirenja */
 .siri{display:flex;align-items:center;gap:4vw;width:100%;max-width:1500px}
 #platno{flex:1 1 auto;min-width:0;height:64vh;width:60vw}
 .siri-info{width:26vw;flex-shrink:0}
-.brojka{font-family:"Space Grotesk";font-size:clamp(80px,10vw,180px);font-weight:700;line-height:1}
-.oznaka{font:600 clamp(13px,1.1vw,17px) "JetBrains Mono";opacity:.65;margin-top:1vh}
-.vrijeme{font:700 clamp(18px,1.8vw,28px) "JetBrains Mono";color:var(--roz);margin-bottom:1.5vh}
+.brojka{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(80px,10vw,180px);font-weight:700;line-height:1}
+.oznaka{font:600 clamp(13px,1.1vw,17px) Consolas,"Courier New";opacity:.65;margin-top:1vh}
+.vrijeme{font:700 clamp(18px,1.8vw,28px) Consolas,"Courier New";color:var(--roz);margin-bottom:1.5vh}
 /* zakljucani ekran */
 .lock{width:min(30vw,420px);height:78vh;border-radius:46px;background:linear-gradient(180deg,#1a1630,#0a0814);border:2px solid #2a2645;box-shadow:0 40px 120px rgba(244,63,94,.25);padding:7vh 1vw 2vh;display:flex;flex-direction:column;align-items:center;overflow:hidden;position:relative}
-.lock .sat{font-family:"Space Grotesk";font-size:clamp(52px,5.5vw,92px);font-weight:500;line-height:1}
+.lock .sat{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(52px,5.5vw,92px);font-weight:500;line-height:1}
 .lock .dat{font-size:clamp(12px,1vw,16px);opacity:.6;margin-bottom:2.5vh}
 .notif{width:100%;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border-radius:16px;padding:1vh .8vw;margin-bottom:.8vh;font-size:clamp(11px,1vw,15px);opacity:0;transform:translateY(-20px) scale(.95)}
 .notif b{display:block;font-size:.85em;opacity:.7;margin-bottom:.2vh}
@@ -96,38 +95,59 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
 /* uloge */
 .uloge{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4vw;width:100%;max-width:1480px}
 .ul{border-radius:20px;padding:3.4vh 1.4vw;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);text-align:left}
-.ul .pct{font-family:"Space Grotesk";font-size:clamp(36px,4vw,64px);font-weight:700;line-height:1}
-.ul b{font-family:"Space Grotesk";font-size:clamp(18px,1.6vw,26px);display:block;margin:1vh 0 .6vh}
+.ul .pct{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(36px,4vw,64px);font-weight:700;line-height:1}
+.ul b{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(18px,1.6vw,26px);display:block;margin:1vh 0 .6vh}
 .ul span{font-size:clamp(13px,1.15vw,18px);opacity:.75;line-height:1.45}
 /* dilema */
 .dil{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;width:100%;max-width:1300px;margin-top:2vh}
 .dil .op{border-radius:20px;padding:3vh 1.6vw;font-size:clamp(16px,1.6vw,25px);font-weight:500;background:rgba(255,255,255,.045);border:2px solid rgba(255,255,255,.14);transition:.6s;line-height:1.35}
-.dil .op b{font:700 clamp(13px,1.1vw,17px) "JetBrains Mono";color:var(--cy);display:block;margin-bottom:1vh}
+.dil .op b{font:700 clamp(13px,1.1vw,17px) Consolas,"Courier New";color:var(--cy);display:block;margin-bottom:1vh}
 .dil .op small{display:block;margin-top:1.4vh;font-size:.72em;opacity:0;transition:.6s;line-height:1.4}
 .otk .op.los{opacity:.35;transform:scale(.96);border-color:var(--crv)}
 .otk .op.dob{border-color:var(--zel);box-shadow:0 0 50px rgba(52,211,153,.3);transform:scale(1.03)}
 .otk .op small{opacity:.85}
-.dil-sit{font-family:"Space Grotesk";font-size:clamp(22px,2.5vw,40px);text-align:center;max-width:1250px;line-height:1.25;font-weight:500}
-.dil-br{font:700 clamp(12px,1vw,16px) "JetBrains Mono";color:var(--roz);letter-spacing:.2em;margin-bottom:2vh}
+.dil-sit{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(22px,2.5vw,40px);text-align:center;max-width:1250px;line-height:1.25;font-weight:500}
+.dil-br{font:700 clamp(12px,1vw,16px) Consolas,"Courier New";color:var(--roz);letter-spacing:.2em;margin-bottom:2vh}
 /* pretraga */
 .pretraga{width:min(80vw,1050px);background:#fff;color:#202124;border-radius:18px;padding:3vh 2.4vw;box-shadow:0 40px 120px rgba(0,0,0,.6);text-align:left}
 .pretraga .bar{border:1px solid #dfe1e5;border-radius:30px;padding:1.4vh 1.4vw;font-size:clamp(15px,1.4vw,22px);display:flex;gap:.8vw;align-items:center;margin-bottom:2.4vh}
 .rez{margin-bottom:2.2vh}.rez .url{font-size:clamp(11px,.95vw,14px);color:#4d5156}.rez .nas{font-size:clamp(16px,1.5vw,23px);color:#1a0dab;margin:.3vh 0}.rez .op{font-size:clamp(12px,1.05vw,16px);color:#4d5156;line-height:1.45}
 .rez.zlo .nas{color:#c5221f}
-.godina{font:700 clamp(14px,1.3vw,20px) "JetBrains Mono";color:var(--zut);margin-bottom:2vh}
+.godina{font:700 clamp(14px,1.3vw,20px) Consolas,"Courier New";color:var(--zut);margin-bottom:2vh}
 /* lanac */
 .lanac{display:flex;align-items:center;justify-content:center;gap:0;margin:2vh 0 4vh}
 .karika{width:clamp(70px,8vw,130px);height:clamp(42px,4.6vw,76px);border:clamp(7px,.8vw,12px) solid #6b6790;border-radius:40px;margin:0 -1.2vw;transition:all .9s cubic-bezier(.3,1.4,.5,1)}
 .karika:nth-child(even){height:clamp(26px,2.6vw,42px);border-color:#57537a}
 .puk .karika.t{border-color:var(--zel);box-shadow:0 0 40px var(--zel);transform:translateY(-3vh) rotate(-25deg)}
 .puk .karika.l{transform:translateX(-3vw) rotate(-6deg);opacity:.5}.puk .karika.d{transform:translateX(3vw) rotate(6deg);opacity:.5}
-.citat{font-family:"Space Grotesk";font-size:clamp(34px,5vw,88px);font-weight:700;text-align:center;line-height:1.1;max-width:1350px}
+.citat{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(34px,5vw,88px);font-weight:700;text-align:center;line-height:1.1;max-width:1350px}
 /* zavjet */
 .zav{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw;width:100%;max-width:1400px}
-.zav .k{text-align:left}.zav .k .br{font:700 clamp(13px,1.1vw,17px) "JetBrains Mono";color:var(--roz)}
+.zav .k{text-align:left}.zav .k .br{font:700 clamp(13px,1.1vw,17px) Consolas,"Courier New";color:var(--roz)}
+
+/* NOVO: interaktivni dijelovi */
+.ruke{display:grid;gap:1.4vh;width:100%;max-width:1200px}
+.ruke .r{display:flex;align-items:center;gap:1.4vw;padding:2.2vh 2vw;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);font-size:clamp(18px,2vw,32px);font-weight:600}
+.ruke .r .em{font-size:1.5em}
+.tajmer{font:800 clamp(140px,26vw,420px)/1 "Segoe UI Black","Arial Black",sans-serif;background:linear-gradient(90deg,var(--cy),var(--lj),var(--roz));-webkit-background-clip:text;background-clip:text;color:transparent;transition:transform .2s}
+.tajmer.puls{transform:scale(1.08)}
+.prsten{position:relative;display:flex;align-items:center;justify-content:center}
+.bar5{width:min(60vw,800px);height:14px;border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:3vh}
+.bar5 i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--zel),var(--zut),var(--crv))}
+.fraze{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw;width:100%;max-width:1450px}
+.fraze .por{max-width:none;font-size:clamp(17px,1.7vw,27px);padding:2.4vh 1.4vw;border-radius:22px}
+.fraze small{display:block;margin-top:1vh;font-size:.65em;opacity:.8}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw;width:100%;max-width:1400px;margin-top:2vh}
+.tri .op{border-radius:20px;padding:3vh 1.4vw;font-size:clamp(15px,1.5vw,23px);background:rgba(255,255,255,.045);border:2px solid rgba(255,255,255,.14);transition:.6s;line-height:1.35}
+.tri .op b{font:700 clamp(13px,1.1vw,17px) Consolas,monospace;color:var(--cy);display:block;margin-bottom:1vh}
+.tri .op small{display:block;margin-top:1.4vh;font-size:.75em;opacity:0;transition:.6s}
+.otk .tri .op small,.tri.otk .op small{opacity:.85}
+.tri.otk .op.los{opacity:.35;transform:scale(.96);border-color:var(--crv)}
+.tri.otk .op.dob{border-color:var(--zel);box-shadow:0 0 50px rgba(52,211,153,.3);transform:scale(1.03)}
+.tri.otk .op.sred{border-color:var(--zut)}
 /* ui */
 .traka{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--cy),var(--lj),var(--roz));transition:width .6s;z-index:10}
-.brojac{position:fixed;right:18px;bottom:12px;font:600 13px "JetBrains Mono",monospace;color:rgba(200,190,255,.55);z-index:10}
+.brojac{position:fixed;right:18px;bottom:12px;font:600 13px Consolas,"Courier New",monospace;color:rgba(200,190,255,.55);z-index:10}
 .biljeske{position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:rgba(10,8,25,.97);color:#fff;font-size:18px;line-height:1.55;padding:20px 30px 30px;transform:translateY(100%);transition:.4s;z-index:20;border-top:4px solid var(--lj)}
 .biljeske.vid{transform:none}.biljeske b{color:var(--cy)}
 .pomoc{position:fixed;top:24px;left:24px;font:500 13px Inter;color:rgba(200,190,255,.6);z-index:10;transition:opacity 1s}
@@ -139,9 +159,21 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
 
 <!-- 1 -->
 <section class="slide" data-notes="<b>Naslovna.</b> Ne najavljuj temu kao predavanje o „opasnostima interneta“ – tinejdžeri to odmah isključe. Reci: <i>„Danas nećete slušati šta ne smijete. Danas ćemo vidjeti šta se zapravo desi kad pritisnemo jedan klik – i ko tu ima moć.“</i>">
-  <div class="nad a a1">Razredni čas · 7–9. razred</div>
+  <div class="nad a a1">Razredni čas · 6–8. razred</div>
   <h1 class="a a2"><span class="grad glitch" data-t="Jedan klik">Jedan klik</span><span class="kursor"></span></h1>
   <div class="sub a a3">Šta se desi s onim što podijelimo – i zašto je najviše moći u rukama onih koji samo gledaju.</div>
+</section>
+
+<!-- NOVO ruke -->
+<section class="slide" data-korak data-notes="<b>Ruke gore (2 min).</b> Brzo, bez komentara, samo ruke. Svaki klik nova tvrdnja. Poslije zadnje reci: <i>„Vidite – skoro svi smo bili u ovoj priči. Niko danas nije ovdje kao sudija.“</i> Ne prozivaj nikoga.">
+  <div class="nad">Iskreno, bez imena</div>
+  <h2>Podigni ruku ako si nekad…</h2>
+  <div class="ruke">
+    <div class="r korak"><span class="em">📱</span>…bio/la u grupi s više od 20 ljudi</div>
+    <div class="r korak"><span class="em">😂</span>…se nasmijao/la nečemu, a poslije ti nije bilo baš ok</div>
+    <div class="r korak"><span class="em">📸</span>…vidio/la tuđu sliku koja nije trebala kružiti</div>
+    <div class="r korak"><span class="em">🤐</span>…htio/la nešto reći, ali si šutio/la</div>
+  </div>
 </section>
 
 <!-- 2 mit/istina -->
@@ -261,6 +293,18 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
   <i class="skr korak" data-cilj="dil2"></i>
 </section>
 
+<!-- NOVO dilema 3 -->
+<section class="slide" data-korak data-notes="<b>Dilema 3 – tri izbora (3 min).</b> Glasanje prstima: 1, 2 ili 3. Klik otkriva. C je najbolji, B je bolji od ničega. Pitaj: <i>„Zašto je teže napisati 'jesi ok?' nego staviti 😂?“</i>">
+  <div class="dil-br">DILEMA 03</div>
+  <p class="dil-sit">Neko je u grupu ubacio anketu „Ko je najružniji u razredu?“ 📊 Već ima 15 glasova.</p>
+  <div class="tri" id="dil3">
+    <div class="op los"><b>1</b>Glasam za šalu, svi glasaju.<small>Svaki glas = još jedan udarac. „Šala“ ima ime i prezime.</small></div>
+    <div class="op sred"><b>2</b>Izađem iz grupe i ne kažem ništa.<small>Bolje od glasanja, ali anketa ostaje i raste.</small></div>
+    <div class="op dob"><b>3</b>Napišem „ovo nije ok, brišite“ i prijavim.<small>Jedna poruka često natjera i druge da stanu.</small></div>
+  </div>
+  <i class="skr korak" data-cilj="dil3"></i>
+</section>
+
 <!-- 10 digitalni otisak -->
 <section class="slide" data-korak data-notes="<b>Digitalni otisak (3 min).</b> Ovo je za onoga ko je <b>pokrenuo</b> priču – ne za žrtvu. Ono što objavimo sa 14 godina, prati nas. Poslodavci i fakulteti danas pretražuju kandidate. Pitaj: <i>„Šta biste voljeli da se pojavi kad neko ukuca vaše ime za 8 godina?“</i>">
   <div class="godina korak">📅 godina 2034. · ti apliciraš za prvi posao</div>
@@ -282,6 +326,18 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
   </div>
 </section>
 
+<!-- NOVO fraze -->
+<section class="slide" data-korak data-notes="<b>Šta napisati? (3 min).</b> Mnogi bi reagovali, ali ne znaju šta reći. Daj im gotove rečenice. Pitaj: <i>„Koju biste vi stvarno poslali?“</i> i <i>„Šta biste dodali?“</i>">
+  <div class="nad">Kopiraj – zalijepi – zaustavi</div>
+  <h2>Gotove poruke za branitelje</h2>
+  <div class="fraze">
+    <div class="por ja korak">„Ajde nemoj to dalje, nije fer.“<small>👉 privatno drugu</small></div>
+    <div class="por ja korak">„Ovo nije smiješno, brišite.“<small>👉 u grupu</small></div>
+    <div class="por ja korak">„Jesi ok? Ja sam uz tebe.“<small>👉 onome o kome je</small></div>
+  </div>
+  <p class="vel korak" style="margin-top:4vh">Ne treba ti hrabrost cijelog razreda. <b class="grad">Treba ti 6 riječi.</b></p>
+</section>
+
 <!-- 12 ako si ti -->
 <section class="slide" data-korak data-notes="<b>Ako se desi tebi (3 min). Najvažnije za učenike koji su bili meta.</b> Govori toplo, gledaj cijeli razred, nikoga posebno. Naglasi: <b>niko te neće kriviti</b>, i <b>nije kasno</b>, čak i ako je bilo davno. Ne odgovaraj na ucjene, ne plaćaj, ne šalji ništa više.">
   <div class="nad">Ako se desi tebi</div>
@@ -293,6 +349,15 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
     <div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="term">04</span><b>Reci nekome</b><span>Roditelj, razrednik, psiholog. Ne moraš sam/a.</span></div>
   </div>
   <p class="vel korak" style="margin-top:4vh">Nisi ti kriv/a. <b class="grad">Nikad nije kasno da kažeš.</b></p>
+</section>
+
+<!-- NOVO test 5 sekundi -->
+<section class="slide crna" id="s5" data-korak data-notes="<b>Izazov 5 sekundi (2 min).</b> Klikni – kreće odbrojavanje. Svi u tišini u glavi odgovore: <i>„Da li bih ovo rekao/la osobi u lice, pred svima?“</i> Kad stigne do 0, pitaj: <i>„Koliko vam je trebalo da odlučite?“</i> Poenta: 5 sekundi je dovoljno da se lanac zaustavi.">
+  <div class="nad">Izazov</div>
+  <h2 style="margin-bottom:2vh">Imaš <span class="grad">5 sekundi</span> prije „Pošalji“</h2>
+  <div class="tajmer" id="t5">5</div>
+  <div class="bar5"><i id="b5"></i></div>
+  <p class="sub korak" data-tajmer="1">Da li bih ovo rekao/la <b style="color:#fff">u lice, pred svima?</b></p>
 </section>
 
 <!-- 13 lanac -->
@@ -364,9 +429,12 @@ function prikazi(n){i=Math.max(0,Math.min(S.length-1,n));
   $('biljeske').innerHTML='<b>Slajd '+(i+1)+'.</b> '+(S[i].getAttribute('data-notes')||'');
   try{history.replaceState(null,'','#'+(i+1))}catch(e){}
   if(S[i].id==='sSirenje'){velicina();if(!cvoro.length)napraviMrezu();postaviGen(koraci(S[i]).filter(function(k){return k.classList.contains('vid')}).length);requestAnimationFrame(crtaj)}}
+function tajmer(){var t=5,el=$('t5'),b=$('b5');el.textContent=5;b.style.transition='none';b.style.width='0';void b.offsetWidth;b.style.transition='width 5s linear';b.style.width='100%';
+  var iv=setInterval(function(){t--;el.textContent=t;el.classList.add('puls');setTimeout(function(){el.classList.remove('puls')},200);if(t<=0){clearInterval(iv);el.textContent='✓'}},1000)}
 function naprijed(){var s=S[i],sk=koraci(s).filter(function(k){return !k.classList.contains('vid')})[0];
   if(sk){sk.classList.add('vid');
     if(sk.hasAttribute('data-pecat')){var mk=s.querySelectorAll('.mk')[+sk.getAttribute('data-pecat')];mk.classList.add('vid2')}
+    if(sk.hasAttribute('data-tajmer'))tajmer();
     if(sk.hasAttribute('data-gen'))postaviGen(+sk.getAttribute('data-gen'));
     if(sk.hasAttribute('data-cilj'))$(sk.getAttribute('data-cilj')).classList.add(sk.getAttribute('data-klasa')||'otk');
     return}
