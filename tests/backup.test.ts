@@ -92,3 +92,12 @@ describe('uvoz rezervne kopije bez duplikata', () => {
     expect(p.postavke).not.toHaveProperty('zadnjaKopija');
   });
 });
+
+it('noviji zapis iz kopije ima prednost nad starijim tragom iste kopije', () => {
+  const trag = { id: 'a', tabela: 'razgovori' as const, deletedAt: T2 };
+  const kopija = { ...prazan(), razgovori: [rz('a', T3)], obrisano: [trag] };
+  const plan = napraviPlan({ ...prazan(), razgovori: [rz('a', T1)] }, kopija);
+  expect(plan.azurirati.razgovori.map(r => r.id)).toEqual(['a']);
+  expect(plan.obrisati.razgovori).toEqual([]);
+  expect(napraviPlan(prazan(), { ...kopija, razgovori: [rz('a', T1)] }).dodati.razgovori).toEqual([]);
+});

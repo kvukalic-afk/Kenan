@@ -82,6 +82,7 @@ export const KOGNITIVNI: Instrument[] = [
     trajanjeMin: 90,
     brojPitanja: 0,
     nacin: 'skale',
+    dozvoljenDjelimicanUnosSkala: true,
     unosUputa: 'Upiši indekse iz zapisnika WISC-V (standardni rezultati: prosjek 100, SD 15). Ne moraš upisati sve. App računa percentil, opisnu kategoriju i jake i slabe strane profila.',
     mjeri: 'Opšte intelektualne sposobnosti (ukupni IQ) i pet primarnih indeksa: verbalno razumijevanje, vizuospacijalne sposobnosti, fluidno rezonovanje, radnu memoriju i brzinu obrade.',
     kada: [
@@ -123,6 +124,7 @@ export const KOGNITIVNI: Instrument[] = [
     trajanjeMin: 90,
     brojPitanja: 0,
     nacin: 'skale',
+    dozvoljenDjelimicanUnosSkala: true,
     unosUputa: 'Upiši indekse iz zapisnika WISC-IV (standardni rezultati: prosjek 100, SD 15). App računa percentil, opisnu kategoriju i jake i slabe strane profila.',
     mjeri: 'Ukupni IQ i četiri indeksa: verbalno razumijevanje, perceptivno rezonovanje, radnu memoriju i brzinu obrade.',
     kada: [
@@ -161,6 +163,7 @@ export const KOGNITIVNI: Instrument[] = [
     trajanjeMin: 45,
     brojPitanja: 0,
     nacin: 'skale',
+    dozvoljenDjelimicanUnosSkala: true,
     unosUputa: 'Upiši sirove bodove i percentil koji si očitao/la iz norme u priručniku (za uzrast djeteta). App određuje Ravenov stepen i ekvivalentni standardni rezultat.',
     mjeri: 'Neverbalno (fluidno) rezonovanje – sposobnost uočavanja pravila i odnosa među likovima, bez oslanjanja na jezik i školsko znanje.',
     kada: [

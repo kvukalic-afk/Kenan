@@ -35,7 +35,7 @@ export function Fascikla() {
   }, [g]);
   if (!p) return null;
 
-  const uMj = (d: string, m: string) => d?.startsWith(m);
+  const uMj = (d: string, m: string) => d?.startsWith(m) && (m !== ovaj || d <= danas);
   const unosaMj = (m: string) => p.razgovori.filter((r) => uMj(r.datum, m)).length + p.radionice.filter((r) => uMj(r.datum, m)).length
     + p.saradnja.filter((r) => uMj(r.datum, m)).length + p.aktivnosti.filter((r) => uMj(r.datum, m)).length;
   const odGod = (d: string) => d >= pocetak;
@@ -52,7 +52,7 @@ export function Fascikla() {
         { naziv: `Mjesečni plan rada – ${nazivMj(ovaj)}`, opis: 'Izvod iz godišnjeg programa za tekući mjesec.', stanje: `${p.plan.filter((s) => uMjesecu(s.mjeseci, ovaj)).length} stavki`, ok: p.plan.some((s) => uMjesecu(s.mjeseci, ovaj)), print: `#/print/plan/${g}/${ovaj}` },
         { naziv: `Dnevnik rada – ${nazivMj(prosli)}`, opis: 'Hronološki šta je rađeno + evidencioni list 40-satne sedmice po područjima.', stanje: prijeDolaska ? 'prije tvog dolaska' : `${unosaMj(prosli)} unosa`, ok: prijeDolaska || unosaMj(prosli) > 0, print: `#/print/dnevnik/${prosli}`, dodatno: { naziv: 'za uvid', href: `#/print/dnevnik/${prosli}?uvid=1` } },
         { naziv: `Mjesečni izvještaj o radu – ${nazivMj(prosli)}`, opis: 'Detaljno: šta je urađeno, kako, korist, zapažanja, plan + sati po područjima.', stanje: prijeDolaska ? 'prije tvog dolaska' : `${unosaMj(prosli)} unosa`, ok: prijeDolaska || unosaMj(prosli) > 0, print: `#/print/detaljno/${prosli}-01/${zadnjiDan(prosli)}`, dodatno: { naziv: 'uredi', href: `#/izvjestaj?od=${prosli}-01&do=${zadnjiDan(prosli)}` } },
-        { naziv: `Dnevnik rada – ${nazivMj(ovaj)} (do danas)`, opis: 'Tekući mjesec, za provjeru i dopunu.', stanje: `${unosaMj(ovaj)} unosa`, ok: true, print: `#/print/dnevnik/${ovaj}` },
+        { naziv: `Dnevnik rada – ${nazivMj(ovaj)} (do danas)`, opis: 'Tekući mjesec, za provjeru i dopunu.', stanje: `${unosaMj(ovaj)} unosa`, ok: true, print: `#/print/dnevnik/${ovaj}?do=${danas}`, dodatno: { naziv: 'za uvid', href: `#/print/dnevnik/${ovaj}?do=${danas}&uvid=1` } },
       ],
     },
     {

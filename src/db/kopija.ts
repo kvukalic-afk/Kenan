@@ -46,16 +46,16 @@ export async function procitajKopiju(tekst: string, lozinka: string): Promise<{ 
   }
   if (!jePaket(json)) throw new NijeKopija();
   const dolazno = await desifruj<Snimak>(json, lozinka);
-  const plan = napraviPlan(await snimakBaze(), {
-    ucenici: dolazno.ucenici ?? [], razgovori: dolazno.razgovori ?? [], radionice: dolazno.radionice ?? [], saradnja: dolazno.saradnja ?? [],
-    sifrarnik: dolazno.sifrarnik ?? [], razredi: dolazno.razredi ?? [], aktivnosti: dolazno.aktivnosti ?? [], plan: dolazno.plan ?? [], brzeBiljeske: dolazno.brzeBiljeske ?? [],
-    analize: dolazno.analize ?? [], kontrola: dolazno.kontrola ?? [], obrasci: dolazno.obrasci ?? [], dokumenti: dolazno.dokumenti ?? [], testiranja: dolazno.testiranja ?? [], obrisano: dolazno.obrisano ?? [], postavke: dolazno.postavke ?? null,
-  });
+  if (!dolazno || !Array.isArray(dolazno.ucenici) || !Array.isArray(dolazno.razgovori)
+    || [...TABELE_KOPIJE, 'obrisano' as const].some((t) => dolazno[t] !== undefined && !Array.isArray(dolazno[t]))) throw new NijeKopija();
+  const plan = napraviPlan(await snimakBaze(), dolazno);
   return { plan, snimak: dolazno };
 }
 
-export async function primijeniPlan(plan: PlanUvoza): Promise<void> {
-  await db.transaction('rw', [db.ucenici, db.razgovori, db.radionice, db.saradnja, db.sifrarnik, db.razredi, db.aktivnosti, db.plan, db.brzeBiljeske, db.analize, db.kontrola, db.obrasci, db.dokumenti, db.testiranja, db.obrisano, db.postavke], async () => {
+export async function primijeniPlan(pregled: PlanUvoza, snimak: Snimak): Promise<PlanUvoza | null> {
+  return db.transaction('rw', [db.ucenici, db.razgovori, db.radionice, db.saradnja, db.sifrarnik, db.razredi, db.aktivnosti, db.plan, db.brzeBiljeske, db.analize, db.kontrola, db.obrasci, db.dokumenti, db.testiranja, db.obrisano, db.postavke], async () => {
+    const plan = napraviPlan(await snimakBaze(), snimak);
+    if (JSON.stringify(plan) !== JSON.stringify(pregled)) return plan;
     for (const t of TABELE_KOPIJE) {
       const tabela = db.table(t);
       if (plan.obrisati[t].length) await tabela.bulkDelete(plan.obrisati[t]);
@@ -75,5 +75,6 @@ export async function primijeniPlan(plan: PlanUvoza): Promise<void> {
       const p = await db.postavke.get('postavke');
       if (p) await db.postavke.put({ ...p, ...bezLokalnihPostavki(plan.postavke), id: 'postavke' });
     }
+    return null;
   });
 }

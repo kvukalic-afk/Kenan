@@ -7,7 +7,7 @@ import { PODRUCJA, podrucje as podrucjePoKodu, podrucjeAktivnosti } from '../lib
 import { Ikona } from '../components/Ikona';
 import { useToast } from '../components/Toast';
 import { useForma } from '../lib/forma';
-import { danasIso, prikazVremena } from '../lib/datum';
+import { izIso, danasIso, prikazVremena } from '../lib/datum';
 import { idi, nazad } from '../lib/router';
 import { opcije, useImenik, useSifrarnik } from '../lib/podaci';
 import { jeIspravnaSifra, normalizujRazred } from '../lib/sifra';
@@ -142,7 +142,8 @@ export function FormaRazgovor({ editId, sifra: pocetnaSifra, izNacrta }: { editI
 
   const sacuvaj = async () => {
     const g: Record<string, string> = {};
-    if (!p.datum) g.datum = 'Upiši datum.';
+    if (p.datumSljedecegKontakta && !izIso(p.datumSljedecegKontakta)) g.datumSljedecegKontakta = 'Upiši ispravan datum kontakta.';
+    if (!izIso(p.datum)) g.datum = 'Upiši ispravan datum.';
     if (!p.sifra) g.sifra = 'Izaberi učenika s liste ili upiši šifru.';
     else if (!jeIspravnaSifra(p.sifra)) g.sifra = 'Šifra smije imati samo slova, brojeve, - i _ (do 20 znakova).';
     if (noviUcenik && !p.razred.trim()) g.razred = 'Nov učenik – upiši razred (npr. 6-2).';
@@ -198,7 +199,7 @@ export function FormaRazgovor({ editId, sifra: pocetnaSifra, izNacrta }: { editI
         <TekstPolje labela="Bilješke" vrijednost={p.biljeske} onChange={(v) => postavi('biljeske', v)} placeholder="Tok razgovora, zapažanja… (možeš i ukratko – AI će srediti)" ai="biljeske" aiKontekst={[p.vrstaKontakta, p.razlog && `razlog: ${p.razlog}`].filter(Boolean).join(', ')} />
         <Chipovi id="status" labela="Status slučaja" opcije={opcije(sif, 'statusSlucaja', p.statusSlucaja)} vrijednost={p.statusSlucaja}
           onChange={(v) => postavi('statusSlucaja', v)} mozeOdznaciti={false} />
-        <DatumPolje labela="Sljedeći kontakt" vrijednost={p.datumSljedecegKontakta} onChange={(v) => postavi('datumSljedecegKontakta', v)}
+        <DatumPolje labela="Sljedeći kontakt" greska={greske.datumSljedecegKontakta} vrijednost={p.datumSljedecegKontakta} onChange={(v) => postavi('datumSljedecegKontakta', v)}
           brzi={[{ naziv: '+7 dana', dana: 7 }, { naziv: '+14 dana', dana: 14 }, { naziv: '+30 dana', dana: 30 }]} />
         <details className="vise-detalja" open={!!(p.inicirao || p.zakljucak || p.preporuke || p.sljedeciKorak) || undefined}>
           <summary>Više detalja <span className="blijedo malo">(inicirao, zaključak, preporuke, sljedeći korak, trajanje)</span></summary>
@@ -239,7 +240,7 @@ export function FormaRadionica({ editId, izNacrta }: { editId?: string; izNacrta
 
   const sacuvaj = async () => {
     const g: Record<string, string> = {};
-    if (!p.datum) g.datum = 'Upiši datum.';
+    if (!izIso(p.datum)) g.datum = 'Upiši ispravan datum.';
     if (!p.tema.trim()) g.tema = 'Upiši temu radionice.';
     setGreske(g);
     skrol(g);
@@ -315,7 +316,7 @@ export function FormaSaradnja({ editId, sifra: pocetnaSifra, izNacrta }: { editI
 
   const sacuvaj = async () => {
     const g: Record<string, string> = {};
-    if (!p.datum) g.datum = 'Upiši datum.';
+    if (!izIso(p.datum)) g.datum = 'Upiši ispravan datum.';
     if (!p.ustanovaOsoba) g.ustanovaOsoba = 'Izaberi ustanovu ili osobu.';
     if (p.sifra && !jeIspravnaSifra(p.sifra)) g.sifra = 'Neispravna šifra.';
     setGreske(g);
@@ -392,7 +393,7 @@ export function FormaAktivnost({ editId, izNacrta }: { editId?: string; izNacrta
 
   const sacuvaj = async () => {
     const g: Record<string, string> = {};
-    if (!p.datum) g.datum = 'Upiši datum.';
+    if (!izIso(p.datum)) g.datum = 'Upiši ispravan datum.';
     if (!p.vrsta) g.vrsta = 'Izaberi vrstu aktivnosti.';
     setGreske(g);
     skrol(g);

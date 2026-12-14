@@ -5,7 +5,7 @@ import { Ikona } from '../components/Ikona';
 import { DatumPolje, Modal, Prazno, Prekidac, TekstPolje } from '../components/Polja';
 import { NAZIV_VRSTE, Zaglavlje } from '../components/Okvir';
 import { useToast } from '../components/Toast';
-import { danasIso, dodajDane, pocetakSedmice, prikaz } from '../lib/datum';
+import { izIso, danasIso, dodajDane, pocetakSedmice, prikaz } from '../lib/datum';
 import { idi } from '../lib/router';
 import { useImenik, usePostavke } from '../lib/podaci';
 import { anonimizujSve, AIGreska, generisi, imaKljuc, nazivAI } from '../lib/ai';
@@ -86,7 +86,7 @@ export function IzvjestajPeriod({ od: pocOd, do: pocDo }: { od?: string; do?: st
   ];
 
   if (!ulaz) return <Zaglavlje naslov="Izvještaj za period" nazadNa="/" />;
-  const ispravno = od && doDatum && od <= doDatum;
+  const ispravno = !!izIso(od) && !!izIso(doDatum) && od <= doDatum;
   const stavke = ispravno ? stavkePerioda(ulaz, od, doDatum) : [];
   const b = ispravno ? brojPerioda(ulaz, od, doDatum) : null;
 
@@ -149,7 +149,7 @@ export function IzvjestajPeriod({ od: pocOd, do: pocDo }: { od?: string; do?: st
           ))}
         </div>
         <div className="dva-stupca">
-          <DatumPolje labela="Od" vrijednost={od} onChange={(v) => { setOd(v); if (v > doDatum) setDo(v); }} />
+          <DatumPolje labela="Od" vrijednost={od} onChange={(v) => { setOd(v); if (izIso(v) && v > doDatum) setDo(v); }} />
           <DatumPolje labela="Do" vrijednost={doDatum} onChange={setDo} greska={od > doDatum ? 'Datum „do“ je prije datuma „od“.' : undefined} />
         </div>
 

@@ -258,3 +258,5 @@ table.upitnik tbody tr:nth-child(even) td { background: #f3f8f8; }
 .program-plan td, .program-evidencija td { font-size: 9.5pt; }
 .program-evidencija td { height: 7.5mm; }
 .blok-sekcije { break-inside: auto; }
+
+.polje-radnog-lista { min-height: 27mm; padding-top: 3mm; border-bottom: 1px solid #888; break-inside: avoid; }

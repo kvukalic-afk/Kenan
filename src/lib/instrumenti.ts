@@ -1,3 +1,5 @@
+import { normIme } from './duplikati';
+
 // Psihološki instrumenti za školskog psihologa (skrining, ne dijagnostika).
 //
 // Pitanja su u appu samo za instrumente čija licenca dozvoljava prevod i umnožavanje
@@ -90,6 +92,7 @@ export interface Instrument {
   bodStavke?: (stavka: number, v: number) => number;
   /** uputa iznad polja za unos bodova (nacin 'skale') */
   unosUputa?: string;
+  dozvoljenDjelimicanUnosSkala?: boolean;
   /** kako se primjenjuje, umjesto „Popunio: …“ (npr. psiholog vodi zadatak) */
   nacinPrimjene?: string;
   /** indeksi koji čine profil (WISC): app računa jake i slabe strane u odnosu na prosjek indeksa */
@@ -774,9 +777,9 @@ export const INSTRUMENTI: Instrument[] = [
     ],
     tumacenje: ['Bodovanje u T-vrijednostima je u priručniku KIDSCREEN. Postoji validirana srpska verzija.'],
     skale: [],
-    licenca: 'Besplatan za nekomercijalnu upotrebu, uz registraciju na stranici KIDSCREEN.',
+    licenca: 'Slobodan pristup službenim obrascima bez registracije. Koristi objavljenu jezičku verziju i poštuj uslove nosioca prava.',
     izvor: 'Ravens-Sieberer, U. i sar. (2010). Reliability, construct and criterion validity of the KIDSCREEN-10 score. Quality of Life Research, 19, 1487–1500.',
-    linkovi: [{ naziv: 'KIDSCREEN – registracija i obrasci', url: 'https://www.kidscreen.org/' }],
+    linkovi: [{ naziv: 'Službene jezičke verzije', url: 'https://www.kidscreen.org/english/questionnaires/language-versions-view-and-download/' }, { naziv: 'Uslovi korištenja', url: 'https://www.kidscreen.org/english/terms-of-use/' }],
   },
 
   // ---------------- Ličnost i karijera ----------------
@@ -1948,4 +1951,30 @@ export function obradiSociometriju(sifre: string[], izbori: Record<string, strin
     bezUzajamnog: redovi.filter((r) => r.uzajamni === 0 && !r.odsutan).map((r) => r.sifra),
     najbiraniji: redovi.filter((r) => r.status.startsWith('Najbiraniji')).map((r) => r.sifra),
   };
+}
+
+export function filtrirajInstrumente(upit: string, inf: Informant | '', oblast: string) {
+  const tekst = normIme(upit);
+  return INSTRUMENTI.filter((i) => (!inf || i.informanti.includes(inf)) && (!oblast || i.oblast === oblast)
+    && normIme([i.kratko, i.naziv, i.izvorni, i.oblast].join(' ')).includes(tekst));
+}
+
+export function provjeriOdgovore(ins: Instrument, odgovori: Odgovori): string {
+  if (ins.nacin === 'zadatak') {
+    const unesene = ins.skale.map((s) => odgovori['s:' + s.id]).filter((v) => v !== undefined);
+    return unesene.length && unesene.every(Number.isFinite) ? '' : 'Prvo uradi zadatak i zabilježi rezultat.';
+  }
+  if (ins.nacin === 'skale') {
+    const skale = ins.skale.filter((s) => !s.izSkala);
+    const unesene = skale.filter((s) => odgovori['s:' + s.id] !== undefined);
+    for (const s of unesene) {
+      const v = odgovori['s:' + s.id];
+      if (!Number.isInteger(v) || v < (s.min ?? 0) || v > (s.max ?? 10)) return 'Provjeri unesene bodove za skalu „' + s.naziv + '“.';
+    }
+    if (ins.dozvoljenDjelimicanUnosSkala) return unesene.length ? '' : 'Upiši barem jedan rezultat iz zapisnika.';
+    return unesene.length === skale.length ? '' : `Dopuni bodove podskala. Preostalo: ${skale.length - unesene.length}.`;
+  }
+  const nedostaju = Array.from({ length: brojStavki(ins) }, (_, i) => i + 1)
+    .filter((i) => !ins.odgovori?.some((o) => o.v === odgovori[String(i)])).length;
+  return nedostaju ? `Dopuni odgovore prije snimanja. Preostalo: ${nedostaju}.` : '';
 }
