@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mozak u nadogradnji</title>
+<style>
+:root{--bg:#07060f;--lj:#8b5cf6;--roz:#ff3d8b;--cy:#22d3ee;--zel:#34d399;--zut:#fbbf24;--crv:#f43f5e;--siva:#9ca3af}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#000;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#f4f2ff}
+h1,h2,.g{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif,Inter,sans-serif;letter-spacing:-.03em;line-height:1.02}
+.mono{font-family:Consolas,"Courier New",Consolas,monospace}
+.deck{position:fixed;inset:0}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7vh 7vw;opacity:0;visibility:hidden;transition:opacity .8s,transform .8s,visibility 0s .8s;transform:scale(1.03);overflow:hidden;background:var(--bg)}
+.slide:before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 20% 20%,rgba(139,92,246,.28),transparent 40%),radial-gradient(circle at 80% 80%,rgba(255,61,139,.2),transparent 42%);animation:lebdi 18s ease-in-out infinite alternate;z-index:0;pointer-events:none}
+.slide:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0}
+.slide>*{position:relative;z-index:1}
+@keyframes lebdi{to{transform:translate(4%,-3%) rotate(6deg)}}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .8s,transform .8s}
+.crna{background:#000!important}.crna:before,.crna:after{display:none}
+.crvena:before{background:radial-gradient(circle at 50% 50%,rgba(244,63,94,.25),transparent 50%)}
+h1{font-size:clamp(60px,11vw,190px);font-weight:700}
+h2{font-size:clamp(30px,4.3vw,70px);font-weight:700;text-align:center;margin-bottom:4vh}
+.grad{background:linear-gradient(90deg,var(--cy),var(--lj),var(--roz));-webkit-background-clip:text;background-clip:text;color:transparent}
+.nad{font:600 clamp(12px,1.1vw,17px) Consolas,"Courier New",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--cy);margin-bottom:2.2vh}
+.nad:before{content:"// "}
+p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-height:1.35}
+.sub{font-size:clamp(17px,1.8vw,27px);opacity:.7;margin-top:2.5vh;text-align:center;max-width:1100px;line-height:1.4}
+.a{opacity:0;transform:translateY(26px)}.on .a{animation:g .9s cubic-bezier(.2,.8,.2,1) forwards}
+.on .a1{animation-delay:.2s}.on .a2{animation-delay:.7s}.on .a3{animation-delay:1.2s}.on .a4{animation-delay:1.7s}.on .a5{animation-delay:2.2s}
+@keyframes g{to{opacity:1;transform:none}}
+.korak{opacity:0;transform:translateY(20px) scale(.97);transition:all .6s cubic-bezier(.2,.8,.2,1)}.korak.vid{opacity:1;transform:none}
+.skr{display:none}
+/* glitch naslov */
+.glitch{position:relative;display:inline-block}
+.glitch:before,.glitch:after{content:attr(data-t);position:absolute;inset:0;background:inherit;-webkit-background-clip:text;background-clip:text}
+.on .glitch:before{color:var(--cy);-webkit-text-fill-color:var(--cy);opacity:.6;animation:gl1 3.5s infinite steps(1)}
+.on .glitch:after{color:var(--roz);-webkit-text-fill-color:var(--roz);opacity:.6;animation:gl2 3.5s infinite steps(1)}
+@keyframes gl1{0%,92%,100%{transform:none;clip-path:inset(0 0 100% 0)}93%{transform:translate(-6px,2px);clip-path:inset(10% 0 55% 0)}96%{transform:translate(5px,-2px);clip-path:inset(60% 0 10% 0)}}
+@keyframes gl2{0%,90%,100%{transform:none;clip-path:inset(0 0 100% 0)}91%{transform:translate(6px,-1px);clip-path:inset(40% 0 30% 0)}95%{transform:translate(-5px,3px);clip-path:inset(5% 0 75% 0)}}
+.kursor{display:inline-block;width:.08em;height:.9em;background:var(--cy);margin-left:.08em;vertical-align:-.08em;animation:tr 1s steps(1) infinite}@keyframes tr{50%{opacity:0}}
+/* kartice */
+.mreza{display:grid;gap:1.6vw;width:100%;max-width:1480px}
+.k{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:3vh 1.6vw;backdrop-filter:blur(8px)}
+.k .em{font-size:clamp(30px,3.2vw,52px);display:block;margin-bottom:1vh}
+.k b{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(19px,1.8vw,29px);display:block;margin-bottom:.7vh}
+.k span{font-size:clamp(14px,1.25vw,20px);opacity:.78;line-height:1.45}
+.k .term{font:600 clamp(11px,.95vw,15px) Consolas,"Courier New",monospace;color:var(--cy);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:1vh;opacity:1}
+/* mit ili istina */
+.mit{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;width:100%;max-width:1400px}
+.mk{position:relative;padding:3vh 7vw 3vh 1.8vw;border-radius:20px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);min-height:19vh}
+.mk .izj{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(18px,1.8vw,29px);font-weight:500;line-height:1.3}
+.mk .pr{margin-top:1.6vh;font-size:clamp(14px,1.2vw,19px);opacity:0;line-height:1.45;transition:.6s}
+.mk .pecat{position:absolute;top:2vh;right:1.4vw;font:700 clamp(13px,1.2vw,18px) Consolas,"Courier New";padding:.5vh .8vw;border-radius:8px;border:2px solid;transform:rotate(8deg) scale(1.6);opacity:0;transition:.45s cubic-bezier(.3,1.6,.5,1)}
+.mk.vid2 .pr{opacity:.85}.mk.vid2 .pecat{opacity:1;transform:rotate(8deg)}
+.mk.m.vid2{border-color:rgba(244,63,94,.6)}.mk.m .pecat{color:var(--crv);border-color:var(--crv)}
+.mk.i.vid2{border-color:rgba(52,211,153,.6)}.mk.i .pecat{color:var(--zel);border-color:var(--zel)}
+/* chat */
+.scena{display:flex;gap:5vw;align-items:center;justify-content:center;width:100%}
+.tel{width:min(29vw,410px);height:76vh;border-radius:46px;background:#0f0d1c;border:2px solid #2a2645;box-shadow:0 40px 100px rgba(139,92,246,.3),inset 0 0 0 6px #050409;padding:6vh 1.1vw 2vh;display:flex;flex-direction:column;gap:1vh;position:relative;overflow:hidden}
+.tel:before{content:"";position:absolute;top:1.5vh;left:50%;transform:translateX(-50%);width:28%;height:2.4vh;background:#000;border-radius:20px}
+.tel .zag{display:flex;align-items:center;gap:.7vw;border-bottom:1px solid #2a2645;padding-bottom:1.2vh;margin-bottom:.4vh}
+.tel .zag .av{width:4.4vh;height:4.4vh;border-radius:50%;background:linear-gradient(135deg,var(--lj),var(--roz));display:flex;align-items:center;justify-content:center;font-size:2.2vh}
+.tel .zag b{font-size:clamp(13px,1.15vw,18px);display:block}.tel .zag small{font-size:clamp(10px,.85vw,13px);opacity:.55}
+.por{max-width:84%;padding:1vh .9vw;border-radius:18px;font-size:clamp(12px,1.15vw,18px);line-height:1.35;position:relative}
+.por i{display:block;font-style:normal;font-size:.72em;font-weight:700;margin-bottom:.3vh}
+.on1{background:#211d3b;align-self:flex-start;border-bottom-left-radius:5px}
+.ja{background:linear-gradient(135deg,var(--lj),var(--roz));align-self:flex-end;border-bottom-right-radius:5px}
+.reak{position:absolute;bottom:-1.4vh;right:.6vw;background:#2a2645;border-radius:20px;padding:.1vh .4vw;font-size:.8em}
+.sis{font-size:clamp(10px,.9vw,14px);opacity:.5;align-self:center;font-family:Consolas,"Courier New"}
+.slika{align-self:flex-start;width:66%;height:14vh;border-radius:16px;background:linear-gradient(135deg,#2e2852,#4c3d8f);display:flex;align-items:center;justify-content:center;font-size:5vh;position:relative;overflow:hidden}
+.slika:after{content:"IMG_2047.jpg";position:absolute;bottom:.6vh;left:.6vw;font:500 1.2vh Consolas,"Courier New";opacity:.5}
+.kuca{align-self:flex-start;background:#211d3b;border-radius:18px;padding:1.3vh 1vw;display:flex;gap:.3vw}
+.kuca span{width:.9vh;height:.9vh;border-radius:50%;background:#a5a0c8;animation:sk 1.2s infinite}.kuca span:nth-child(2){animation-delay:.2s}.kuca span:nth-child(3){animation-delay:.4s}
+@keyframes sk{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-.6vh);opacity:1}}
+.pitanje-bok{max-width:34vw}
+.pitanje-bok .q{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(24px,2.8vw,46px);font-weight:700;line-height:1.15;margin-bottom:3vh}
+.pitanje-bok .q span{color:var(--cy)}
+/* mreza sirenja */
+.siri{display:flex;align-items:center;gap:4vw;width:100%;max-width:1500px}
+#platno{flex:1 1 auto;min-width:0;height:64vh;width:60vw}
+.siri-info{width:26vw;flex-shrink:0}
+.brojka{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(80px,10vw,180px);font-weight:700;line-height:1}
+.oznaka{font:600 clamp(13px,1.1vw,17px) Consolas,"Courier New";opacity:.65;margin-top:1vh}
+.vrijeme{font:700 clamp(18px,1.8vw,28px) Consolas,"Courier New";color:var(--roz);margin-bottom:1.5vh}
+/* zakljucani ekran */
+.lock{width:min(30vw,420px);height:78vh;border-radius:46px;background:linear-gradient(180deg,#1a1630,#0a0814);border:2px solid #2a2645;box-shadow:0 40px 120px rgba(244,63,94,.25);padding:7vh 1vw 2vh;display:flex;flex-direction:column;align-items:center;overflow:hidden;position:relative}
+.lock .sat{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(52px,5.5vw,92px);font-weight:500;line-height:1}
+.lock .dat{font-size:clamp(12px,1vw,16px);opacity:.6;margin-bottom:2.5vh}
+.notif{width:100%;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border-radius:16px;padding:1vh .8vw;margin-bottom:.8vh;font-size:clamp(11px,1vw,15px);opacity:0;transform:translateY(-20px) scale(.95)}
+.notif b{display:block;font-size:.85em;opacity:.7;margin-bottom:.2vh}
+.on .notif{animation:ndol .5s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes ndol{to{opacity:1;transform:none}}
+.vibr{animation:vb .35s 6}.on .vibr{animation:vb .3s linear 8 1s}
+@keyframes vb{25%{transform:translateX(-3px) rotate(-.6deg)}75%{transform:translateX(3px) rotate(.6deg)}}
+/* uloge */
+.uloge{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4vw;width:100%;max-width:1480px}
+.ul{border-radius:20px;padding:3.4vh 1.4vw;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);text-align:left}
+.ul .pct{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(36px,4vw,64px);font-weight:700;line-height:1}
+.ul b{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(18px,1.6vw,26px);display:block;margin:1vh 0 .6vh}
+.ul span{font-size:clamp(13px,1.15vw,18px);opacity:.75;line-height:1.45}
+/* dilema */
+.dil{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;width:100%;max-width:1300px;margin-top:2vh}
+.dil .op{border-radius:20px;padding:3vh 1.6vw;font-size:clamp(16px,1.6vw,25px);font-weight:500;background:rgba(255,255,255,.045);border:2px solid rgba(255,255,255,.14);transition:.6s;line-height:1.35}
+.dil .op b{font:700 clamp(13px,1.1vw,17px) Consolas,"Courier New";color:var(--cy);display:block;margin-bottom:1vh}
+.dil .op small{display:block;margin-top:1.4vh;font-size:.72em;opacity:0;transition:.6s;line-height:1.4}
+.otk .op.los{opacity:.35;transform:scale(.96);border-color:var(--crv)}
+.otk .op.dob{border-color:var(--zel);box-shadow:0 0 50px rgba(52,211,153,.3);transform:scale(1.03)}
+.otk .op small{opacity:.85}
+.dil-sit{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(22px,2.5vw,40px);text-align:center;max-width:1250px;line-height:1.25;font-weight:500}
+.dil-br{font:700 clamp(12px,1vw,16px) Consolas,"Courier New";color:var(--roz);letter-spacing:.2em;margin-bottom:2vh}
+/* pretraga */
+.pretraga{width:min(80vw,1050px);background:#fff;color:#202124;border-radius:18px;padding:3vh 2.4vw;box-shadow:0 40px 120px rgba(0,0,0,.6);text-align:left}
+.pretraga .bar{border:1px solid #dfe1e5;border-radius:30px;padding:1.4vh 1.4vw;font-size:clamp(15px,1.4vw,22px);display:flex;gap:.8vw;align-items:center;margin-bottom:2.4vh}
+.rez{margin-bottom:2.2vh}.rez .url{font-size:clamp(11px,.95vw,14px);color:#4d5156}.rez .nas{font-size:clamp(16px,1.5vw,23px);color:#1a0dab;margin:.3vh 0}.rez .op{font-size:clamp(12px,1.05vw,16px);color:#4d5156;line-height:1.45}
+.rez.zlo .nas{color:#c5221f}
+.godina{font:700 clamp(14px,1.3vw,20px) Consolas,"Courier New";color:var(--zut);margin-bottom:2vh}
+/* lanac */
+.lanac{display:flex;align-items:center;justify-content:center;gap:0;margin:2vh 0 4vh}
+.karika{width:clamp(70px,8vw,130px);height:clamp(42px,4.6vw,76px);border:clamp(7px,.8vw,12px) solid #6b6790;border-radius:40px;margin:0 -1.2vw;transition:all .9s cubic-bezier(.3,1.4,.5,1)}
+.karika:nth-child(even){height:clamp(26px,2.6vw,42px);border-color:#57537a}
+.puk .karika.t{border-color:var(--zel);box-shadow:0 0 40px var(--zel);transform:translateY(-3vh) rotate(-25deg)}
+.puk .karika.l{transform:translateX(-3vw) rotate(-6deg);opacity:.5}.puk .karika.d{transform:translateX(3vw) rotate(6deg);opacity:.5}
+.citat{font-family:"Segoe UI Black","Arial Black","Segoe UI",sans-serif;font-size:clamp(34px,5vw,88px);font-weight:700;text-align:center;line-height:1.1;max-width:1350px}
+/* zavjet */
+.zav{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw;width:100%;max-width:1400px}
+.zav .k{text-align:left}.zav .k .br{font:700 clamp(13px,1.1vw,17px) Consolas,"Courier New";color:var(--roz)}
+
+/* NOVO: interaktivni dijelovi */
+.ruke{display:grid;gap:1.4vh;width:100%;max-width:1200px}
+.ruke .r{display:flex;align-items:center;gap:1.4vw;padding:2.2vh 2vw;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);font-size:clamp(18px,2vw,32px);font-weight:600}
+.ruke .r .em{font-size:1.5em}
+.tajmer{font:800 clamp(140px,26vw,420px)/1 "Segoe UI Black","Arial Black",sans-serif;background:linear-gradient(90deg,var(--cy),var(--lj),var(--roz));-webkit-background-clip:text;background-clip:text;color:transparent;transition:transform .2s}
+.tajmer.puls{transform:scale(1.08)}
+.prsten{position:relative;display:flex;align-items:center;justify-content:center}
+.bar5{width:min(60vw,800px);height:14px;border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:3vh}
+.bar5 i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--zel),var(--zut),var(--crv))}
+.fraze{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw;width:100%;max-width:1450px}
+.fraze .por{max-width:none;font-size:clamp(17px,1.7vw,27px);padding:2.4vh 1.4vw;border-radius:22px}
+.fraze small{display:block;margin-top:1vh;font-size:.65em;opacity:.8}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw;width:100%;max-width:1400px;margin-top:2vh}
+.tri .op{border-radius:20px;padding:3vh 1.4vw;font-size:clamp(15px,1.5vw,23px);background:rgba(255,255,255,.045);border:2px solid rgba(255,255,255,.14);transition:.6s;line-height:1.35}
+.tri .op b{font:700 clamp(13px,1.1vw,17px) Consolas,monospace;color:var(--cy);display:block;margin-bottom:1vh}
+.tri .op small{display:block;margin-top:1.4vh;font-size:.75em;opacity:0;transition:.6s}
+.otk .tri .op small,.tri.otk .op small{opacity:.85}
+.tri.otk .op.los{opacity:.35;transform:scale(.96);border-color:var(--crv)}
+.tri.otk .op.dob{border-color:var(--zel);box-shadow:0 0 50px rgba(52,211,153,.3);transform:scale(1.03)}
+.tri.otk .op.sred{border-color:var(--zut)}
+
+.dah-w{position:relative;width:min(46vh,520px);height:min(46vh,520px);display:flex;align-items:center;justify-content:center}
+.dah{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(34,211,238,.55),rgba(139,92,246,.35) 60%,transparent 72%);box-shadow:0 0 120px rgba(34,211,238,.35);transform:scale(.45)}
+.on .dah{animation:dah 16s ease-in-out infinite}
+@keyframes dah{0%{transform:scale(.45)}25%,50%{transform:scale(1)}75%,100%{transform:scale(.45)}}
+.dah-t{position:relative;font:800 clamp(26px,3vw,48px) "Segoe UI",sans-serif}
+.dah-t span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;opacity:0}
+.on .dah-t span{animation:dt 16s infinite}
+.on .dah-t span:nth-child(2){animation-delay:4s}.on .dah-t span:nth-child(3){animation-delay:8s}.on .dah-t span:nth-child(4){animation-delay:12s}
+@keyframes dt{0%,24%{opacity:1}25%,100%{opacity:0}}
+.skala{display:flex;gap:.6vw;width:100%;max-width:1300px;margin-top:3vh}
+.skala div{flex:1;padding:2vh .6vw;border-radius:14px;text-align:center;font-weight:700;font-size:clamp(13px,1.2vw,19px)}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:2vw;align-items:center;width:100%;max-width:1400px}
+.vs .k{min-height:30vh}.vs .ili{font:800 clamp(30px,3vw,50px) "Segoe UI Black",sans-serif;opacity:.5}
+/* ui */
+.traka{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--cy),var(--lj),var(--roz));transition:width .6s;z-index:10}
+.brojac{position:fixed;right:18px;bottom:12px;font:600 13px Consolas,"Courier New",monospace;color:rgba(200,190,255,.55);z-index:10}
+.biljeske{position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:rgba(10,8,25,.97);color:#fff;font-size:18px;line-height:1.55;padding:20px 30px 30px;transform:translateY(100%);transition:.4s;z-index:20;border-top:4px solid var(--lj)}
+.biljeske.vid{transform:none}.biljeske b{color:var(--cy)}
+.pomoc{position:fixed;top:24px;left:24px;font:500 13px Inter;color:rgba(200,190,255,.6);z-index:10;transition:opacity 1s}
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#ccc;font-size:26px;cursor:pointer;z-index:10}#prev{left:12px}#next{right:12px}
+#fsBtn{position:fixed;top:14px;right:14px;z-index:30;width:56px;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font-size:28px;cursor:pointer}
+@media print{#fsBtn,.navbtn{display:none}}
+</style></head><body>
+<div class="deck" id="deck">
+<canvas id="platno" style="display:none"></canvas>
+<section class="slide " data-notes="<b>Naslovna.</b> Reci: <i>„Niko vas nikad nije učio KAKO se uči. Danas je taj dan.“</i>">
+<div class="nad a a1">Razredni čas · 6–9. razred</div>
+<h1 class="a a2" style="font-size:clamp(54px,9vw,160px)"><span class="grad glitch" data-t="Mozak u nadogradnji">Mozak u nadogradnji</span><span class="kursor"></span></h1>
+<div class="sub a a3">Kako učiti kraće, a zapamtiti više – trikovi koje koriste najbolji studenti svijeta.</div>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Ruke gore (2 min).</b> Većina će dići ruke. Reci: <i>„Ovo su najčešće i – nažalost – najslabije metode. Imamo bolje.“</i>">
+<div class="nad">Iskreno, bez imena</div><h2>Podigni ruku ako…</h2><div class="ruke"><div class="r korak"><span class="em">📖</span>…učiš tako što čitaš lekciju više puta</div><div class="r korak"><span class="em">🖍️</span>…podvlačiš skoro sve markerom</div><div class="r korak"><span class="em">📱</span>…učiš uz telefon pored sebe</div><div class="r korak"><span class="em">😩</span>…naučiš, a za 3 dana ne znaš ništa</div></div>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Neuroplastičnost (3 min).</b> Svaki put kad nešto vježbaš, veza između neurona jača – kao staza kroz travu: što više hodaš, to je jasnija. Mozak u 6–9. razredu se intenzivno „prepravlja“ – ovo je savršeno vrijeme za navike.">
+<div class="nad">Kako radi mozak</div><h2>Mozak je kao staza kroz travu 🌿</h2><div class="mreza" style="grid-template-columns:repeat(3,1fr)"><div class="k korak"><span class="term">1. put</span><span class="em">🌱</span><b>Jedva vidljiva</b><span>Prvi put kad učiš – veza je slaba i brzo nestaje.</span></div><div class="k korak"><span class="term">5. put</span><span class="em">🥾</span><b>Utabana staza</b><span>Svako prisjećanje jača vezu između neurona.</span></div><div class="k korak"><span class="term">20. put</span><span class="em">🛣️</span><b>Autoput</b><span>Vještina postaje automatska – kao vožnja bicikla.</span></div></div><p class="vel korak" style="margin-top:4vh">Pamet nije nešto što imaš. <b class="grad">To je nešto što gradiš.</b></p>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Kriva zaboravljanja (3 min).</b> Ebbinghaus: bez ponavljanja za dan zaboravimo veliki dio. Svako ponavljanje „podiže“ krivu i ona pada sporije.">
+<div class="nad">Kriva zaboravljanja</div><h2>Za 24 sata zaboraviš više od pola</h2><div class="skala"><div class="korak" style="background:rgba(52,211,153,.4)">Danas<br>100%</div><div class="korak" style="background:rgba(251,191,36,.35)">Sutra<br>~40%</div><div class="korak" style="background:rgba(244,63,94,.35)">Za 7 dana<br>~20%</div><div class="korak" style="background:rgba(244,63,94,.5)">Za mjesec<br>~10%</div></div><p class="vel korak" style="margin-top:5vh">Rješenje? Ne učiti duže – nego <b class="grad">ponoviti u pravo vrijeme.</b></p>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Mit ili istina (5 min).</b> Lijeva ruka = mit, desna = istina.">
+<div class="nad">Zagrijavanje</div><h2 style="margin-bottom:3vh">Mit ili istina?</h2><div class="mit"><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Višestruko čitanje je najbolji način učenja.“</div><div class="pr">Stvara osjećaj „znam ovo“, ali mozak samo prepoznaje, ne pamti.</div></div><i class="skr korak" data-pecat="0"></i><div class="mk m korak"><span class="pecat">MIT</span><div class="izj">„Mogu učiti i dopisivati se istovremeno.“</div><div class="pr">Mozak ne radi dvije stvari – stalno se prebacuje i gubi do 40% učinka.</div></div><i class="skr korak" data-pecat="1"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Testirati samog sebe je bolje od ponovnog čitanja.“</div><div class="pr">Svako prisjećanje „utabava stazu“. To je najjači trik u nauci o učenju.</div></div><i class="skr korak" data-pecat="2"></i><div class="mk i korak"><span class="pecat">ISTINA</span><div class="izj">„Kratka šetnja ili vježba poboljšava pamćenje.“</div><div class="pr">Kretanje povećava protok krvi i kisika u mozak.</div></div><i class="skr korak" data-pecat="3"></i></div>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Supermoći učenja (6 min).</b> Svaku karticu objasni kratkim primjerom iz njihovih predmeta (historija, biologija, engleski).">
+<div class="nad">Nauka kaže</div><h2>4 supermoći učenja</h2><div class="mreza" style="grid-template-columns:repeat(4,1fr)"><div class="k korak"><span class="term">Aktivno prisjećanje</span><span class="em">🧠</span><b>Zatvori knjigu</b><span>Pročitaj, zatvori i napiši sve čega se sjećaš. Onda provjeri.</span></div><div class="k korak"><span class="term">Raspoređeno ponavljanje</span><span class="em">📅</span><b>1 – 3 – 7</b><span>Ponovi nakon 1 dana, 3 dana, 7 dana. Kratko, ali redovno.</span></div><div class="k korak"><span class="term">Feynman tehnika</span><span class="em">👶</span><b>Objasni mlađem</b><span>Ako to možeš objasniti sestri iz 3. razreda – stvarno znaš.</span></div><div class="k korak"><span class="term">Pomodoro</span><span class="em">🍅</span><b>25 + 5</b><span>25 minuta fokus bez telefona, 5 minuta pauza.</span></div></div>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Feynman izazov (4 min).</b> U parovima: jedan za 30 s objasni nešto iz zadnje lekcije „kao petogodišnjaku“, drugi postavlja pitanje „zašto?“. Zamijene se.">
+<div class="nad">Probaj odmah</div><p class="citat korak" style="font-size:clamp(30px,4vw,64px)">Objasni drugu pored sebe<br><span class="grad">kao da ima 5 godina.</span></p><p class="sub korak">Tema: bilo šta iz zadnjeg časa · 30 sekundi · onda zamjena</p>
+</section>
+
+<section class="slide crna" data-korak data-notes="<b>Tajmer 30 s.</b> Klikni kad prvi par počne. Pa ponovi slajd (strelica lijevo pa desno) za drugog.">
+<div class="nad">Izazov</div><h2 style="margin-bottom:2vh">Feynman: <span class="grad">30 sekundi</span></h2><div class="tajmer" id="t5">30</div><div class="bar5"><i id="b5"></i></div><p class="sub korak" data-tajmer="30">Kreni! Bez gledanja u svesku.</p>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Telefon (3 min).</b> Istraživanja pokazuju da i sam telefon na stolu, ugašen ekranom nadolje, smanjuje koncentraciju. Pitaj: <i>„Gdje vam je telefon dok učite?“</i>">
+<div class="nad">Neprijatelj broj 1</div><div class="vs"><div class="k korak" style="border-color:rgba(244,63,94,.5)"><span class="em">📱</span><b>Telefon na stolu</b><span>Mozak ga „čuva na oku“. Svaka notifikacija = do 20 minuta da se vratiš u fokus.</span></div><div class="ili korak">VS</div><div class="k korak" style="border-color:rgba(52,211,153,.5)"><span class="em">🚪</span><b>Telefon u drugoj sobi</b><span>Bolja koncentracija, brže učenje – i više slobodnog vremena poslije.</span></div></div>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Dilema (3 min).</b> Glasanje 1/2/3.">
+<div></div><div class="dil-br">SITUACIJA</div><p class="dil-sit">Sutra je test iz historije. Imaš 2 sata. Šta je najpametnije?</p><div class="tri" id="d1"><div class="op los"><b>1</b>Čitam lekciju 4 puta zaredom.<small>Osjećaš da znaš – ali to je samo prepoznavanje.</small></div><div class="op sred"><b>2</b>Prepišem cijelu lekciju u svesku.<small>Bolje od čitanja, ali sporo i bez provjere.</small></div><div class="op dob"><b>3</b>Pročitam, zatvorim, napišem pitanja i odgovorim. Pauze svakih 25 min.<small>Aktivno prisjećanje + Pomodoro = najviše zapamćeno.</small></div></div><i class="skr korak" data-cilj="d1"></i>
+</section>
+
+<section class="slide " data-korak data-notes="<b>Plan (3 min).</b> Neka svako zapiše JEDAN trik koji će probati ove sedmice. Za 2 sedmice pitaj kako je prošlo.">
+<div class="nad">Tvoj plan učenja</div><h2>Od sutra probaj ovo</h2><div class="zav"><div class="k korak"><span class="br">01</span><b>Telefon van sobe</b><span>Samo dok učiš. Poslije – nagrada.</span></div><div class="k korak"><span class="br">02</span><b>25 + 5</b><span>Jedan pomodoro po predmetu je već dobar početak.</span></div><div class="k korak"><span class="br">03</span><b>Zatvori knjigu</b><span>Napiši šta pamtiš. Pa provjeri šta fali.</span></div><div class="k korak"><span class="br">04</span><b>1 – 3 – 7</b><span>Upiši ponavljanje u kalendar/svesku.</span></div><div class="k korak"><span class="br">05</span><b>Objasni nekome</b><span>Roditelju, bratu, drugu – ili ogledalu.</span></div><div class="k korak"><span class="br">06</span><b>Spavaj</b><span>San je „dugme za snimanje“ gradiva.</span></div></div><p class="vel korak" style="margin-top:3vh">Nisi „loš/a za matematiku“. <b class="grad">Samo još nisi utabao/la stazu.</b></p>
+</section>
+
+<section class="slide crna" data-notes="<b>Završna misao.</b> Carol Dweck – mentalitet rasta. Naglasi riječ JOŠ.">
+<p class="citat a a1" style="font-size:clamp(30px,4.2vw,70px)">Ne „nisam pametan/na“.<br><span class="grad">Nego: „još nisam naučio/la“.</span></p><p class="sub a a3">Riječ „još“ mijenja sve.</p>
+</section>
+
+<section class="slide " data-notes="<b>Hvala.</b> Ponudi da pomogneš onima koji žele napraviti plan učenja.">
+<h1 class="a a1 grad" style="font-size:clamp(50px,7vw,120px)">Hvala.</h1><p class="sub a a2">Imaš pitanje koje ne želiš postaviti naglas? Napiši ga na papirić – anonimno.</p><p class="sub a a3" style="opacity:.5">Kenan Vukalić · psiholog · JU OŠ „Stijena“ Cazin</p>
+</section>
+
+</div>
+
+<button class="navbtn" id="prev">‹</button><button class="navbtn" id="next">›</button>
+<button id="fsBtn" title="Cijeli ekran">⛶</button>
+<div class="traka" id="traka"></div><div class="brojac" id="brojac"></div>
+<div class="pomoc" id="pomoc">dodir desno → dalje · lijevo ← nazad · N bilješke</div>
+<div class="biljeske" id="biljeske"></div>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var S=[].slice.call(document.querySelectorAll('.slide')),i=0;
+function koraci(s){return [].slice.call(s.querySelectorAll('.korak'))}
+
+/* mreza sirenja – canvas */
+var cv=$('platno'),cx=cv.getContext('2d'),cvoro=[],veze=[],gen=0,brojGen=[1,4,13,40,121,364],sati=['21:15','21:16','21:19','21:31','22:04','23:47'];
+function velicina(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0)}
+function napraviMrezu(){cvoro=[{x:.5,y:.5,g:0,p:-1}];veze=[];var rr=[0,.11,.22,.33,.43,.5];
+  for(var g=1;g<=5;g++){var roditelji=cvoro.filter(function(n){return n.g===g-1});
+    roditelji.forEach(function(p,pi){for(var k=0;k<3;k++){
+      var ug=Math.atan2(p.y-.5,p.x-.5);if(g===1)ug=k*2.094;else ug+=(k-1)*(1.2/g)+(Math.random()-.5)*.25;
+      var rad=rr[g]*(0.9+Math.random()*.2);var n={x:.5+Math.cos(ug)*rad,y:.5+Math.sin(ug)*rad*.95,g:g,p:cvoro.indexOf(p),t:0};cvoro.push(n)}})}}
+function crtaj(){var w=cv.clientWidth,h=cv.clientHeight;cx.clearRect(0,0,w,h);
+  for(var k=1;k<cvoro.length;k++){var n=cvoro[k];if(n.g>gen)continue;n.t=Math.min(1,n.t+.05);var p=cvoro[n.p];
+    cx.strokeStyle='rgba(139,92,246,'+(.35*n.t)+')';cx.lineWidth=1;cx.beginPath();cx.moveTo(p.x*w,p.y*h);cx.lineTo(p.x*w+(n.x-p.x)*w*n.t,p.y*h+(n.y-p.y)*h*n.t);cx.stroke()}
+  for(k=0;k<cvoro.length;k++){n=cvoro[k];if(n.g>gen)continue;var r=k===0?12:Math.max(2.5,7-n.g);
+    cx.fillStyle=k===0?'#ff3d8b':(n.g===gen?'#22d3ee':'#8b5cf6');cx.globalAlpha=k===0?1:(n.t||1);cx.beginPath();cx.arc(n.x*w,n.y*h,r,0,6.283);cx.fill();
+    if(n.g===gen&&gen>0){cx.globalAlpha=.25*(n.t||1);cx.beginPath();cx.arc(n.x*w,n.y*h,r*2.6,0,6.283);cx.fill()}cx.globalAlpha=1}
+  if(S[i]&&S[i].id==='sSirenje')requestAnimationFrame(crtaj)}
+function postaviGen(g){gen=g;$('broj').textContent=brojGen[g]+(g===5?'+':'');$('sat').textContent=sati[g];$('ozn').textContent=g===0?'telefon ima meme':'telefona ima meme'}
+
+function prikazi(n){i=Math.max(0,Math.min(S.length-1,n));
+  S.forEach(function(s,k){s.classList.toggle('on',k===i)});
+  $('traka').style.width=(i/(S.length-1)*100)+'%';$('brojac').textContent=(i+1)+' / '+S.length;
+  $('biljeske').innerHTML='<b>Slajd '+(i+1)+'.</b> '+(S[i].getAttribute('data-notes')||'');
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}
+  if(S[i].id==='sSirenje'){velicina();if(!cvoro.length)napraviMrezu();postaviGen(koraci(S[i]).filter(function(k){return k.classList.contains('vid')}).length);requestAnimationFrame(crtaj)}}
+function tajmer(n){n=n>1?n:5;var t=n,el=$('t5'),b=$('b5');el.textContent=n;b.style.transition='none';b.style.width='0';void b.offsetWidth;b.style.transition='width '+n+'s linear';b.style.width='100%';
+  var iv=setInterval(function(){t--;el.textContent=t;el.classList.add('puls');setTimeout(function(){el.classList.remove('puls')},200);if(t<=0){clearInterval(iv);el.textContent='✓'}},1000)}
+function naprijed(){var s=S[i],sk=koraci(s).filter(function(k){return !k.classList.contains('vid')})[0];
+  if(sk){sk.classList.add('vid');
+    if(sk.hasAttribute('data-pecat')){var mk=s.querySelectorAll('.mk')[+sk.getAttribute('data-pecat')];mk.classList.add('vid2')}
+    if(sk.hasAttribute('data-tajmer'))tajmer(+sk.getAttribute('data-tajmer'));
+    if(sk.hasAttribute('data-gen'))postaviGen(+sk.getAttribute('data-gen'));
+    if(sk.hasAttribute('data-cilj'))$(sk.getAttribute('data-cilj')).classList.add(sk.getAttribute('data-klasa')||'otk');
+    return}
+  prikazi(i+1)}
+function nazad(){prikazi(i-1)}
+document.addEventListener('keydown',function(e){var k=e.key;
+  if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();naprijed()}
+  else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();nazad()}
+  else if(k==='f'||k==='F')fs();else if(k==='n'||k==='N')$('biljeske').classList.toggle('vid')});
+$('deck').addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button,.biljeske'))return;e.clientX<innerWidth*.25?nazad():naprijed()});
+$('prev').onclick=function(e){e.stopPropagation();nazad()};$('next').onclick=function(e){e.stopPropagation();naprijed()};
+var tx=0;addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',function(e){var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60){d<0?naprijed():nazad()}});
+function fs(){var d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{var f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)f.call(d)}}
+$('fsBtn').addEventListener('click',function(e){e.stopPropagation();fs()});
+function fsu(){$('fsBtn').style.opacity=(document.fullscreenElement||document.webkitFullscreenElement)?'.2':'1'}
+document.addEventListener('fullscreenchange',fsu);document.addEventListener('webkitfullscreenchange',fsu);
+addEventListener('resize',function(){if(S[i].id==='sSirenje')velicina()});
+setTimeout(function(){$('pomoc').style.opacity=0},7000);
+prikazi((parseInt(location.hash.slice(1))||1)-1);
+})();
+</script>
+</body></html>

@@ -84,7 +84,7 @@ function Cas() {
     <header><h1>Teme za čas</h1><p>Izaberi grupu i temu. Priprema ostaje kod tebe dok razred na projektoru vidi slajdove.</p></header>
     <div className="izbor">{teme.map((t) => <a href={'#' + t.id} key={t.id}><small>{t.grupa} · 45 min</small><h2>{t.naslov}</h2><p>{t.ishod}</p></a>)}</div>
     <h2>Interaktivne prezentacije</h2>
-    <nav aria-label="Interaktivne prezentacije"><a href="./prezentacije/vulkan-u-meni.html">Vulkan u meni</a><a href="./prezentacije/jedan-klik.html">Jedan klik</a><a href="./prezentacije/dijete-iza-ponasanja.html">Dijete iza ponašanja</a></nav>
+    <nav aria-label="Interaktivne prezentacije"><a href="./prezentacije/vulkan-u-meni.html">Vulkan u meni</a><a href="./prezentacije/jedan-klik.html">Jedan klik</a><a href="./prezentacije/dijete-iza-ponasanja.html">Dijete iza ponašanja</a><a href="./prezentacije/pod-pritiskom.html">Pod pritiskom</a><a href="./prezentacije/mozak-u-nadogradnji.html">Mozak u nadogradnji</a><a href="./prezentacije/moje-ne.html">Moje NE</a></nav>
   </main>;
 }
 
