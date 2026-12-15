@@ -194,6 +194,29 @@ export const OBRASCI: DefinicijaObrasca[] = [
     potpisi: ['Psiholog', 'Razrednik', 'Roditelj/staratelj'],
   },
   {
+    vrsta: 'dogovor-zastita', naslov: 'ZAPISNIK O SASTANKU I DOGOVORU O ZAŠTITI I PODRŠCI UČENIKU', naziv: 'Zapisnik o dogovoru o zaštiti učenika',
+    opis: 'Kad je ugrožena sigurnost ili zdravlje učenika (npr. gutanje predmeta, samopovređivanje): upoznavanje roditelja i dogovoreni koraci. Nije izjava o odricanju odgovornosti.',
+    polja: [
+      { kljuc: 'datum', labela: 'Datum', tip: 'datum', obavezno: true },
+      { kljuc: 'mjesto', labela: 'Mjesto i vrijeme', tip: 'tekst', zadano: 'kabinet psihologa' },
+      { kljuc: 'ucenik', labela: 'Učenik', tip: 'ucenik', obavezno: true },
+      { kljuc: 'prisutni', labela: 'Prisutni', tip: 'dugi', pomoc: 'Uloge: roditelj/staratelj, psiholog, direktor, razrednik…' },
+      { kljuc: 'povod', labela: '1. Povod sastanka', tip: 'dugi', obavezno: true, pomoc: 'Opisno i bez dijagnoza, npr. zabrinutost škole da učenik stavlja u usta i guta nejestive predmete.' },
+      { kljuc: 'informacije', labela: '2. Dostupne informacije (opaženo / ko je prenio)', tip: 'dugi', obavezno: true, ai: 'biljeske', pomoc: 'Samo potvrđeno ili s navedenim izvorom. Medicinske podatke ne pisati kao činjenicu ako škola nema nalaz.' },
+      { kljuc: 'koraci', labela: '3. Dogovoreni koraci', tip: 'dugi', obavezno: true, zadano:
+        '1. Roditelji će se javiti nadležnom ljekaru i, prema mogućnosti, dostaviti školi upute važne za boravak i sigurnost učenika u školi.\n'
+        + '2. Škola će, u okviru svojih mogućnosti, organizovati nadzor primjeren procjeni rizika i uklanjati dostupne sitne predmete iz neposrednog okruženja učenika.\n'
+        + '3. Ako se posumnja da je učenik progutao predmet ili se pojave bolovi ili drugi zabrinjavajući simptomi, škola će odmah kontaktirati hitnu pomoć (124) i roditelje te postupati po uputama zdravstvenih radnika.\n'
+        + '4. Kontakti roditelja i hitnih službi provjereni su i dostupni ovlaštenim osobama.' },
+      { kljuc: 'koordinator', labela: 'Koordinator u školi / zamjena', tip: 'tekst', pomoc: 'npr. razrednik; zamjena: psiholog' },
+      { kljuc: 'dodatno', labela: 'Dodatni dogovori i rokovi', tip: 'dugi' },
+      { kljuc: 'provjera', labela: 'Novi sastanak / provjera dogovora', tip: 'datum' },
+    ],
+    zavrsetak: 'Potpisom potvrđujemo da smo prisustvovali sastanku i da smo upoznati sa sadržajem zapisnika i dogovorenim koracima. Potpis ne predstavlja odricanje od prava niti oslobađanje bilo koje strane njenih obaveza.\n\nAko roditelj/staratelj odbije potpisati, zabilježiti da je upoznat sa sadržajem i da je potpis odbio: ____________________',
+    potpisi: ['Roditelj/staratelj', 'Psiholog', 'Direktor / predstavnik škole', 'Razrednik'],
+    mp: true,
+  },
+  {
     vrsta: 'spremnost', naslov: 'ZAPISNIK O ISPITIVANJU SPREMNOSTI DJETETA ZA POLAZAK U ŠKOLU', naziv: 'Spremnost za školu (upis)',
     opis: 'Ispitivanje djeteta pri upisu u prvi razred.',
     polja: [
