@@ -21,7 +21,7 @@ describe('Excel izvoz', () => {
       aktivnosti: [{ id: 'a', createdAt: T, updatedAt: T, datum: '2026-11-19', vrsta: 'Zamjena nastavnika', razred: '7-1', cas: '3', umjestoKoga: 'Ana Anić', predmet: 'Matematika', tema: 'Ponavljanje', zapazanja: '', napomena: '' }], plan: [], brzeBiljeske: [], obrisano: [], postavke: null,
     }, 2026);
     const wb = XLSX.read(data, { type: 'array', cellStyles: true, cellNF: true });
-    expect(wb.SheetNames).toEqual(['Učenici', 'Razgovori', 'Radionice', 'Saradnja', 'Ostale aktivnosti', 'Statistika']);
+    expect(wb.SheetNames).toEqual(['Učenici', 'Razgovori', 'Radionice', 'Saradnja', 'Ostale aktivnosti', 'Bilješke', 'Obrasci', 'Statistika']);
     expect(wb.Sheets['Ostale aktivnosti']['B2'].v).toBe('Zamjena nastavnika');
     const ws = wb.Sheets['Razgovori'];
     expect(ws['A1'].v).toBe('Datum');

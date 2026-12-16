@@ -4,6 +4,7 @@
 // naknadnom izmjenom xl/styles.xml unutar .xlsx (zip) fajla.
 
 import type { Snimak } from './backup';
+import { definicija } from './obrasci';
 import { izracunajStatistiku, type Statistika } from './statistika';
 import { nazivSkolskeGodine } from './datum';
 
@@ -191,6 +192,32 @@ export async function napraviExcel(s: Snimak, skolskaGodina: number, imena = tru
     { naslov: 'Zapažanja', sirina: 50, vrijednost: (r) => r.zapazanja },
     { naslov: 'Napomena', sirina: 30, vrijednost: (r) => r.napomena },
   ]) as never, 'Ostale aktivnosti');
+
+  const biljeske = [...(s.brzeBiljeske ?? [])].sort((a, b) => a.datum.localeCompare(b.datum));
+  X.utils.book_append_sheet(wb, napraviList(X, biljeske, [
+    { naslov: 'Datum', sirina: 11, vrijednost: (r) => r.datum, datum: true },
+    { naslov: 'Šifra', sirina: 9, vrijednost: (r) => r.sifra },
+    ...kolonaImena<(typeof biljeske)[number]>((r) => r.sifra),
+    { naslov: 'Razred', sirina: 8, vrijednost: (r) => r.razred ?? '' },
+    { naslov: 'Vrsta', sirina: 20, vrijednost: (r) => r.kategorija ?? '' },
+    { naslov: 'O kome / sa kim', sirina: 24, vrijednost: (r) => (r.osobe ?? []).join(', ') },
+    { naslov: 'Zapisano', sirina: 60, vrijednost: (r) => r.tekst },
+    { naslov: 'Stručno sročeno', sirina: 60, vrijednost: (r) => r.sroceno },
+    { naslov: 'Obrađena', sirina: 9, vrijednost: (r) => dn(r.obradjena) },
+  ]) as never, 'Bilješke');
+
+  const obrasci = [...(s.obrasci ?? [])].sort((a, b) => a.datum.localeCompare(b.datum));
+  X.utils.book_append_sheet(wb, napraviList(X, obrasci, [
+    { naslov: 'Datum', sirina: 11, vrijednost: (r) => r.datum, datum: true },
+    { naslov: 'Obrazac', sirina: 28, vrijednost: (r) => definicija(r.vrsta)?.naziv ?? r.vrsta },
+    { naslov: 'Šifra', sirina: 9, vrijednost: (r) => r.sifra },
+    ...kolonaImena<(typeof obrasci)[number]>((r) => r.sifra),
+    { naslov: 'Sadržaj', sirina: 90, vrijednost: (r) => {
+      const d = definicija(r.vrsta);
+      return Object.entries(r.polja ?? {}).filter(([k, v]) => v && k !== 'datum' && k !== 'ucenik')
+        .map(([k, v]) => `${d?.polja.find((f) => f.kljuc === k)?.labela ?? k}: ${v}`).join('\n');
+    } },
+  ]) as never, 'Obrasci');
 
   const stat = izracunajStatistiku(s, skolskaGodina, 'godina');
   X.utils.book_append_sheet(wb, listStatistike(X, stat), 'Statistika');
