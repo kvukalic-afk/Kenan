@@ -1,0 +1,10 @@
+<!doctype html><html lang="bs"><head><meta charset="utf-8"><title>Preusmjeravanje…</title>
+<script>
+(function(){
+  var p=location.pathname.toLowerCase().replace(/\/\.+/g,'/').replace(/\.+$/,'').replace(/\/+/g,'/');
+  var m=p.match(/(dijete-iza-ponasanja|jedan-klik|moje-ne|mozak-u-nadogradnji|pod-pritiskom|vulkan-u-meni)/);
+  var kratko={'/kenan/pp':'pod-pritiskom','/kenan/pod':'pod-pritiskom'};
+  var cilj=m?m[1]:kratko[p.replace(/\.html$/,'').replace(/\/$/,'')];
+  location.replace(cilj?'/Kenan/prezentacije/'+cilj+'.html':'/Kenan/');
+})();
+</script></head><body>Preusmjeravanje…</body></html>
