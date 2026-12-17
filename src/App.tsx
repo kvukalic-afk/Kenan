@@ -21,6 +21,7 @@ import { FormaAktivnost, FormaRadionica, FormaRazgovor, FormaSaradnja } from './
 import { Zakljucano } from './screens/Zakljucano';
 import { IzvjestajPeriod } from './screens/IzvjestajPeriod';
 import { UnosIzTeksta } from './screens/UnosIzTeksta';
+import { UvodPrezentacija } from './screens/UvodPrezentacija';
 import { Prezentacije } from './screens/Prezentacije';
 import { PlanRada } from './screens/PlanRada';
 import { BrzeBiljeske } from './screens/BrzeBiljeske';
@@ -214,7 +215,7 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
   else if (d0 === 'teskoce') ekran = <Teskoce urediSifru={ruta.upit.get('sifra') ?? undefined} />;
   else if (d0 === 'kalendar') ekran = <Kalendar od={ruta.upit.get('od') ?? undefined} do={ruta.upit.get('do') ?? undefined} />;
   else if (d0 === 'pretraga') ekran = <Pretraga pocetno={ruta.upit.get('q') ?? ''} />;
-  else if (d0 === 'program') ekran = d1 ? <RadionicaProgramaDetalj key={d1} id={d1} /> : <ProgramRadionica />;
+  else if (d0 === 'program') ekran = d1 ? (d2 === 'uvod' ? <UvodPrezentacija key={d1} id={d1} /> : <RadionicaProgramaDetalj key={d1} id={d1} />) : <ProgramRadionica />;
   else if (d0 === 'instrumenti') {
     const sifra = ruta.upit.get('sifra') ?? undefined;
     if (!d1) ekran = <Instrumenti key={sifra ?? ''} sifra={sifra} />;

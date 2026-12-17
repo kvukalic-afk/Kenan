@@ -1568,3 +1568,34 @@ kbd {
 .prez-mreza { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .prez-kartica { margin: 0; display: flex; flex-direction: column; }
 .prez-kartica .red-dugmadi:first-of-type { margin-top: auto; }
+
+/* ---------- Uvodna prezentacija radionice ---------- */
+.uvod-prez{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;color:#fff;cursor:pointer;user-select:none;
+  background:radial-gradient(circle at 15% 20%,color-mix(in srgb,var(--boja) 75%,#fff 10%),transparent 55%),radial-gradient(circle at 85% 85%,color-mix(in srgb,var(--boja) 60%,#000 20%),transparent 60%),color-mix(in srgb,var(--boja) 70%,#101828);}
+.uvod-vrh{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;font-size:.95rem;opacity:.85}
+.uvod-vrh button,.uvod-dno button{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;min-width:44px;min-height:40px;font-size:1.1rem;margin-left:6px;cursor:pointer}
+.uvod-dno button:disabled{opacity:.3}
+.uvod-slajd{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2vh 6vw;animation:uvodUlaz .45s ease both}
+@keyframes uvodUlaz{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+.uvod-slajd h1{font-size:clamp(2.4rem,7vw,5.2rem);margin:.2em 0;line-height:1.05;text-shadow:0 4px 24px rgba(0,0,0,.25)}
+.uvod-slajd h2{font-size:clamp(1.8rem,4.6vw,3.4rem);margin:.2em 0 .5em;line-height:1.15;max-width:22ch}
+.uvod-ikona{font-size:clamp(3.5rem,10vw,7rem);animation:uvodLebdi 3s ease-in-out infinite}
+@keyframes uvodLebdi{50%{transform:translateY(-10px) rotate(-3deg)}}
+.uvod-pod{font-size:clamp(1.2rem,2.8vw,2rem);opacity:.92;max-width:34ch;margin:.2em auto}
+.uvod-mali{font-size:1.1rem;opacity:.75;margin-top:1.5em}
+.uvod-kljucno{font-size:clamp(1.35rem,3.2vw,2.3rem);line-height:1.4;max-width:30ch;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);border-radius:22px;padding:.8em 1.1em}
+.uvod-lista{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.55em;font-size:clamp(1.25rem,3vw,2.2rem);text-align:left}
+.uvod-lista li{background:rgba(255,255,255,.14);border-left:6px solid #fff;border-radius:12px;padding:.35em .8em}
+.uvod-kartice{display:grid;gap:16px;width:min(1100px,92vw);grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.uvod-kartice.n6{grid-template-columns:repeat(3,1fr)}
+.uvod-kartice>div{background:#fff;color:#1d2433;border-radius:20px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:clamp(1rem,1.8vw,1.35rem)}
+.uvod-kartice strong{font-size:clamp(1.2rem,2.4vw,1.8rem);color:var(--boja)}
+.uvod-kartice .e{font-size:clamp(2.4rem,5vw,3.6rem)}
+.uvod-stavka{opacity:0;transform:translateY(14px) scale(.96);transition:opacity .35s,transform .35s}
+.uvod-stavka.vid{opacity:1;transform:none}
+.uvod-dno{display:flex;align-items:center;justify-content:space-between;padding:12px 20px}
+.uvod-tacke{display:flex;gap:8px}
+.uvod-tacke span{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3)}
+.uvod-tacke .bio{background:rgba(255,255,255,.65)}.uvod-tacke .akt{background:#fff;transform:scale(1.4)}
+@media (max-width:640px){.uvod-kartice.n6{grid-template-columns:repeat(2,1fr)}.uvod-kartice{gap:10px}}
+.program-uvod-traka{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--boja) 12%,transparent);border:1px solid color-mix(in srgb,var(--boja) 40%,transparent);border-radius:14px;padding:10px 12px;margin:10px 0}

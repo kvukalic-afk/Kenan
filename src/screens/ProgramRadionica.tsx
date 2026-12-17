@@ -99,8 +99,13 @@ export function RadionicaProgramaDetalj({ id }: { id: string }) {
             <span><span className="blijedo">Trajanje</span><strong>45 minuta</strong></span>
           </div>
           <p style={{ marginTop: 10 }}><strong>Cilj:</strong> {p.cilj}</p>
+          <div className="program-uvod-traka">
+            <span style={{ fontSize: '1.6rem' }} aria-hidden>🎬</span>
+            <span className="rastegni malo"><strong>Korak 1: uvodna prezentacija (5–8 min).</strong> Djeca prvo saznaju o čemu se radi i zašto je to važno, pa tek onda radionica i zadatak.</span>
+            <a className="dugme primarno" href={`#/program/${r.id}/uvod`}>▶ Pokreni uvod</a>
+          </div>
           <div className="red-dugmadi">
-            <a className="dugme primarno" href={`#/print/program/${r.id}`}><Ikona ime="print" /> Pisana priprema</a>
+            <a className="dugme" href={`#/print/program/${r.id}`}><Ikona ime="print" /> Pisana priprema</a>
             <a className="dugme" href={`#/print/radni-list/${r.id}`}><Ikona ime="dokument" /> Radni list</a>
             <button type="button" className="dugme" onClick={() => void evidentiraj(r)}><Ikona ime="uredi" /> Evidentiraj održanu</button>
           </div>

@@ -578,7 +578,7 @@ export function PrintPlan({ godina, mjesec }: { godina: number; mjesec?: string 
                 ...lista.map((s) => (
                   <tr key={s.id}>
                     <td className="n">{++rb}.</td>
-                    <td className="tekst-celija">{s.sadrzaj}{s.napomena ? ` (${s.napomena})` : ''}</td>
+                    <td className="tekst-celija">{s.sadrzaj}{s.napomena && s.napomena !== 'AI prijedlog' ? ` (${s.napomena})` : ''}</td>
                     {!mjesec && <td>{vrijemeRealizacije(s.mjeseci)}</td>}
                     <td>{s.saradnici}</td>
                     {mjesec && <td>{s.realizovano.includes(mjesec) ? 'da' : ''}</td>}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { obrisi, sacuvajPlanStavku, uuid } from '../db/repo';
@@ -40,6 +40,8 @@ export function PlanRada({ godina: pocGodina, mjesec: pocMjesec, ai: pocAi = fal
   const [mjesec, setMjesec] = useState(pocMjesec ?? ''); // '' = godišnji program
   const [uredi, setUredi] = useState<PlanStavka | null>(null);
   const [aiPlan, setAiPlan] = useState(pocAi);
+  // stare stavke s oznakom „AI prijedlog“ – oznaka se ne prikazuje u planovima za uvid
+  useEffect(() => { void db.plan.filter((x) => x.napomena === 'AI prijedlog').modify({ napomena: '' }); }, []);
 
   const podaci = useLiveQuery(async () => {
     const [plan, razgovori, radionice, saradnja, aktivnosti] = await Promise.all([
@@ -234,7 +236,7 @@ function AIPlan({ godina, postojece, pocetakRada, onZatvori }: { godina: number;
   const dodaj = async () => {
     if (!prijedlog) return;
     const t = new Date().toISOString();
-    const nove = prijedlog.filter((_, i) => izabrane.has(i)).map((p) => ({ ...p, id: uuid(), skolskaGodina: godina, realizovano: [], napomena: 'AI prijedlog', createdAt: t, updatedAt: t }));
+    const nove = prijedlog.filter((_, i) => izabrane.has(i)).map((p) => ({ ...p, id: uuid(), skolskaGodina: godina, realizovano: [], napomena: '', createdAt: t, updatedAt: t }));
     await db.plan.bulkAdd(nove);
     toast(`Dodano ${nove.length} stavki u plan ✓`);
     onZatvori();
