@@ -2,8 +2,8 @@
 <script>
 (function(){
   var p=location.pathname.toLowerCase().replace(/\/\.+/g,'/').replace(/\.+$/,'').replace(/\/+/g,'/');
-  var m=p.match(/(dijete-iza-ponasanja|jedan-klik|moje-ne|mozak-u-nadogradnji|pod-pritiskom|vulkan-u-meni)/);
-  var kratko={'/kenan/misli':'#/program/a4/uvod','/kenan/pp':'pod-pritiskom','/kenan/pod':'pod-pritiskom'};
+  var m=p.match(/(misli-koje-pomazu|dijete-iza-ponasanja|jedan-klik|moje-ne|mozak-u-nadogradnji|pod-pritiskom|vulkan-u-meni)/);
+  var kratko={'/kenan/misli':'misli-koje-pomazu','/kenan/pp':'pod-pritiskom','/kenan/pod':'pod-pritiskom'};
   var cilj=m?m[1]:kratko[p.replace(/\.html$/,'').replace(/\/$/,'')];
   location.replace(!cilj?'/Kenan/':cilj.charAt(0)=='#'?'/Kenan/'+cilj:'/Kenan/prezentacije/'+cilj+'.html');
 })();
