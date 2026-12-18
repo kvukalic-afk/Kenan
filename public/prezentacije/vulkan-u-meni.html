@@ -11,8 +11,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#000;font-family:Nunito,"Segoe UI",Arial,sans-serif;color:var(--tekst)}
 h1,h2,h3,.baloo{font-family:"Baloo 2",Nunito,Arial,sans-serif;line-height:1.05}
-.deck{position:fixed;inset:0}
-.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5vh 6vw;opacity:0;visibility:hidden;transition:opacity .7s ease,transform .7s ease,visibility 0s .7s;transform:scale(1.03);overflow:hidden}
+.deck{position:fixed;top:0;right:0;bottom:0;left:0}
+.slide{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5vh 6vw;opacity:0;visibility:hidden;transition:opacity .7s ease,transform .7s ease,visibility 0s .7s;transform:scale(1.03);overflow:hidden}
 .slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .7s ease,transform .7s ease}
 .tamna{background:radial-gradient(ellipse at 50% 110%,#5a2a5e 0%,var(--noc2) 40%,var(--noc) 80%);color:#fff}
 .svijetla{background:radial-gradient(circle at 20% 10%,#fff 0%,var(--krem) 55%,#ffe8cc 100%)}
@@ -30,7 +30,7 @@ p.vel{font-size:clamp(20px,2.6vw,38px);text-align:center;max-width:1100px}
 .korak{opacity:0;transform:translateY(25px) scale(.96);transition:all .6s cubic-bezier(.2,.8,.2,1)}
 .korak.vid{opacity:1;transform:none}
 /* zvijezde */
-.zvijezde{position:absolute;inset:0;pointer-events:none}
+.zvijezde{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
 .zvijezde i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:treperi 3s infinite ease-in-out}
 @keyframes treperi{50%{opacity:.15}}
 /* vulkan */
@@ -119,7 +119,7 @@ body:hover .navbtn{opacity:1}.navbtn:hover{background:rgba(255,255,255,.3)}
 .lice-k{perspective:900px;height:24vh;cursor:pointer}
 .lice-k .in{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
 .lice-k.okr .in{transform:rotateY(180deg)}
-.lice-k .pr,.lice-k .zd{position:absolute;inset:0;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 14px 40px rgba(60,30,90,.15)}
+.lice-k .pr,.lice-k .zd{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 14px 40px rgba(60,30,90,.15)}
 .lice-k .pr{background:#fff;font-size:clamp(70px,9vh,130px)}
 .lice-k .pr:hover{animation:skok .5s}
 .lice-k .zd{transform:rotateY(180deg);color:#fff;font:800 clamp(24px,2.8vw,44px) "Baloo 2"}
@@ -130,7 +130,7 @@ body:hover .navbtn{opacity:1}.navbtn:hover{background:rgba(255,255,255,.3)}
 .igra button:active{transform:scale(.94)}
 .igra button span{display:block;font-size:clamp(60px,8vh,120px);line-height:1.1}
 .igra button small{display:block;font:700 clamp(14px,1.3vw,20px) Nunito;opacity:.9;margin-top:.5vh}
-#veliko{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;cursor:pointer}
+#veliko{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;cursor:pointer}
 #veliko.vid{display:flex;animation:ulaz .4s cubic-bezier(.3,1.5,.5,1)}
 #veliko .em{font-size:38vh;line-height:1}
 #veliko b{font:800 clamp(50px,8vw,130px) "Baloo 2";line-height:1}

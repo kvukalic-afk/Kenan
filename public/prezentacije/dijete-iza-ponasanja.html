@@ -10,8 +10,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#000;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--tekst)}
 h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif;line-height:1.08;letter-spacing:-.01em}
-.deck{position:fixed;inset:0}
-.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 7vw;opacity:0;visibility:hidden;transition:opacity .8s ease,transform .8s ease,visibility 0s .8s;transform:scale(1.02);overflow:hidden}
+.deck{position:fixed;top:0;right:0;bottom:0;left:0}
+.slide{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 7vw;opacity:0;visibility:hidden;transition:opacity .8s ease,transform .8s ease,visibility 0s .8s;transform:scale(1.02);overflow:hidden}
 .slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .8s ease,transform .8s ease}
 .tamna{background:radial-gradient(ellipse at 50% 0%,#1d4f6e 0%,var(--more2) 35%,var(--more) 85%);color:#eef6fa}
 .svijetla{background:linear-gradient(160deg,#fff 0%,var(--krem) 60%,#f3ece0 100%)}
@@ -30,7 +30,7 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1200px;line-h
 .korak.vid{opacity:1;transform:none}
 /* santeleda */
 .okean{position:relative;width:min(88vw,1300px);height:74vh}
-.okean svg{position:absolute;inset:0;width:100%;height:100%}
+.okean svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .voda{animation:val 6s ease-in-out infinite}
 @keyframes val{50%{transform:translateY(6px)}}
 .santa{animation:pluta 7s ease-in-out infinite;transform-origin:center}
@@ -73,7 +73,7 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1200px;line-h
 /* broj */
 .broj{font-family:Fraunces;font-size:clamp(110px,18vw,300px);font-weight:800;line-height:1;background:linear-gradient(180deg,#fff,var(--zlato));-webkit-background-clip:text;background-clip:text;color:transparent}
 /* cestice */
-.cest{position:absolute;inset:0;pointer-events:none}
+.cest{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
 .cest i{position:absolute;bottom:-10px;width:6px;height:6px;border-radius:50%;background:rgba(190,235,245,.5);animation:mjehur linear infinite}
 @keyframes mjehur{to{transform:translateY(-110vh)}}
 /* UI */
