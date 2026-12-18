@@ -3,7 +3,7 @@
 (function(){
   var p=location.pathname.toLowerCase().replace(/\/\.+/g,'/').replace(/\.+$/,'').replace(/\/+/g,'/');
   var m=p.match(/(vise-od-ogledala|misli-koje-pomazu|dijete-iza-ponasanja|jedan-klik|moje-ne|mozak-u-nadogradnji|pod-pritiskom|vulkan-u-meni)/);
-  var kratko={'/kenan/ogledalo':'vise-od-ogledala','/kenan/misli':'misli-koje-pomazu','/kenan/pp':'pod-pritiskom','/kenan/pod':'pod-pritiskom'};
+  var kratko={'/kenan/vulkan':'vulkan-u-meni','/kenan/mozak':'mozak-u-nadogradnji','/kenan/klik':'jedan-klik','/kenan/ne':'moje-ne','/kenan/dijete':'dijete-iza-ponasanja','/kenan/ogledalo':'vise-od-ogledala','/kenan/misli':'misli-koje-pomazu','/kenan/pp':'pod-pritiskom','/kenan/pod':'pod-pritiskom'};
   var cilj=m?m[1]:kratko[p.replace(/\.html$/,'').replace(/\/$/,'')];
   location.replace(!cilj?'/Kenan/':cilj.charAt(0)=='#'?'/Kenan/'+cilj:'/Kenan/prezentacije/'+cilj+'.html');
 })();
