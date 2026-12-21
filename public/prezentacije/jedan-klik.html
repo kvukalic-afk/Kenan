@@ -154,7 +154,23 @@ p.vel{font-size:clamp(20px,2.3vw,36px);text-align:center;max-width:1250px;line-h
 .navbtn{position:fixed;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#ccc;font-size:26px;cursor:pointer;z-index:10}#prev{left:12px}#next{right:12px}
 #fsBtn{position:fixed;top:14px;right:14px;z-index:30;width:56px;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font-size:28px;cursor:pointer}
 @media print{#fsBtn,.navbtn{display:none}}
-</style></head><body>
+</style><script id="stari-preglednik">/* podrška za starije preglednike na pametnim tablama: clamp/min/max i flex gap */
+(function(){
+var force=/legacy/.test(location.search),ok=false;
+try{ok=window.CSS&&CSS.supports&&CSS.supports('width','clamp(1px,1vw,2px)')}catch(e){}
+if(ok&&!force)return;
+function split(s){var o=[],d=0,b='';for(var i=0;i<s.length;i++){var c=s[i];if(c=='(')d++;if(c==')')d--;if(c==','&&d==0){o.push(b.trim());b=''}else b+=c}o.push(b.trim());return o}
+function pick(f,a){var p=split(a);if(f=='clamp')return p[1];for(var i=0;i<p.length;i++)if(/v[wh]|%/.test(p[i]))return p[i];return p[0]}
+function fx(t){var re=/(clamp|min|max)\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g,prev;do{prev=t;t=t.replace(re,function(m,f,a){return pick(f,a)})}while(t!=prev);return t}
+var ss=document.querySelectorAll('style');for(var i=0;i<ss.length;i++)if(/clamp\(|min\(|max\(/.test(ss[i].textContent))ss[i].textContent=fx(ss[i].textContent);
+function inl(){var el=document.querySelectorAll('[style]');for(var i=0;i<el.length;i++){var s=el[i].getAttribute('style');if(/clamp\(|min\(|max\(/.test(s))el[i].setAttribute('style',fx(s))}}
+function gap(){var t=document.createElement('div');t.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';t.innerHTML='<div></div><div></div>';document.body.appendChild(t);var g=t.scrollHeight==1;document.body.removeChild(t);if(g&&!force)return;
+ var all=document.querySelectorAll('body *');for(var i=0;i<all.length;i++){var e=all[i],cs=getComputedStyle(e);if(cs.display.indexOf('flex')<0)continue;var cg=parseFloat(cs.columnGap)||0,rg=parseFloat(cs.rowGap)||0;if(!cg&&!rg)continue;
+  for(var j=0;j<e.children.length;j++){var c=e.children[j];c.style.marginLeft=(cg/2)+'px';c.style.marginRight=(cg/2)+'px';c.style.marginTop=(rg/2)+'px';c.style.marginBottom=(rg/2)+'px'}}}
+if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',function(){inl();gap()});else{inl();gap()}
+})();
+</script>
+</head><body>
 <div class="deck" id="deck">
 
 <!-- 1 -->
