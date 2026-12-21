@@ -38,7 +38,7 @@ export function Uvid() {
   const planMj = podaci.plan.filter((s) => uMjesecu(s.mjeseci, mjesec)).length;
   const ucenika = new Set(podaci.razgovori.filter((r) => r.datum >= pocetak).map((r) => r.sifra)).size;
   const usavrs = podaci.aktivnosti.filter((a) => /usavršavanj/i.test(a.vrsta) && a.datum >= `${g}-09-01`).length;
-  const zapisnika = podaci.obrasci.filter((o) => ['zapisnik', 'strucni-tim', 'nasilje', 'plan-podrske'].includes(o.vrsta) && o.datum >= `${g}-09-01`).length;
+  const zapisnika = podaci.obrasci.filter((o) => ['zapisnik', 'strucni-tim', 'nasilje', 'zapisnik-postupanje', 'zapisnik-roditelj', 'plan-podrske'].includes(o.vrsta) && o.datum >= `${g}-09-01`).length;
   const polugodiste = danas >= `${g}-12-15`;
 
   const stavke: { naziv: string; opis: string; stanje: string; ok: boolean; href: string }[] = [

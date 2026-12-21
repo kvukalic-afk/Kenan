@@ -451,10 +451,10 @@ export function FormaAktivnost({ editId, izNacrta }: { editId?: string; izNacrta
         <TekstPolje labela="Zapažanja" vrijednost={p.zapazanja} onChange={(v) => postavi('zapazanja', v)} ai="opste" />
         <TekstPolje labela="Napomena" kratko vrijednost={p.napomena} onChange={(v) => postavi('napomena', v)} />
         <TrajanjePolje vrijednost={p.trajanjeMin} onChange={(v) => postavi('trajanjeMin', v)} />
-        <Polje labela="Područje rada (dnevnik, 40-satna sedmica)" id="a-podrucje"
-          pomoc={p.podrucje == null ? `Automatski: ${podrucjePoKodu(podrucjeAktivnosti({ vrsta: p.vrsta })).naziv}` : undefined}>
+        <Polje labela="Radni zadatak (čl. 13. Standarda USK, 40-satna sedmica)" id="a-podrucje"
+          pomoc={p.podrucje == null ? `Automatski: ${podrucjePoKodu(podrucjeAktivnosti({ vrsta: p.vrsta, tema: p.tema })).naziv}` : undefined}>
           <select id="a-podrucje" value={p.podrucje ?? ''} onChange={(e) => postavi('podrucje', e.target.value === '' ? null : Number(e.target.value))}>
-            <option value="">Automatski (prema vrsti)</option>
+            <option value="">Automatski (prema vrsti i sadržaju)</option>
             {PODRUCJA.map((x) => <option key={x.kod} value={x.kod}>{x.kod}. {x.naziv}</option>)}
             <option value={0}>Drugi poslovi po nalogu direktora (izvan 40 sati)</option>
           </select>

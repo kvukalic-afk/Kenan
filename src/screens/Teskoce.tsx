@@ -32,7 +32,7 @@ export function Teskoce({ urediSifru }: { urediSifru?: string }) {
     <>
       <Zaglavlje naslov="Učenici s teškoćama" nazadNa="/ucenici" />
       <main className="sadrzaj">
-        <div className="info-traka"><Ikona ime="zastava" /><span>Zakon USK čl. 23: individualni program za svakog učenika s teškoćama, uz nalaz (CRIP, Stručno tijelo, komisija). Spisak je povjerljiv.</span></div>
+        <div className="info-traka"><Ikona ime="zastava" /><span>Zakon USK čl. 23: individualni program za svakog učenika s teškoćama, uz nalaz (CRIP, Stručno tijelo, komisija). Standardi USK čl. 35–38: Stručno tijelo (CRIP Bihać, drugostepeno CRIP Cazin) vodi Registar i izrađuje lično usmjereni plan podrške. Spisak je povjerljiv.</span></div>
         <div className="red-dugmadi" style={{ marginBottom: 10 }}>
           <button type="button" className="dugme primarno" onClick={() => setUvoz(true)}><Ikona ime="plus" /> Dodaj / uvezi spisak</button>
           <a className="dugme" href="#/print/teskoce"><Ikona ime="print" /> Print spiska</a>
@@ -65,7 +65,7 @@ export function Teskoce({ urediSifru }: { urediSifru?: string }) {
       {uvoz && <UvozSpiska ucenici={ucenici} onZatvori={() => setUvoz(false)} />}
       {kontakti !== null && (
         <Modal naslov="Kontakti (Stručno tijelo, CRIP…)" onZatvori={() => setKontakti(null)}>
-          <textarea rows={5} value={kontakti} onChange={(e) => setKontakti(e.target.value)} placeholder="npr. Stručno tijelo – ime, telefon" />
+          <textarea rows={5} value={kontakti} onChange={(e) => setKontakti(e.target.value)} placeholder={'npr. Prvostepeno stručno tijelo / CRIP Bihać (JU OŠ „Harmani II“) – telefon\nCRIP Cazin (JU OŠ „Cazin II“) – telefon'} />
           <div className="red-dugmadi"><button type="button" className="dugme primarno" onClick={async () => { await sacuvajPostavke({ teskoceKontakti: kontakti.trim() }); setKontakti(null); toast('Sačuvano ✓'); }}>Sačuvaj</button></div>
         </Modal>
       )}

@@ -198,6 +198,10 @@ export interface Postavke {
   emailPsihologa?: string;
   /** kontakti za učenike s teškoćama (Stručno tijelo, CRIP…) */
   teskoceKontakti?: string;
+  /** sedmični raspored 40 sati po radnim zadacima čl. 13: kod → [pon, uto, sri, čet, pet] */
+  rasporedNorme?: Record<string, number[]>;
+  /** termin za prijem roditelja (npr. „srijeda 12–13 h“) – štampa se u strukturi sedmice */
+  terminRoditelji?: string;
   imenaUDokumentima?: boolean; // imena učenika u printu i Excelu (zadano: da)
   /** brze fraze za „/“ u tekst poljima (prazno = zadane) */
   fraze?: { kljuc: string; tekst: string }[];

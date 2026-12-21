@@ -77,6 +77,9 @@ export const POCETNI_SIFRARNIK: Record<Kategorija, string[]> = {
     'Ispitivanje spremnosti za školu (upis u 1. razred)',
     'Psihološka dokumentacija',
     'Pripremanje za rad',
+    'Planiranje i programiranje rada',
+    'Opservacija nastave (hospitacija)',
+    'Istraživanje / analiza (anketa, sociometrija)',
   ],
 };
 

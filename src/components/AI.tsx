@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal } from './Polja';
 import { Ikona } from './Ikona';
 import { AIGreska, imaKljuc, sroci, tekstZaKopiranje, type VrstaTeksta } from '../lib/ai';
+import { jeOsjetljivo } from '../lib/vezeAI';
 
 /** Dugme "✨ Sroči" – otvara prozor u kojem AI pretvara sirov tekst u stručan. */
 export function SrociDugme({ tekst, vrsta, kontekst, onPrihvati, mali }: {
@@ -23,14 +24,16 @@ export function SrocavanjeModal({ tekst, vrsta, kontekst, onZatvori, onPrihvati 
   tekst: string; vrsta: VrstaTeksta; kontekst?: string; onZatvori: () => void; onPrihvati: (t: string) => void;
 }) {
   const automatski = imaKljuc();
-  const [faza, setFaza] = useState<'salje' | 'gotovo' | 'greska' | 'rucno'>(automatski ? 'salje' : 'rucno');
+  // zapisi o zlostavljanju, samopovređivanju i sl. se nikad ne šalju AI-ju
+  const osjetljivo = jeOsjetljivo(`${tekst} ${kontekst ?? ''}`);
+  const [faza, setFaza] = useState<'salje' | 'gotovo' | 'greska' | 'rucno' | 'osjetljivo'>(osjetljivo ? 'osjetljivo' : automatski ? 'salje' : 'rucno');
   const [rezultat, setRezultat] = useState('');
   const [greska, setGreska] = useState('');
   const [kopirano, setKopirano] = useState(false);
   const [pokusaj, setPokusaj] = useState(0);
 
   useEffect(() => {
-    if (!automatski) return;
+    if (!automatski || osjetljivo) return;
     let ziv = true;
     setFaza('salje');
     sroci(tekst, vrsta, kontekst)
@@ -51,6 +54,14 @@ export function SrocavanjeModal({ tekst, vrsta, kontekst, onZatvori, onPrihvati 
         <summary className="malo blijedo" style={{ cursor: 'pointer', minHeight: 32 }}>Tvoj originalni tekst</summary>
         <div className="blok-teksta malo" style={{ marginTop: 6 }}>{tekst}</div>
       </details>
+
+      {faza === 'osjetljivo' && (
+        <>
+          <p style={{ fontWeight: 600 }}>Tekst sadrži osjetljiv sadržaj (npr. zlostavljanje, samopovređivanje) i zato se ne šalje AI-ju – ni automatski ni kopiranjem.</p>
+          <p className="malo blijedo">Napiši ga sam/a, činjenično: šta je opaženo ili rečeno, ko je obaviješten i šta je preduzeto.</p>
+          <div className="red-dugmadi"><button type="button" className="dugme primarno" onClick={onZatvori}>U redu</button></div>
+        </>
+      )}
 
       {faza === 'salje' && <p className="ai-cekanje">AI sročava tekst…</p>}
 

@@ -4,7 +4,7 @@ import { Ikona } from '../components/Ikona';
 import { danasIso, dodajDane, MJESECI, prikaz } from '../lib/datum';
 import { sljedeceObaveze } from '../lib/dokumentacija';
 import { usePostavke } from '../lib/podaci';
-import { uMjesecu } from '../lib/podrucja';
+import { kratkiNazivZadatka, PODRUCJA, provjeriRaspored, rasporedNorme, satiTekst, stavkeDnevnika, uMjesecu } from '../lib/podrucja';
 import { useKontrola } from '../lib/useKontrola';
 import { EVIDENCIJE, type VrstaEvidencije } from '../print/PrintEvidencije';
 
@@ -40,8 +40,15 @@ export function Fascikla() {
     + p.saradnja.filter((r) => uMj(r.datum, m)).length + p.aktivnosti.filter((r) => uMj(r.datum, m)).length;
   const odGod = (d: string) => d >= pocetak;
   const prijeDolaska = zadnjiDan(prosli) < pocetak; // prošli mjesec je bio prije početka rada
-  const evid = (v: VrstaEvidencije, broj: number): Red => ({ naziv: EVIDENCIJE[v].kratko, opis: EVIDENCIJE[v].opis, stanje: `${broj}`, ok: broj > 0, print: `#/print/evidencija/${v}`, dodatno: v === 'pracenje' || v === 'testiranja' ? { naziv: 'za uvid', href: `#/print/evidencija/${v}?uvid=1` } : undefined });
+  const evid = (v: VrstaEvidencije, broj: number): Red => ({ naziv: EVIDENCIJE[v].kratko, opis: EVIDENCIJE[v].opis, stanje: `${broj}`, ok: broj > 0, print: `#/print/evidencija/${v}`, dodatno: v === 'pracenje' || v === 'testiranja' || v === 'nasilje' ? { naziv: 'za uvid', href: `#/print/evidencija/${v}?uvid=1` } : undefined });
   const RODITELJ = /roditelj|staratelj/i;
+  const dnevnik = stavkeDnevnika(p, pocetak, danas);
+  const poZadatku = (kod: number) => { const l = dnevnik.filter((s) => s.podrucje === kod); return { broj: l.length, min: l.reduce((a, s) => a + s.minuta, 0) }; };
+  const zadatakRed = (kod: number, naziv: string): Red => {
+    const z = poZadatku(kod);
+    return { naziv, opis: '', stanje: z.broj ? `${z.broj} unosa · ${satiTekst(z.min)}` : 'nema unosa', ok: kod === 0 || z.broj > 0, print: `#/print/podrucje/${g}/${kod}`, dodatno: { naziv: 'za uvid', href: `#/print/podrucje/${g}/${kod}?uvid=1` } };
+  };
+  const raspored = provjeriRaspored(rasporedNorme(postavke.rasporedNorme));
   const SKOLA = /razrednik|nastavnik|pedagog|direktor|sociolog|asistent/i;
 
   const grupe: { naslov: string; opis: string; redovi: Red[] }[] = [
@@ -76,6 +83,15 @@ export function Fascikla() {
       ],
     },
     {
+      naslov: 'Po radnim zadacima (čl. 13. Standarda USK)',
+      opis: 'Struktura 40-satne sedmice i evidencija rada za svaki od 11 radnih zadataka psihologa – planirano i realizovano.',
+      redovi: [
+        { naziv: 'Struktura 40-satne radne sedmice i sedmični raspored', opis: 'Osnov za rješenje o zaduženju; potpisuje i direktor.', stanje: postavke.rasporedNorme ? (raspored.odstupanja.length ? 'raspored odstupa od norme' : 'raspored unesen') : 'zadani raspored', ok: !raspored.odstupanja.length, print: `#/print/norma/${g}`, dodatno: { naziv: 'uredi', href: `#/plan?godina=${g}` } },
+        ...PODRUCJA.map((z) => zadatakRed(z.kod, `${z.kod}. ${kratkiNazivZadatka(z.kod)} (${z.sati} h/sed.)`)),
+        zadatakRed(0, 'Drugi poslovi po nalogu direktora (čl. 13. st. 3)'),
+      ],
+    },
+    {
       naslov: `Evidencije rada (od ${prikaz(pocetak)})`,
       opis: 'Područja 3, 4, 5, 7 i 8 Pedagoških standarda; dobra praksa školskih psihologa u regionu.',
       redovi: [
@@ -87,6 +103,7 @@ export function Fascikla() {
         evid('institucije', p.saradnja.filter((s) => odGod(s.datum) && !RODITELJ.test(s.ustanovaOsoba) && !SKOLA.test(s.ustanovaOsoba)).length),
         evid('radionice', p.radionice.filter((r) => odGod(r.datum)).length),
         evid('testiranja', p.testiranja.filter((t) => odGod(t.datum)).length),
+        evid('nasilje', p.obrasci.filter((o) => odGod(o.datum) && (o.vrsta === 'nasilje' || o.vrsta === 'zapisnik-postupanje')).length + p.razgovori.filter((r) => odGod(r.datum) && /nasilj/i.test(r.razlog)).length),
       ],
     },
     {

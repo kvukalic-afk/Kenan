@@ -9,7 +9,7 @@ export const IZVORI = [
   {
     naziv: 'Pedagoški standardi i normativi za osnovno obrazovanje (Sl. glasnik USK 20/2024)',
     url: 'https://pzusk.ba/besplatni/Pedago%C5%A1ki%20standardi%20i%20normativi%20za%20osnovno%20obrazovanje.pdf',
-    napomena: 'Čl. 13: psiholog – poslovi, radni zadaci i 40-satna radna sedmica.',
+    napomena: 'Čl. 11 (stručni saradnici, neposredni rad, normativ), čl. 13 (psiholog – 11 radnih zadataka i 40-satna sedmica), čl. 35–38 (Stručno tijelo za procjenu, praćenje i upućivanje djece s teškoćama).',
   },
   {
     naziv: 'Zakon o osnovnom odgoju i obrazovanju USK (Sl. glasnik USK 19/2023)',
@@ -28,7 +28,10 @@ export const PROPIS_TEKST = `IZVOD: ${IZVOR_NORME}
 Psiholog u odgojno-obrazovnoj ustanovi je stručni saradnik, član nastavnog osoblja koji primjenjuje stečena znanja i vještine iz fundamentalnih i primijenjenih oblasti psihologije, a primarno iz školske, razvojne i socijalne psihologije. Primjenom teorijskih i praktičnih saznanja psihologije kao nauke doprinosi ostvarenju i unapređenju odgojno-obrazovnog rada u ustanovi u skladu sa ciljevima i principima odgoja i obrazovanja i standardima postignuća učenika definisanih Zakonom o osnovnom odgoju i obrazovanju. Težište rada psihologa usmjereno je ka prepoznavanju, razumijevanju i objašnjenju djetetovih/učenikovih potreba i ponašanja u neposrednom radu (s učenicima, nastavnicima i roditeljima) te pružanju različitih vidova psihološke podrške u optimizaciji djetetovih/učenikovih stanja i ponašanja.
 Poslovi i radni zadaci psihologa (sati sedmično, ukupno 40):
 ${PODRUCJA.map((p) => `${p.kod}. ${p.naziv} – ${p.sati}`).join('\n')}
-Psiholog obavlja i druge stručne poslove po nalogu direktora i organa upravljanja pod uvjetom da se ti poslovi ne odnose na poslove iz 40-satne radne sedmice direktora i nastavnog osoblja.
+Psiholog obavlja i druge stručne poslove po nalogu direktora i organa upravljanja pod uvjetom da se ti poslovi ne odnose na poslove iz 40-satne radne sedmice direktora i nastavnog osoblja (čl. 13. st. 3).
+Čl. 11. st. 4 – neposredni odgojno-obrazovni rad stručnog saradnika: opservacija redovne, izborne, dopunske i dodatne nastave, vannastavnih aktivnosti i razredništva; savjetodavni rad s učenicima, roditeljima, nastavnicima, direktorom i stručnim saradnicima (individualno ili grupno); časovi odjeljenske zajednice; opservacija nastave radi izrade individualiziranih odgojno-obrazovnih programa i Programa sekundarne prevencije; kolektivno i individualno usavršavanje; sjednice stručnih organa; vođenje pedagoške dokumentacije.
+Čl. 11. st. 5 – normativ: škola s manje od 250 učenika ima 1 izvršioca (pedagog ili pedagog-psiholog); od 250 do 400 učenika uz pedagoga 0,5 izvršioca psihologa; preko 400 učenika uz pedagoga 1 izvršioca psihologa (uz saglasnost ministra).
+Čl. 35–38 – Stručno tijelo za procjenu, praćenje i upućivanje djece s teškoćama ili invaliditetom (prema ICF): prvostepeno pri JU OŠ „Harmani II“ Bihać (CRIP Bihać), drugostepeno pri JU OŠ „Cazin II“ (CRIP Cazin). Vodi Registar djece s teškoćama, koordinira procjenu, izrađuje lično usmjereni plan podrške (najkasnije 6 mjeseci nakon upisa u Registar) i prati dijete godišnje. U stalnom sastavu su defektolozi/edukatori-rehabilitatori, logoped, psiholog i socijalni radnik. Način procjene i obrasce propisuje Pravilnik ministarstva.
 
 IZVOD: Zakon o osnovnom odgoju i obrazovanju USK (Sl. glasnik USK 19/2023):
 - Čl. 23: djeca s teškoćama u razvoju uče u redovnim školama po programima prilagođenim individualnim potrebama; individualni program izrađuje se za svakog takvog učenika uz obavezno utvrđivanje razvojnog statusa djeteta. Detalje uređuje Pravilnik o odgoju i obrazovanju, praćenju i ocjenjivanju djece s teškoćama u razvoju u USK; podršku pružaju centri za razvoj inkluzivnih praksi (CRIP).
@@ -171,6 +174,13 @@ export const KONTROLNA_LISTA: DefinicijaStavke[] = [
     link: (g) => `/plan?godina=${g}`,
   },
   {
+    kljuc: 'struktura-sedmice', grupa: 'planiranje', osnov: 'Pedagoški standardi USK, čl. 13. st. 2 (11 radnih zadataka, 40 sati); po analogiji s čl. 12. st. 6 – osnov za rješenje o zaduženju', rokZaNovog: 30,
+    naziv: 'Struktura 40-satne radne sedmice i sedmični raspored', ponavljanje: 'godisnje',
+    opis: 'Sedmični raspored sati po 11 radnih zadataka (pon–pet), termin za roditelje; potpisuje psiholog, saglasnost daje direktor. Prilog godišnjem programu i rješenju o zaduženju.',
+    rok: (g) => `${g}-09-30`, od: (g) => `${g}-08-20`,
+    link: (g) => `/plan?godina=${g}`,
+  },
+  {
     kljuc: 'mjesecni', grupa: 'planiranje', osnov: 'Dobra praksa; uobičajeno ga traže direktor i Pedagoški zavod', rokZaNovog: 7, naziv: 'Mjesečni plan rada', ponavljanje: 'mjesecno',
     opis: 'Plan za tekući mjesec odštampan i u registratoru.',
     rok: (_g, m) => `${m}-05`,
@@ -224,7 +234,7 @@ export const KONTROLNA_LISTA: DefinicijaStavke[] = [
     opis: 'Za svaki slučaj: evidencija postupanja prema Protokolu (nivo, mjere, obaviješteni, praćenje) i zapisnik tima.',
     rok: (g) => `${g + 1}-06-30`,
     auto: (k) => {
-      const n = k.obrasci.filter((o) => o.vrsta === 'nasilje' && uGodini(o.datum, k.godina)).length;
+      const n = k.obrasci.filter((o) => (o.vrsta === 'nasilje' || o.vrsta === 'zapisnik-postupanje') && uGodini(o.datum, k.godina)).length;
       return { gotovo: n > 0, tekst: n ? `${n} evidencija u appu` : 'nema evidencija (ako nije bilo slučajeva, potvrdi ručno)' };
     },
     link: () => '/dokumentacija?tab=obrasci',

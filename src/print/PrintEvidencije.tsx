@@ -6,9 +6,10 @@ import { useRuta } from '../lib/router';
 import { useImenik, usePostavke } from '../lib/podaci';
 import { formatVrijednosti, instrument, NAZIV_INFORMANTA, type Informant } from '../lib/instrumenti';
 import { punoIme } from '../types';
+import { spolUcenika } from '../lib/veze';
 import './print.css';
 
-export type VrstaEvidencije = 'roditelji' | 'skola' | 'institucije' | 'radionice' | 'testiranja' | 'pracenje';
+export type VrstaEvidencije = 'roditelji' | 'skola' | 'institucije' | 'radionice' | 'testiranja' | 'pracenje' | 'nasilje';
 
 export const EVIDENCIJE: Record<VrstaEvidencije, { naslov: string; kratko: string; opis: string }> = {
   pracenje: { naslov: 'SPISAK UČENIKA U PRAĆENJU', kratko: 'Spisak učenika u praćenju', opis: 'Učenici označeni „u praćenju“ i svi s otvorenim slučajem: broj kontakata, razlog, status, sljedeći kontakt.' },
@@ -16,6 +17,7 @@ export const EVIDENCIJE: Record<VrstaEvidencije, { naslov: string; kratko: strin
   skola: { naslov: 'EVIDENCIJA SARADNJE S NASTAVNICIMA I STRUČNOM SLUŽBOM', kratko: 'Saradnja s nastavnicima i stručnom službom', opis: 'Razrednici, nastavnici, pedagog, direktor: konsultacije, dogovori i preporuke.' },
   institucije: { naslov: 'EVIDENCIJA SARADNJE S INSTITUCIJAMA', kratko: 'Saradnja s institucijama', opis: 'Centar za socijalni rad, Centar za mentalno zdravlje, dom zdravlja, policija, Pedagoški zavod i drugi.' },
   radionice: { naslov: 'EVIDENCIJA RADIONICA I GRUPNOG RADA', kratko: 'Radionice i grupni rad', opis: 'Sve radionice: datum, razred, tema, oblast, ciljna grupa, broj učesnika, trajanje.' },
+  nasilje: { naslov: 'EVIDENTNI LIST PRIJAVA SLUČAJEVA NASILJA KOJE UKLJUČUJE DJECU', kratko: 'Evidentni list slučajeva nasilja (Obrazac 2)', opis: 'Obrazac 2 Protokola o postupanju: datum prijave, dijete, vrsta i nivo nasilja, opis, poduzete radnje i preventivne mjere – iz obrazaca „Zapisnik o postupanju“ i „Evidencija – slučaj nasilja“ te razgovora s razlogom nasilja.' },
   testiranja: { naslov: 'EVIDENCIJA PSIHOLOŠKIH ISPITIVANJA', kratko: 'Psihološka ispitivanja', opis: 'Primijenjeni instrumenti i sociometrija: ko, kada, šta i opšti nivo rezultata (bez odgovora).' },
 };
 
@@ -32,8 +34,8 @@ export function PrintEvidencija({ vrsta }: { vrsta: VrstaEvidencije }) {
   const doD = ruta.upit.get('do') || danasIso();
   const uvid = ruta.upit.get('uvid') === '1';
   const p = useLiveQuery(async () => {
-    const [ucenici, razgovori, saradnja, radionice, testiranja] = await Promise.all([db.ucenici.toArray(), db.razgovori.toArray(), db.saradnja.toArray(), db.radionice.toArray(), db.testiranja.toArray()]);
-    return { ucenici, razgovori, saradnja, radionice, testiranja };
+    const [ucenici, razgovori, saradnja, radionice, testiranja, obrasci] = await Promise.all([db.ucenici.toArray(), db.razgovori.toArray(), db.saradnja.toArray(), db.radionice.toArray(), db.testiranja.toArray(), db.obrasci.toArray()]);
+    return { ucenici, razgovori, saradnja, radionice, testiranja, obrasci };
   }, []);
   const def = EVIDENCIJE[vrsta];
   if (!def) return <p style={{ padding: 24 }}>Nepoznata evidencija.</p>;
@@ -76,6 +78,33 @@ export function PrintEvidencija({ vrsta }: { vrsta: VrstaEvidencije }) {
         <tbody>
           {redovi.map((r, i) => <tr key={r.id}><td className="n">{i + 1}</td><td>{prikaz(r.datum)}</td><td>{r.razred}</td><td>{r.tema}</td><td>{r.oblast}</td><td>{r.ciljnaGrupa}</td><td className="n">{r.brojUcesnika ?? ''}</td><td className="n">{r.trajanjeMin ?? 45}</td></tr>)}
           <tr className="zbir"><td colSpan={6}>Ukupno učesnika</td><td className="n">{redovi.reduce((s, r) => s + (Number(r.brojUcesnika) || 0), 0)}</td><td /></tr>
+        </tbody>
+      </table>
+    );
+  } else if (vrsta === 'nasilje') {
+    const izObrazaca = p.obrasci.filter((o) => (o.vrsta === 'nasilje' || o.vrsta === 'zapisnik-postupanje') && u(o.datum, od, doD)).map((o) => ({
+      id: o.id, datum: o.datum, sifra: o.sifra, vrstaN: [o.polja.oblik, o.polja.nivo].filter(Boolean).join(', '), opis: o.polja.opis ?? '',
+      radnje: [o.polja.koraci ?? o.polja.mjere, o.polja.izvijesten && `Izviješteni: ${o.polja.izvijesten}`, o.polja.obavijesteni && `Obaviješteni: ${o.polja.obavijesteni}`, o.polja.rjesenje].filter(Boolean).join('\n'),
+      prevencija: o.polja.pracenje ?? '',
+    }));
+    const vec = new Set(izObrazaca.map((r) => `${r.datum}|${r.sifra}`));
+    const izRazgovora = p.razgovori.filter((r) => u(r.datum, od, doD) && /nasilj/i.test(r.razlog) && !vec.has(`${r.datum}|${r.sifra}`)).map((r) => ({
+      id: r.id, datum: r.datum, sifra: r.sifra, vrstaN: r.razlog, opis: r.biljeske, radnje: [r.zakljucak, r.sljedeciKorak].filter(Boolean).join('\n'), prevencija: r.preporuke,
+    }));
+    const redovi = [...izObrazaca, ...izRazgovora].sort((a, b) => a.datum.localeCompare(b.datum));
+    broj = redovi.length;
+    const dijete = (s: string) => {
+      const x = s ? poSifri.get(s) : undefined;
+      if (!x) return s;
+      return [uc(s), spolUcenika(x)].filter(Boolean).join(' · ');
+    };
+    tabela = (
+      <table className="lista-tab">
+        <thead><tr><th className="n" style={{ width: '4%' }}>Rb</th><th style={{ width: '10%' }}>Datum prijave</th><th style={{ width: '15%' }}>Dijete (razred, spol)</th><th style={{ width: '12%' }}>Vrsta / nivo nasilja</th>{!uvid && <th>Opis situacije</th>}<th style={{ width: uvid ? undefined : '22%' }}>Poduzete radnje</th><th style={{ width: '16%' }}>Preventivne mjere</th></tr></thead>
+        <tbody>
+          {redovi.map((r, i) => (
+            <tr key={r.id}><td className="n">{i + 1}</td><td>{prikaz(r.datum)}</td><td>{dijete(r.sifra)}</td><td>{r.vrstaN}</td>{!uvid && <td className="tekst-celija">{r.opis}</td>}<td className="tekst-celija">{r.radnje}</td><td className="tekst-celija">{r.prevencija}</td></tr>
+          ))}
         </tbody>
       </table>
     );
@@ -133,6 +162,7 @@ export function PrintEvidencija({ vrsta }: { vrsta: VrstaEvidencije }) {
   return (
     <Dokument naslov={def.naslov} podnaslov={podnaslov} nazivFajla={nazivFajla} postavke={postavke}>
       <p className="malo-print">{def.opis} Ukupno zapisa: <strong>{broj}</strong>.</p>
+      {vrsta === 'nasilje' && <p className="malo-print">Nivoi: I – rješava razrednik/škola; II – uz stručnu službu i roditelje; III – uz vanjske institucije (CSR, policija, zdravstvo). Sumnja na zlostavljanje djeteta se ne istražuje u školi – odmah se prijavljuje nadležnima.</p>}
       {broj === 0 ? <p>U ovom periodu nema zapisa.</p> : tabela}
     </Dokument>
   );

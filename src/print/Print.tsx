@@ -675,8 +675,8 @@ export function PrintObrazac({ id }: { id: string }) {
     ...Object.fromEntries(def.polja.map((f) => [f.kljuc, f.tip === 'datum' ? prikaz(o.polja[f.kljuc] ?? '') : (o.polja[f.kljuc] ?? '')])),
     ucenik: ucenikTekst, razred: u?.razred ?? '',
   };
-  const kratka = def.polja.filter((f) => f.tip !== 'dugi' && !(def.uvod && def.uvod.includes(`{${f.kljuc}}`) && f.kljuc !== 'datum'));
-  const duga = def.polja.filter((f) => f.tip === 'dugi' && !(def.uvod && def.uvod.includes(`{${f.kljuc}}`)));
+  const kratka = def.polja.filter((f) => (def.redom || f.tip !== 'dugi') && !(def.uvod && def.uvod.includes(`{${f.kljuc}}`) && f.kljuc !== 'datum'));
+  const duga = def.redom ? [] : def.polja.filter((f) => f.tip === 'dugi' && !(def.uvod && def.uvod.includes(`{${f.kljuc}}`)));
   return (
     <Dokument naslov={def.naslov} nazivFajla={`${def.naziv.replace(/\s+/g, '_')}_${o.datum}`} postavke={postavke}>
       {kratka.length > 0 && (

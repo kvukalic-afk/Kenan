@@ -42,6 +42,7 @@ import { ProgramRadionica, RadionicaProgramaDetalj } from './screens/ProgramRadi
 import { PrintProgram, PrintProgramRadionica, PrintRadniList } from './print/PrintProgram';
 import { PrintDetaljno } from './print/PrintDetaljno';
 import { PrintEvidencija, PrintTeskoce, type VrstaEvidencije } from './print/PrintEvidencije';
+import { PrintNorma, PrintPodrucje } from './print/PrintStandardi';
 import { PrintInstrument, PrintQR, PrintSociometrijaUpitnik, PrintTestiranje } from './print/PrintInstrumenti';
 import { PrintAktivnost, PrintAnaliza, PrintDnevnik, PrintDokumentacija, PrintSpiskovi, PrintUvidUcenici, PrintObrazac, PrintUsavrsavanje, PrintIzvjestaj, PrintPeriod, PrintPlan, PrintKarton, PrintRadionica, PrintRazgovor, PrintSaradnja } from './print/Print';
 import type { Period } from './lib/statistika';
@@ -266,6 +267,8 @@ function Ekrani({ otkljucano }: { otkljucano: boolean }) {
       : d1 === 'period' ? <PrintPeriod od={d2} do={d3} biljeske={ruta.upit.get('biljeske') === '1'} />
       : d1 === 'teskoce' ? <PrintTeskoce />
       : d1 === 'evidencija' ? <PrintEvidencija vrsta={d2 as VrstaEvidencije} />
+      : d1 === 'norma' ? <PrintNorma godina={Number(d2)} />
+      : d1 === 'podrucje' ? <PrintPodrucje godina={Number(d2)} kod={Number(d3)} />
       : d1 === 'detaljno' ? <PrintDetaljno od={d2} do={d3} biljeske={ruta.upit.get('biljeske') === '1'} />
       : <PrintIzvjestaj godina={Number(d2)} period={(['I', 'II'].includes(d3) ? d3 : 'godina') as Period} />;
   } else {

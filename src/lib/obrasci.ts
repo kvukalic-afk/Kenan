@@ -29,6 +29,8 @@ export interface DefinicijaObrasca {
   potpisi: string[];
   mp?: boolean; // mjesto pečata
   aiNacrt?: boolean; // AI može napisati nacrt iz evidencije učenika
+  /** sva polja u jednoj tabeli, redom kao u definiciji (kao zvanični obrazac s numerisanim rubrikama) */
+  redom?: boolean;
 }
 
 export const OBRASCI: DefinicijaObrasca[] = [
@@ -176,6 +178,44 @@ export const OBRASCI: DefinicijaObrasca[] = [
       { kljuc: 'pracenje', labela: 'Praćenje i evaluacija', tip: 'dugi' },
     ],
     potpisi: ['Psiholog', 'Direktor'],
+  },
+  {
+    vrsta: 'zapisnik-postupanje', naslov: 'ZAPISNIK O POSTUPANJU', naziv: 'Zapisnik o postupanju (Obrazac 1 – nasilje)',
+    opis: 'Obrazac 1 iz Protokola o postupanju u slučaju nasilja nad djecom: datum, uključene osobe, opis, koraci, ko je i kad izviješten, rješenje. Provjeri školski protokol.',
+    polja: [
+      { kljuc: 'datum', labela: '1. Datum', tip: 'datum', obavezno: true },
+      { kljuc: 'ukljuceni', labela: '2. Zaposlenici i ostale uključene osobe', tip: 'dugi', obavezno: true, pomoc: 'Uloge (npr. dežurni nastavnik, razrednik, psiholog, direktor); učenici samo šiframa.' },
+      { kljuc: 'ucenik', labela: '3. Dijete', tip: 'ucenik', obavezno: true },
+      { kljuc: 'nivo', labela: 'Nivo nasilja', tip: 'izbor', opcije: ['I nivo', 'II nivo', 'III nivo'], pomoc: 'I – rješava razrednik/škola; II – uz psihologa/pedagoga i roditelje; III – uz vanjske institucije (CSR, policija, zdravstvo).' },
+      { kljuc: 'oblik', labela: 'Oblik nasilja', tip: 'izbor', opcije: ['fizičko', 'verbalno', 'socijalno/relaciono', 'elektronsko/digitalno', 'seksualno', 'kombinovano', 'zanemarivanje', 'ostalo'] },
+      { kljuc: 'opis', labela: '4. Kraći opis situacije', tip: 'dugi', obavezno: true, ai: 'biljeska', pomoc: 'Činjenice: šta se desilo, gdje, kada, ko je prijavio. Bez procjena i dijagnoza.' },
+      { kljuc: 'koraci', labela: '5. Koraci postupanja', tip: 'dugi', obavezno: true, ai: 'preporuke', zadano:
+        '1. Zaustavljeno nasilje i osigurana sigurnost djeteta.\n2. Obaviješten direktor/odgovorna osoba.\n3. Obavljen razgovor s djetetom (odvojeno od ostalih uključenih).\n4. Obaviješteni roditelji/staratelji.\n5. ' },
+      { kljuc: 'izvijesten', labela: '6. Sat i ime osobe koja je izviještena telefonski', tip: 'tekst', pomoc: 'npr. 10:40 – majka (telefonom); 11:15 – CSR, dežurni radnik' },
+      { kljuc: 'rjesenje', labela: '7. Rješenje situacije', tip: 'dugi', obavezno: true, ai: 'zakljucak' },
+      { kljuc: 'pracenje', labela: 'Praćenje / preventivne mjere', tip: 'dugi' },
+    ],
+    potpisi: ['Zapisničar', 'Odgovorna osoba (direktor)'],
+    mp: true,
+    redom: true,
+  },
+  {
+    vrsta: 'zapisnik-roditelj', naslov: 'ZAPISNIK O RAZGOVORU S RODITELJEM/STARATELJEM', naziv: 'Zapisnik o razgovoru s roditeljem',
+    opis: 'Radni zadatak 8 (čl. 13.): savjetodavni razgovor s roditeljem – povod, tok, dogovor; roditelj potpisuje da je upoznat.',
+    polja: [
+      { kljuc: 'datum', labela: 'Datum', tip: 'datum', obavezno: true },
+      { kljuc: 'mjesto', labela: 'Mjesto i vrijeme', tip: 'tekst', zadano: 'kabinet psihologa' },
+      { kljuc: 'ucenik', labela: 'Učenik', tip: 'ucenik', obavezno: true },
+      { kljuc: 'roditelj', labela: 'Roditelj/staratelj', tip: 'tekst', pomoc: 'Ime i prezime ili uloga (majka, otac, staratelj).' },
+      { kljuc: 'prisutni', labela: 'Ostali prisutni', tip: 'tekst', pomoc: 'npr. razrednik, pedagog' },
+      { kljuc: 'inicirao', labela: 'Razgovor inicirao', tip: 'izbor', opcije: ['psiholog', 'roditelj', 'razrednik', 'direktor/pedagog', 'drugo'] },
+      { kljuc: 'povod', labela: 'Povod razgovora', tip: 'dugi', obavezno: true },
+      { kljuc: 'tok', labela: 'Tok razgovora (bitno)', tip: 'dugi', obavezno: true, ai: 'biljeske' },
+      { kljuc: 'dogovor', labela: 'Dogovor i preporuke', tip: 'dugi', obavezno: true, ai: 'preporuke' },
+      { kljuc: 'sljedeci', labela: 'Sljedeći kontakt', tip: 'datum' },
+    ],
+    zavrsetak: 'Roditelj/staratelj je upoznat sa sadržajem zapisnika i dogovorenim koracima, što potvrđuje potpisom.',
+    potpisi: ['Roditelj/staratelj', 'Psiholog'],
   },
   {
     vrsta: 'plan-podrske', naslov: 'PLAN INDIVIDUALNE PODRŠKE UČENIKU', naziv: 'Plan individualne podrške',

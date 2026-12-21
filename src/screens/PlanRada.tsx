@@ -8,6 +8,7 @@ import { AIGreskaBlok, AIRazmislja, RucniAI, useAIPoziv } from '../components/AI
 import { anonimizujSve, nazivAI } from '../lib/ai';
 import { PLAN_SISTEM, porukaPlana, procitajPlan, type PrijedlogStavke } from '../lib/aiAlati';
 import { Zaglavlje } from '../components/Okvir';
+import { UrediRasporedNorme } from '../components/RasporedNorme';
 import { useToast } from '../components/Toast';
 import { MJESECI, nazivSkolskeGodine, skolskaGodinaZaDatum } from '../lib/datum';
 import { usePostavke } from '../lib/podaci';
@@ -40,6 +41,7 @@ export function PlanRada({ godina: pocGodina, mjesec: pocMjesec, ai: pocAi = fal
   const [mjesec, setMjesec] = useState(pocMjesec ?? ''); // '' = godišnji program
   const [uredi, setUredi] = useState<PlanStavka | null>(null);
   const [aiPlan, setAiPlan] = useState(pocAi);
+  const [raspored, setRaspored] = useState(false);
   // stare stavke s oznakom „AI prijedlog“ – oznaka se ne prikazuje u planovima za uvid
   useEffect(() => { void db.plan.filter((x) => x.napomena === 'AI prijedlog').modify({ napomena: '' }); }, []);
 
@@ -102,7 +104,11 @@ export function PlanRada({ godina: pocGodina, mjesec: pocMjesec, ai: pocAi = fal
 
         <div className="red-dugmadi" style={{ margin: '4px 0 12px' }}>
           {!mjesec ? (
-            <a className="dugme" href={`#/print/plan/${godina}`}><Ikona ime="print" /> Godišnji program (print)</a>
+            <>
+              <a className="dugme" href={`#/print/plan/${godina}`}><Ikona ime="print" /> Godišnji program (print)</a>
+              <button type="button" className="dugme" onClick={() => setRaspored(true)}>🗓 Sedmični raspored 40 h</button>
+              <a className="dugme" href={`#/print/norma/${godina}`}><Ikona ime="print" /> Struktura sedmice (print)</a>
+            </>
           ) : (
             <>
               <a className="dugme" href={`#/print/plan/${godina}/${mjesec}`}><Ikona ime="print" /> Mjesečni plan (print)</a>
@@ -161,6 +167,7 @@ export function PlanRada({ godina: pocGodina, mjesec: pocMjesec, ai: pocAi = fal
         })}
       </main>
       {uredi && <UrediStavku stavka={uredi} onZatvori={() => setUredi(null)} />}
+      {raspored && <UrediRasporedNorme postavke={postavke} onZatvori={() => setRaspored(false)} />}
       {aiPlan && <AIPlan godina={godina} postojece={podaci.plan.map((p) => p.sadrzaj)} pocetakRada={postavke.pocetakRada ?? ''} onZatvori={() => setAiPlan(false)} />}
     </>
   );

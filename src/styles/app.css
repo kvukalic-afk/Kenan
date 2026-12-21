@@ -1649,3 +1649,10 @@ kbd {
 .uvod-potpis span{display:block;font-weight:400;font-size:.75rem;opacity:.9;letter-spacing:.08em;text-transform:uppercase}
 @media (max-width:640px){.uvod-kartice.n6{grid-template-columns:repeat(2,1fr)}.uvod-kartice{gap:10px}.uvod-potpis{bottom:58px;font-size:.75rem}}
 .program-uvod-traka{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--boja) 12%,transparent);border:1px solid color-mix(in srgb,var(--boja) 40%,transparent);border-radius:14px;padding:10px 12px;margin:10px 0}
+
+/* Sedmični raspored 40 sati (čl. 13. Standarda USK) */
+.raspored-norme th, .raspored-norme td { padding: 4px 3px; }
+.raspored-norme td:first-child { font-size: 0.8rem; line-height: 1.25; min-width: 96px; }
+.raspored-norme input { width: 36px !important; min-height: 34px !important; padding: 2px 4px !important; text-align: center !important; -moz-appearance: textfield; appearance: textfield; }
+.raspored-norme input::-webkit-outer-spin-button, .raspored-norme input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.raspored-norme td.n:last-child { white-space: nowrap; font-size: 0.82rem; }

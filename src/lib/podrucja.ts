@@ -42,8 +42,9 @@ export const kratkiNaziv = (kod: number) => {
 
 export function podrucjeRazgovora(r: Pick<Razgovor, 'vrstaKontakta'>): number {
   const v = (r.vrstaKontakta || '').toLowerCase();
-  if (v.includes('roditelj')) return 8;
-  if (v.includes('razrednik') || v.includes('nastavnik')) return 4;
+  if (v.includes('roditelj') || v.includes('staratelj')) return 8;
+  if (v.includes('opservacij') || v.includes('hospitacij')) return 2;
+  if (v.includes('razrednik') || v.includes('nastavnik') || v.includes('učitelj') || v.includes('direktor')) return 4;
   return 5;
 }
 
@@ -54,23 +55,115 @@ export function podrucjeRadionice(r: Pick<Radionica, 'ciljnaGrupa'>): number {
   return 5;
 }
 
-export function podrucjeSaradnje(s: Pick<Saradnja, 'ustanovaOsoba'>): number {
+const INSTITUCIJE = /centar|csr|policij|dom zdravlja|bolnic|zavod|ministarstv|\bsud|agencij|crip|stručno tijelo|strucno tijelo|ustanov|klinik|udruženj|udruzenj|nvo/;
+const SKOLSKI_KOLEKTIV = /razrednik|nastavnik|pedagog|direktor|učitelj|uciteljic|asistent|socijaln[ia] radni|stručni tim|strucni tim|sekretar|kolektiv|mentor/;
+
+export function podrucjeSaradnje(s: Pick<Saradnja, 'ustanovaOsoba'> & Partial<Pick<Saradnja, 'opisOsobe'>>): number {
   const u = (s.ustanovaOsoba || '').toLowerCase();
+  const o = (s.opisOsobe || '').toLowerCase();
   if (u.includes('roditelj') || u.includes('staratelj')) return 8;
-  if (/razrednik|nastavnik|pedagog|direktor/.test(u)) return 4;
+  if (INSTITUCIJE.test(u)) return 7;
+  if (SKOLSKI_KOLEKTIV.test(u)) return 4;
+  if (o.includes('roditelj') || o.includes('staratelj') || /\bmajk|\botac|\boca\b/.test(o)) return 8;
+  if (SKOLSKI_KOLEKTIV.test(o)) return 4;
   return 7;
 }
 
-export function podrucjeAktivnosti(a: Pick<Aktivnost, 'vrsta' | 'podrucje'>): number {
+const PLANIRANJE = /godišnj\w* (plan|program)|mjesečn\w* plan|plan rada|program rada|programiranj|osmišljavanj\w* program|planiranj/;
+
+/**
+ * Svrstavanje ostalih aktivnosti u radne zadatke čl. 13. (ručni izbor ima prednost).
+ * Za vrste „Pripremanje” i „Ostalo” gleda se i tema/sadržaj.
+ */
+export function podrucjeAktivnosti(a: Pick<Aktivnost, 'vrsta' | 'podrucje'> & Partial<Pick<Aktivnost, 'tema'>>): number {
   if (a.podrucje != null && a.podrucje !== undefined && !Number.isNaN(a.podrucje)) return a.podrucje;
   const v = (a.vrsta || '').toLowerCase();
+  const t = (a.tema || '').toLowerCase();
   if (v.includes('zamjena') || v.includes('odjeljensk') || v.includes('testiranj') || v.includes('ispitivanj') || v.includes('spremnost')) return 5;
   if (v.includes('usavršavanj')) return 10;
   if (v.includes('sjednic') || v.includes('aktiv')) return 4;
   if (v.includes('dokumentacij')) return 3;
-  if (v.includes('priprem')) return 11;
+  if (v.includes('planiranj') || v.includes('programiranj')) return 1;
+  if (v.includes('opservacij') || v.includes('hospitacij')) return 2;
+  if (v.includes('istraživanj') || v.includes('anketiranj')) return 9;
+  if (v.includes('priprem')) return PLANIRANJE.test(t) ? 1 : 11;
   if (v.includes('dežur')) return 0;
+  if (v.includes('ostalo') && t) {
+    if (PLANIRANJE.test(t)) return 1;
+    if (/analiz|opservacij|hospitacij|praćenj|ispitivanje stanja|obilaz|identifikacij/.test(t)) return 2;
+    if (/dokumentacij|izvještaj|zapisnik|evidencij/.test(t)) return 3;
+    if (/individualiziran|ioop|stručni tim|strucni tim/.test(t)) return 4;
+    if (/radionic|refleksij|edukacij|predavanj/.test(t)) return 6;
+    if (/istraživanj|anket|upitnik|sociometrij/.test(t)) return 9;
+    if (/razgovor/.test(t)) return 5;
+  }
   return 0;
+}
+
+/** Kratki nazivi radnih zadataka za tabele. */
+const KRATKO: Record<number, string> = {
+  1: 'Koncepcijsko-programski',
+  2: 'Programiranje i analiza OO rada',
+  3: 'Psihološka dokumentacija',
+  4: 'Saradnja s nastavnicima, str. saradnicima, direktorom',
+  5: 'Stručni rad s učenicima',
+  6: 'Unapređenje OO procesa',
+  7: 'Saradnja s institucijama',
+  8: 'Saradnja s roditeljima',
+  9: 'Istraživanja i praćenja',
+  10: 'Stručno usavršavanje',
+  11: 'Pripremanje za rad',
+};
+export const kratkiNazivZadatka = (kod: number) => KRATKO[kod] ?? 'Drugi poslovi po nalogu direktora';
+
+// ---------- sedmični raspored norme (osnov za rješenje o zaduženju) ----------
+
+export const DANI_SEDMICE = ['Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak'] as const;
+
+/** Raspored po danima: kod → [pon, uto, sri, čet, pet] sati. */
+export type RasporedNorme = Record<string, number[]>;
+
+/** Zadani raspored 40 sati (8 h dnevno) – svaki red daje sedmičnu normu iz čl. 13. */
+export const ZADANI_RASPORED: RasporedNorme = {
+  1: [2, 0, 0, 0, 0],
+  2: [0, 2, 0, 0, 0],
+  3: [0, 1, 0, 0, 1],
+  4: [1, 1, 1, 1, 1],
+  5: [2, 2, 2, 2, 2],
+  6: [0, 0, 0, 2, 0],
+  7: [1, 0, 0, 0, 0],
+  8: [0, 0, 1, 1, 0],
+  9: [0, 0, 2, 0, 0],
+  10: [0, 0, 0, 0, 2],
+  11: [2, 2, 2, 2, 2],
+};
+
+export function rasporedNorme(r?: RasporedNorme | null): RasporedNorme {
+  const out: RasporedNorme = {};
+  for (const p of PODRUCJA) {
+    const red = r?.[p.kod];
+    out[p.kod] = Array.isArray(red) && red.length === 5 ? red.map((x) => (Number.isFinite(+x) && +x > 0 ? +x : 0)) : [...ZADANI_RASPORED[p.kod]];
+  }
+  return out;
+}
+
+export interface ProvjeraRasporeda {
+  poDanu: number[];
+  ukupno: number;
+  /** područja čiji zbir sati po danima nije jednak normi iz čl. 13. */
+  odstupanja: { kod: number; zbir: number; norma: number }[];
+}
+
+export function provjeriRaspored(r: RasporedNorme): ProvjeraRasporeda {
+  const poDanu = [0, 0, 0, 0, 0];
+  const odstupanja: ProvjeraRasporeda['odstupanja'] = [];
+  for (const p of PODRUCJA) {
+    const red = r[p.kod] ?? [0, 0, 0, 0, 0];
+    red.forEach((h, i) => (poDanu[i] += h));
+    const zbir = red.reduce((a, b) => a + b, 0);
+    if (zbir !== p.sati) odstupanja.push({ kod: p.kod, zbir, norma: p.sati });
+  }
+  return { poDanu, ukupno: poDanu.reduce((a, b) => a + b, 0), odstupanja };
 }
 
 export const ZADANO_TRAJANJE = { razgovor: 45, radionica: 45, saradnja: 30, aktivnost: 45 } as const;
@@ -140,6 +233,20 @@ export function evidencijaPoPodrucjima(stavke: StavkaDnevnika[], brojSedmica: nu
 }
 
 export const zaokruzi = (h: number) => Math.round(h * 10) / 10;
+
+/** Broj radnih sedmica između dva datuma (uključivo): radni dani pon–pet / 5, bez praznika. */
+export function radnihSedmicaIzmedju(od: string, do_: string): number {
+  if (!od || !do_ || do_ < od) return 0;
+  const [g1, m1, d1] = od.split('-').map(Number);
+  const [g2, m2, d2] = do_.split('-').map(Number);
+  const kraj = Date.UTC(g2, m2 - 1, d2);
+  let dana = 0;
+  for (let t = Date.UTC(g1, m1 - 1, d1); t <= kraj; t += 86400000) {
+    const w = new Date(t).getUTCDay();
+    if (w !== 0 && w !== 6) dana++;
+  }
+  return zaokruzi(dana / 5);
+}
 export const satiTekst = (min: number) => {
   const h = Math.floor(min / 60), m = min % 60;
   return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
