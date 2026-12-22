@@ -9,7 +9,7 @@ import {
   brojStavki, formatVrijednosti, instrument, NAZIV_INFORMANTA, obradiSociometriju, pragoviZa, type Informant, type Instrument, type Nivo,
 } from '../lib/instrumenti';
 import { sortirajRazred } from '../screens/Instrumenti';
-import { linkZaPopunjavanje, ProfilPrikaz, QRKod } from '../components/Profil';
+import { KotacZivota, linkZaPopunjavanje, ProfilPrikaz, QRKod } from '../components/Profil';
 import { bodovanje, opisPrimjene } from '../lib/instrumenti';
 import { percentilIz, standardniIzPercentila } from '../lib/zadaci';
 import { punoIme, type Testiranje } from '../types';
@@ -54,6 +54,7 @@ export function PrintInstrument({ id }: { id: string }) {
   if (!ins) return <Poruka>Nepoznat instrument.</Poruka>;
   const inf = (ins.informanti.includes(ruta.upit.get('informant') as Informant) ? ruta.upit.get('informant') : ins.informanti[0]) as Informant;
   if (ruta.upit.get('kljuc') === '1') return <KljucBodovanja ins={ins} postavke={o.postavke} />;
+  if (ins.kotac) return <KotacObrazac ins={ins} inf={inf} o={o} sifra={sifra} />;
   if (ins.nacin === 'u-appu') return <Upitnik ins={ins} inf={inf} o={o} sifra={sifra} />;
   if (ins.nacin === 'bodovanje') return <ListZaBodovanje ins={ins} inf={inf} o={o} sifra={sifra} />;
   if (ins.nacin === 'obrazac') return <DnevnikPracenja o={o} sifra={sifra} />;
@@ -75,6 +76,36 @@ function GlavaUpitnika({ o, inf, sifra }: { o: Osoba; inf: Informant; sifra: str
         {inf === 'nastavnik' && <tr><td colSpan={3}>Upitnik popunio/la (nastavnik, predmet): <span className="upisano" /></td></tr>}
       </tbody>
     </table>
+  );
+}
+
+/** Radni list „Kotač mog života“: kotač s 8 linija, izbor oblasti i kartica „Moj mali korak“. */
+function KotacObrazac({ ins, inf, o, sifra }: { ins: Instrument; inf: Informant; o: Osoba; sifra: string }) {
+  const red = (labela: string) => <div className="kotac-red"><span>{labela}</span><span className="kotac-linija" /></div>;
+  return (
+    <Dokument naslov="KOTAČ MOG ŽIVOTA" podnaslov="Ovo nije test. Nema tačnih ni pogrešnih odgovora." javno bezPotpisa oznaka="Radni list"
+      nazivFajla={fajl('Kotac_mog_zivota', o.ime || sifra)} postavke={o.postavke}>
+      <GlavaUpitnika o={o} inf={inf} sifra={sifra} />
+      <div className="kotac-uputa">
+        <strong>Kako se popunjava:</strong>
+        <ol>
+          <li>Na svakoj liniji stavi <strong>tačku</strong>: koliko si zadovoljan/zadovoljna tom oblašću života. <strong>Sredina = 0</strong> (nimalo), <strong>rub = 10</strong> (potpuno).</li>
+          <li>Pored tačke napiši <strong>broj</strong>.</li>
+          <li><strong>Spoji</strong> sve tačke linijom.</li>
+        </ol>
+        <small>Kad budete radili ponovo za nekoliko sedmica, umjesto tačaka stavi <strong>X</strong> i spoji ih isprekidanom linijom, pa uporedi oblike.</small>
+      </div>
+      <KotacZivota ins={ins} prazan velicina={400} />
+      <div className="kotac-red"><strong>Oblast koju želim malo popraviti:</strong><span className="kotac-linija" /><span>Sada sam na: ____</span><span>Želim biti na: ____</span></div>
+      {red('Šta već radim što mi pomaže:')}
+      {red('Kad budem korak više, primijetit ću da')}
+      <div className="kotac-karta">
+        <strong>✂ Moj mali korak – narednih 7 dana</strong>
+        {red('Šta ću uraditi:')}
+        <div className="kotac-red"><span>Kada:</span><span className="kotac-linija" /><span>Ko mi može pomoći:</span><span className="kotac-linija" /></div>
+        {red('Ako mi nešto bude smetalo, onda ću:')}
+      </div>
+    </Dokument>
   );
 }
 
@@ -168,7 +199,7 @@ function KljucBodovanja({ ins, postavke }: { ins: Instrument; postavke: Osoba['p
       {(ins.alarmStavke?.length || Object.values(ins.dodatna ?? {}).some((d) => d?.some((x) => x.alarmOd !== undefined))) ? (
         <div className="p-alarm-okvir">
           <strong>Hitno postupanje:</strong>
-          {ins.alarmStavke?.map((a) => <div key={a.stavka}>Pitanje {a.stavka}, bilo koji odgovor osim „{opcije[0]?.t}“: {a.poruka}</div>)}
+          {ins.alarmStavke?.map((a) => <div key={a.stavka}>Pitanje {a.stavka}, {a.do !== undefined ? `odgovor ${a.do} ili niže` : (a.od ?? 1) > (opcije[0]?.v ?? 0) + 1 ? `odgovor ${a.od} ili više` : `bilo koji odgovor osim „${opcije[0]?.t}“`}: {a.poruka}</div>)}
           {Object.values(ins.dodatna ?? {}).flatMap((d) => d ?? []).filter((d) => d.alarmOd !== undefined && d.nivo !== 'info').map((d) => <div key={d.id}>Dodatno pitanje „{d.tekst}“ – odgovor „Da“.</div>)}
         </div>
       ) : null}
@@ -324,6 +355,7 @@ function RezultatInstrumenta({ t }: { t: Testiranje }) {
         </tbody>
       </table>
       {t.upozorenja.length > 0 && <div className="p-alarm-okvir">{t.upozorenja.map((u) => <div key={u}>⚠ {u}</div>)}</div>}
+      {ins.kotac && <KotacZivota ins={ins} rez={{ skale: t.rezultat.map((r) => ({ ...r, nivo: r.nivo as Nivo, odgovoreno: 1, ukupno: 1 })) }} velicina={340} />}
       <h2>Rezultati</h2>
       <table className="tabela">
         <thead><tr><th>Skala</th><th className="n" style={{ width: '14%' }}>Rezultat</th><th style={{ width: '46%' }}>Tumačenje</th></tr></thead>

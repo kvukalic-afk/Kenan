@@ -943,6 +943,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 
 /* ---------- Profil za učenika (ekran, mobitel učenika i print) ---------- */
 .profil { display: grid; gap: 12px; }
+.profil-kotac { text-align: center; margin-bottom: 8px; }
+.kotac-zivota { display: block; margin: 0 auto; color: inherit; }
 .profil-holland { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding-bottom: 6px; }
 .sestougao { color: var(--tekst, #222); flex: none; max-width: 100%; height: auto; }
 .profil-kod-oznaka { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--tekst-blijed, #555); font-weight: 700; }

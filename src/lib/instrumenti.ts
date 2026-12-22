@@ -76,7 +76,8 @@ export interface Instrument {
   obrnute?: number[];
   skale: Skala[];
   dodatna?: Partial<Record<Informant, DodatnoPitanje[]>>;
-  alarmStavke?: { stavka: number; od: number; poruka: string }[];
+  /** upozorenje za odgovor: `od` = vrijednost ili više, `do` = vrijednost ili niže (npr. niska ocjena na skali 0–10) */
+  alarmStavke?: { stavka: number; od?: number; do?: number; nivo?: Nivo; poruka: string }[];
   licenca: string;
   izvor: string;
   linkovi: { naziv: string; url: string }[];
@@ -88,6 +89,8 @@ export interface Instrument {
   profil?: Record<string, ProfilSkale>;
   /** RIASEC: prikaži Hollandov kod i šestougao */
   hollandKod?: boolean;
+  /** Kotač mog života: prikaži kotač (paukovu mrežu) svih skala i poređenje s ranijim mjerenjem */
+  kotac?: boolean;
   /** posebno bodovanje stavke (npr. AQ-10: „slažem se“ = 1 samo na određenim pitanjima); prima redni broj i odgovor */
   bodStavke?: (stavka: number, v: number) => number;
   /** uputa iznad polja za unos bodova (nacin 'skale') */
@@ -168,6 +171,11 @@ const PRAG_NAVIKA: Prag[] = [
   { od: 9, nivo: 'uredno', opis: 'Dobra navika' },
 ];
 
+const PRAG_KOTAC: Prag[] = [
+  { od: 0, nivo: 'povisen', opis: 'Nisko (0–3) – vrijedi razgovarati' },
+  { od: 4, nivo: 'info', opis: 'Srednje (4–6)' },
+  { od: 7, nivo: 'uredno', opis: 'Dobro (7–10)' },
+];
 const PRAG_MPVS: Prag[] = [
   { od: 0, nivo: 'uredno', opis: 'Nije prijavljeno' },
   { od: 1, nivo: 'granicno', opis: 'Pojedinačno iskustvo' },
@@ -1263,6 +1271,76 @@ export const INSTRUMENTI: Instrument[] = [
   },
   // ---------------- Dodano: dobrobit, stres, samoefikasnost, vršnjačko nasilje, društvene mreže, autizam ----------------
   {
+    id: 'kotac',
+    kratko: 'Kotač života',
+    naziv: 'Kotač mog života',
+    izvorni: 'Wheel of Life – radni alat za savjetodavni razgovor',
+    oblast: 'Slika o sebi i dobrobit',
+    ikona: '🛞',
+    uzrast: '9+ godina (3.–9. razred, mlađima pročitati naglas)',
+    informanti: ['dijete'],
+    trajanje: '5 minuta (cijeli susret 25 minuta)',
+    trajanjeMin: 25,
+    brojPitanja: 8,
+    nacin: 'u-appu',
+    samostalno: true,
+    kotac: true,
+    mjeri: 'Koliko je učenik zadovoljan s 8 oblasti svog života (0–10). Na prvom susretu za pet minuta daje pregled cijelog života, a učenik sam bira oblast na kojoj želi raditi. Ponovljen nakon 4–6 sedmica pokazuje da li se nešto promijenilo.',
+    kada: [
+      'Prvi susret s učenikom, posebno kad ne znaš zašto je došao ili kad „nema problem“.',
+      'Početak savjetodavnog rada (polazno mjerenje) i provjera nakon 4–6 sedmica.',
+      'Kad treba brzo vidjeti gdje je problem: škola, prijatelji, kuća, raspoloženje ili sigurnost.',
+    ],
+    tumacenje: [
+      'Ovo je alat za razgovor, a ne standardizirani test. Ne postavlja se dijagnoza, a brojke se ne porede s drugom djecom.',
+      'Važnije od brojke je pitanje: „Zašto si na 5, a ne na 2? Šta već radiš što pomaže?“ Odgovor otkriva snage i ono što već funkcioniše.',
+      'Učenik sam bira jednu oblast i jedan mali korak za 7 dana, uz plan „ako mi nešto bude smetalo, onda ću…“.',
+      '„Kako se osjećam“ ili „Sigurnost“ 3 ili niže: ostavi kotač, razgovaraj o tome i po potrebi postupi po protokolu.',
+      'Napredak: porast od 2 ili više boda u izabranoj oblasti nakon 4–6 sedmica znači da rad ima učinka.',
+    ],
+    uputa: { dijete: 'Za svaku oblast svog života označi koliko si sada zadovoljan/zadovoljna: 0 = nimalo, 10 = potpuno. Nema tačnih ni pogrešnih odgovora.' },
+    stavke: {
+      dijete: [
+        'Škola i učenje',
+        'Prijatelji',
+        'Porodica i kuća',
+        'Kako se osjećam',
+        'San i tijelo',
+        'Slobodno vrijeme',
+        'Sigurnost (u školi i na internetu)',
+        'Budućnost i snovi',
+      ],
+    },
+    odgovori: raspon(0, 10).map((v) => ({ v, t: String(v) })),
+    skale: [
+      ...(['skola', 'prijatelji', 'porodica', 'osjecanja', 'tijelo', 'slobodno', 'sigurnost', 'buducnost'] as const).map((id, i) => ({
+        id,
+        naziv: ['Škola i učenje', 'Prijatelji', 'Porodica i kuća', 'Kako se osjećam', 'San i tijelo', 'Slobodno vrijeme', 'Sigurnost', 'Budućnost i snovi'][i],
+        stavke: [i + 1],
+        pragovi: PRAG_KOTAC,
+      })),
+      { id: 'uk', naziv: 'Prosjek svih oblasti (0–10)', stavke: raspon(1, 8), nacin: 'prosjek', pragovi: PRAG_KOTAC },
+    ],
+    alarmStavke: [
+      { stavka: 4, do: 3, nivo: 'povisen', poruka: '„Kako se osjećam“ je 3 ili niže. Prije plana razgovaraj o raspoloženju; po potrebi WHO-5 ili SMFQ i procjena rizika.' },
+      { stavka: 7, do: 3, nivo: 'povisen', poruka: '„Sigurnost“ je 3 ili niže. Pitaj šta se dešava (vršnjačko nasilje, internet, kuća) i po potrebi postupi po protokolu.' },
+    ],
+    profil: {
+      skola: { opis: 'Učenje, ocjene, nastavnici, snalaženje u školi.', boja: '#3b6fb6' },
+      prijatelji: { opis: 'Druženje, prihvaćenost, odnosi s vršnjacima.', boja: '#e08a2c' },
+      porodica: { opis: 'Odnosi i atmosfera kod kuće.', boja: '#2f7d6b' },
+      osjecanja: { opis: 'Raspoloženje u posljednje vrijeme: veselo, mirno, tužno, ljuto, zabrinuto.', boja: '#8a4fbf' },
+      tijelo: { opis: 'San, odmor, energija, ishrana i kretanje.', boja: '#5a9e3a' },
+      slobodno: { opis: 'Hobiji i stvari koje te vesele, osim telefona.', boja: '#d0506a' },
+      sigurnost: { opis: 'Osjećaš li se sigurno u školi, na putu, kod kuće i na internetu.', boja: '#b3261e' },
+      buducnost: { opis: 'Planovi, želje, šta te čeka.', boja: '#10465a' },
+      uk: { opis: 'Prosjek svih oblasti. Važnije je pogledati koja je oblast najniža i šta bi je podiglo za jedan korak.', boja: '#3b1f78' },
+    },
+    licenca: 'Opći savjetodavni alat (javno dostupna ideja „kotača života“); oblasti i obrazac prilagođeni za ovu aplikaciju.',
+    izvor: 'Prilagodba „kotača života“ za školsko savjetovanje; pitanja skaliranja i izuzetaka iz kratke terapije usmjerene na rješenja (de Shazer, Berg); plan „ako…, onda…“ (Gollwitzer).',
+    linkovi: [],
+  },
+  {
     id: 'who5',
     kratko: 'WHO-5',
     naziv: 'Indeks dobrobiti Svjetske zdravstvene organizacije',
@@ -1791,7 +1869,9 @@ export function bodovanje(ins: Instrument, inf: Informant, odg: Odgovori): Rezul
   const upozorenja: Upozorenje[] = [];
   for (const a of ins.alarmStavke ?? []) {
     const v = odg[String(a.stavka)];
-    if (v !== undefined && v >= a.od) upozorenja.push({ nivo: 'alarm', poruka: `Pitanje ${a.stavka}: ${a.poruka}` });
+    if (v === undefined) continue;
+    const okida = a.do !== undefined ? v <= a.do : v >= (a.od ?? 1);
+    if (okida) upozorenja.push({ nivo: a.nivo ?? 'alarm', poruka: `Pitanje ${a.stavka}: ${a.poruka}` });
   }
   for (const d of ins.dodatna?.[inf] ?? []) {
     const v = odg[`d:${d.id}`];
@@ -1811,7 +1891,11 @@ export function brziUnos(ins: Instrument, tekst: string): { odgovori: Odgovori; 
   // iz e-maila sa samostalnog popunjavanja: uzmi samo red „ODGOVORI: …“
   const izMaila = /ODGOVORI:\s*([0-9 ]+)/i.exec(tekst);
   if (izMaila) tekst = izMaila[1];
-  const cifre = tekst.replace(/[^0-9]/g, '').split('').map(Number);
+  // odgovori veći od 9 (npr. skala 0–10) upisuju se odvojeni razmakom ili zarezom
+  const viseCifara = Math.max(0, ...dozvoljeno) > 9;
+  const cifre = viseCifara
+    ? tekst.split(/[^0-9]+/).filter(Boolean).map(Number)
+    : tekst.replace(/[^0-9]/g, '').split('').map(Number);
   const odgovori: Odgovori = {};
   const greske: number[] = [];
   const n = brojStavki(ins);
@@ -1850,7 +1934,10 @@ export function hollandKod(rez: Pick<Rezultat, 'skale'>): string {
 
 /** Odgovori kao niz cifara (za e-mail i brzi unos). */
 export function nizOdgovora(ins: Instrument, odg: Odgovori): string {
-  return Array.from({ length: brojStavki(ins) }, (_, i) => (odg[String(i + 1)] ?? '_')).join('').replace(/(.{10})/g, '$1 ').trim();
+  const niz = Array.from({ length: brojStavki(ins) }, (_, i) => String(odg[String(i + 1)] ?? '_'));
+  // dvocifreni odgovori (skala 0–10) odvajaju se razmakom da bi se mogli ponovo učitati
+  if (Math.max(0, ...(ins.odgovori ?? []).map((o) => o.v)) > 9) return niz.join(' ');
+  return niz.join('').replace(/(.{10})/g, '$1 ').trim();
 }
 
 export function formatVrijednosti(v: number | null): string {

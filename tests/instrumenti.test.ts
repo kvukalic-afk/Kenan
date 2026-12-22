@@ -4,9 +4,9 @@ import { bodovanje, brziUnos, brojStavki, hollandKod, instrument, INSTRUMENTI, n
 const sve = (n: number, v: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i + 1), v]));
 
 describe('definicije instrumenata', () => {
-  it('ima 43 instrumenta s jedinstvenim ID-om i poznatom oblašću', () => {
-    expect(INSTRUMENTI).toHaveLength(43);
-    expect(new Set(INSTRUMENTI.map((i) => i.id)).size).toBe(43);
+  it('ima 44 instrumenta s jedinstvenim ID-om i poznatom oblašću', () => {
+    expect(INSTRUMENTI).toHaveLength(44);
+    expect(new Set(INSTRUMENTI.map((i) => i.id)).size).toBe(44);
     for (const i of INSTRUMENTI) expect(OBLASTI).toContain(i.oblast);
   });
 
@@ -132,7 +132,7 @@ describe('sociometrija', () => {
 describe('instrumenti za ličnost, karijeru i učenje', () => {
   it('samostalni instrumenti imaju opis profila za svaku skalu', () => {
     const sam = INSTRUMENTI.filter((i) => i.samostalno);
-    expect(sam.map((i) => i.id).sort()).toEqual(['gse', 'ipip50', 'navike', 'riasec', 'sel', 'smds', 'sseit', 'tsis', 'vrijednosti']);
+    expect(sam.map((i) => i.id).sort()).toEqual(['gse', 'ipip50', 'kotac', 'navike', 'riasec', 'sel', 'smds', 'sseit', 'tsis', 'vrijednosti']);
     for (const i of sam) for (const s of i.skale) expect(i.profil?.[s.id], `${i.id}/${s.id}`).toBeTruthy();
   });
 
@@ -242,5 +242,31 @@ describe('novi instrumenti (WHO-5, PSS-10, GSE, MPVS, SMD, AQ-10)', () => {
     const { odgovori, greske } = brziUnos(a, '1234 1234 12');
     expect(greske).toHaveLength(0);
     expect(Object.keys(odgovori)).toHaveLength(10);
+  });
+});
+
+describe('Kotač mog života', () => {
+  const ins = instrument('kotac')!;
+  it('boduje 8 oblasti 0–10 i prosjek', () => {
+    const odg = Object.fromEntries([7, 5, 8, 2, 6, 9, 3, 10].map((v, i) => [String(i + 1), v]));
+    const rez = bodovanje(ins, 'dijete', odg);
+    expect(rez.skale.find((s) => s.id === 'osjecanja')?.vrijednost).toBe(2);
+    expect(rez.skale.find((s) => s.id === 'osjecanja')?.nivo).toBe('povisen');
+    expect(rez.skale.find((s) => s.id === 'buducnost')?.nivo).toBe('uredno');
+    expect(rez.skale.find((s) => s.id === 'uk')?.vrijednost).toBe(6.25);
+    // niska ocjena „Kako se osjećam“ i „Sigurnost“ daje upozorenje
+    expect(rez.upozorenja.map((u) => u.poruka.slice(0, 10))).toEqual(['Pitanje 4:', 'Pitanje 7:']);
+    expect(rez.upozorenja.every((u) => u.nivo === 'povisen')).toBe(true);
+  });
+  it('brzi unos prima dvocifrene odgovore odvojene razmakom', () => {
+    const { odgovori, greske } = brziUnos(ins, '7 5 8 10, 6 9 4 10');
+    expect(odgovori['4']).toBe(10);
+    expect(odgovori['8']).toBe(10);
+    expect(greske).toEqual([]);
+    expect(nizOdgovora(ins, odgovori)).toBe('7 5 8 10 6 9 4 10');
+  });
+  it('bez upozorenja kad su oblasti iznad 3', () => {
+    const odg = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [String(i + 1), 5]));
+    expect(bodovanje(ins, 'dijete', odg).upozorenja).toEqual([]);
   });
 });

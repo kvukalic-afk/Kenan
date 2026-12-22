@@ -446,6 +446,13 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
   };
   const imaRezultat = Object.keys(odg).some((k) => k.startsWith('s:'));
   const ucenikRazred = ucenik?.razred ?? stari?.razred ?? '';
+  // Kotač mog života: ranije mjerenje istog učenika za poređenje
+  const prethodni = useLiveQuery(async () => {
+    if (!ins.kotac || !sifra) return undefined;
+    const sve = await db.testiranja.where('sifra').equals(sifra).toArray();
+    const ranija = sve.filter((t) => t.instrument === ins.id && t.id !== stari?.id && t.datum < datum).sort((a, b) => b.datum.localeCompare(a.datum));
+    return ranija[0] ? { datum: ranija[0].datum, skale: ranija[0].rezultat } : undefined;
+  }, [ins.id, ins.kotac, sifra, datum, stari?.id]);
 
   if (radi) {
     return (
@@ -574,7 +581,7 @@ function PrimjenaForma({ ins, testId, pocetnaSifra, pocInf }: { ins: Instrument;
         {ins.nacin === 'skale' && ins.unosUputa && <StandardniPanel ins={ins} rez={rez} />}
         {ins.nacin === 'zadatak' && imaRezultat && ucenikRazred && <LokalnoPoredjenje ins={ins} rez={rez} razred={ucenikRazred} testId={stari?.id} />}
         {ins.profil && rez.odgovoreno === rez.ukupnoPitanja && (
-          <section className="kartica"><h2>Profil za učenika</h2><ProfilPrikaz ins={ins} rez={rez} /></section>
+          <section className="kartica"><h2>{ins.kotac ? 'Kotač' : 'Profil za učenika'}</h2><ProfilPrikaz ins={ins} rez={rez} prethodni={prethodni} /></section>
         )}
 
         {stari && stari.sifra && <IzvjestajTestiranja key={stari.id} t={stari} ins={ins} />}

@@ -260,3 +260,12 @@ table.upitnik tbody tr:nth-child(even) td { background: #f3f8f8; }
 .blok-sekcije { break-inside: auto; }
 
 .polje-radnog-lista { min-height: 27mm; padding-top: 3mm; border-bottom: 1px solid #888; break-inside: avoid; }
+
+/* Kotač mog života – radni list */
+.kotac-uputa { background: #f4f2fa; border-radius: 5pt; padding: 5pt 9pt; margin: 2pt 0 4pt; font-size: 10pt; }
+.kotac-uputa ol { margin: 2pt 0 2pt 14pt; padding: 0; }
+.kotac-zivota { display: block; margin: 0 auto; }
+.kotac-red { display: flex; gap: 8pt; align-items: flex-end; margin: 6pt 0; font-size: 10.5pt; }
+.kotac-red > span:not(.kotac-linija), .kotac-red > strong { white-space: nowrap; }
+.kotac-linija { flex: 1; border-bottom: 0.7pt solid #666; min-height: 14pt; }
+.kotac-karta { border: 1.5pt dashed #3b1f78; border-radius: 6pt; padding: 5pt 10pt; margin-top: 8pt; break-inside: avoid; }

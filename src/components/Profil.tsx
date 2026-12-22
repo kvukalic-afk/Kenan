@@ -38,6 +38,63 @@ export function Sestougao({ ins, rez, velicina = 220 }: { ins: Instrument; rez: 
   );
 }
 
+/** Kotač mog života: paukova mreža svih oblasti (0–10), uz isprekidano ranije mjerenje. */
+export function KotacZivota({ ins, rez, prethodni, velicina = 300, prazan = false }: {
+  ins: Instrument; rez?: Pick<Rezultat, 'skale'>; prethodni?: { datum: string; skale: { id: string; vrijednost: number | null }[] }; velicina?: number; prazan?: boolean;
+}) {
+  const oblasti = ins.skale.filter((s) => s.id !== 'uk');
+  const n = oblasti.length;
+  const sirina = velicina * 1.6;
+  const cx = sirina / 2;
+  const cy = velicina / 2;
+  const r = velicina / 2 - 30;
+  const ugao = (i: number) => (-90 + (i * 360) / n) * (Math.PI / 180);
+  const tacka = (i: number, k: number) => [cx + Math.cos(ugao(i)) * r * k, cy + Math.sin(ugao(i)) * r * k] as const;
+  const vr = (skale: { id: string; vrijednost: number | null }[] | undefined, id: string) => skale?.find((x) => x.id === id)?.vrijednost ?? null;
+  const poligon = (skale: { id: string; vrijednost: number | null }[]) =>
+    oblasti.map((o, i) => tacka(i, Math.max(0, Math.min(10, vr(skale, o.id) ?? 0)) / 10).join(',')).join(' ');
+  const imaSada = !prazan && rez && oblasti.some((o) => vr(rez.skale, o.id) !== null);
+  return (
+    <svg className="kotac-zivota" viewBox={`0 0 ${sirina} ${velicina}`} width="100%" style={{ maxWidth: sirina }} role="img" aria-label="Kotač mog života">
+      {Array.from({ length: 10 }, (_, k) => k + 1).map((k) => (
+        <circle key={k} cx={cx} cy={cy} r={(r * k) / 10} fill="none" stroke="currentColor" strokeOpacity={k % 5 === 0 ? 0.35 : 0.12} strokeDasharray={k % 5 === 0 ? undefined : '2 3'} />
+      ))}
+      {oblasti.map((o, i) => {
+        const [x, y] = tacka(i, 1);
+        return <line key={o.id} x1={cx} y1={cy} x2={x} y2={y} stroke="currentColor" strokeOpacity={0.45} />;
+      })}
+      {prazan && oblasti.map((o, i) => Array.from({ length: 10 }, (_, k) => k + 1).map((k) => {
+        const [x, y] = tacka(i, k / 10);
+        const nx = -Math.sin(ugao(i)) * 3, ny = Math.cos(ugao(i)) * 3;
+        return <line key={`${o.id}-${k}`} x1={x - nx} y1={y - ny} x2={x + nx} y2={y + ny} stroke="currentColor" strokeOpacity={0.6} />;
+      }))}
+      {prethodni && <polygon points={poligon(prethodni.skale)} fill="none" stroke="#888" strokeWidth={2} strokeDasharray="5 4" />}
+      {imaSada && <polygon points={poligon(rez!.skale)} fill="#3b1f78" fillOpacity={0.18} stroke="#3b1f78" strokeWidth={2.2} />}
+      {imaSada && oblasti.map((o, i) => {
+        const v = vr(rez!.skale, o.id);
+        if (v === null) return null;
+        const [x, y] = tacka(i, v / 10);
+        return <circle key={o.id} cx={x} cy={y} r={4} fill={ins.profil?.[o.id]?.boja ?? '#3b1f78'} />;
+      })}
+      {oblasti.map((o, i) => {
+        const [x, y] = tacka(i, 1.13);
+        const c = Math.cos(ugao(i));
+        const sidro = Math.abs(c) < 0.3 ? 'middle' : c > 0 ? 'start' : 'end';
+        const v = imaSada ? vr(rez!.skale, o.id) : null;
+        const p = prethodni ? vr(prethodni.skale, o.id) : null;
+        return (
+          <text key={o.id} x={x} y={y + 4} textAnchor={sidro} fontSize={14} fontWeight={700} fill="currentColor">
+            {o.naziv}
+            {v !== null && <tspan fill={ins.profil?.[o.id]?.boja ?? '#3b1f78'}> {v}</tspan>}
+            {v !== null && p !== null && v !== p && <tspan fontSize={10} fill={v > p ? '#2f7d4f' : '#b3261e'}> ({v > p ? '+' : ''}{v - p})</tspan>}
+          </text>
+        );
+      })}
+      <circle cx={cx} cy={cy} r={2.5} fill="currentColor" />
+    </svg>
+  );
+}
+
 function tekstNivoa(ins: Instrument, s: RezultatSkale): string {
   const p = ins.profil?.[s.id];
   if (!p || s.vrijednost === null) return '';
@@ -52,7 +109,7 @@ function tekstNivoa(ins: Instrument, s: RezultatSkale): string {
 }
 
 /** Profil za učenika: trake, opisi i savjeti (koristi se na ekranu, na mobitelu učenika i u printu). */
-export function ProfilPrikaz({ ins, rez }: { ins: Instrument; rez: Pick<Rezultat, 'skale'> }) {
+export function ProfilPrikaz({ ins, rez, prethodni }: { ins: Instrument; rez: Pick<Rezultat, 'skale'>; prethodni?: { datum: string; skale: { id: string; vrijednost: number | null }[] } }) {
   if (!ins.profil) return null;
   const skale = rez.skale.filter((s) => ins.profil?.[s.id] && s.vrijednost !== null);
   if (!skale.length) return null;
@@ -62,6 +119,12 @@ export function ProfilPrikaz({ ins, rez }: { ins: Instrument; rez: Pick<Rezultat
 
   return (
     <div className="profil">
+      {ins.kotac && (
+        <div className="profil-kotac">
+          <KotacZivota ins={ins} rez={rez} prethodni={prethodni} />
+          {prethodni && <p className="profil-mali">Puna linija: sada. Isprekidana linija: mjerenje od {prethodni.datum.split('-').reverse().join('.')}.</p>}
+        </div>
+      )}
       {ins.hollandKod && (
         <div className="profil-holland">
           <Sestougao ins={ins} rez={rez} />
