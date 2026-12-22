@@ -36,6 +36,14 @@ export const PREZENTACIJE: Prezentacija[] = [
     igre: ['Stres-o-metar (anketa uživo)', 'Balon stresa', 'EKG srca koje se smiruje', 'Kutija za disanje', '10 sekundi tišine'],
   },
   {
+    fajl: 'ko-je-uljez', naslov: 'Ko je uljez?', emoji: '🕵️', boja: '#be123c', uzrast: '6–9. razred', trajanje: '45 min', vrsta: 'Čas odjeljenske zajednice',
+    tema: 'Ko je uljez? – samopouzdan govor i istina o laganju',
+    ukratko: 'Igra „Impostor“ obrađena psihološki: kako zvučati samouvjereno, zašto se laž teško prepoznaje i zašto ne optužujemo bez dokaza.',
+    uce: ['Teorija uma: kako procjenjujemo šta drugi znaju i misle', 'Šta se dešava u tijelu kad nešto krijemo (alarm tijela = trema)', 'Mitovi o laganju: pogled u oči i crvenilo nisu dokaz; ljudi prepoznaju laž u oko 54 % slučajeva', '3 pravila samouvjerenog govora: mirno, polako, jasno', 'Optužba bez dokaza i glasine; laž u igri i laž u životu; „sindrom uljeza“ (8–9. razred)'],
+    benefiti: ['Učenici igru već vole – visoka motivacija i učešće', 'Vježba samouvjerenog govora koja se odmah koristi pri odgovaranju pred tablom', 'Prevencija glasina i „lova na krivca“ u razredu', 'Rad u malim grupama: i stidljiva djeca dođu do riječi'],
+    igre: ['Primjer runde na tabli', 'Koja asocijacija je najpametnija?', 'Odbrojavanje 3-2-1 za glasanje', 'Istina ili mit o laganju', 'Novčić protiv ljudi (54 %)', 'Isti odgovor, dva načina'],
+  },
+  {
     fajl: 'mozak-u-nadogradnji', naslov: 'Mozak u nadogradnji', emoji: '🧠', boja: '#6d28d9', uzrast: '6–9. razred', trajanje: '45 min', vrsta: 'Čas odjeljenske zajednice',
     tema: 'Mozak u nadogradnji – kako učiti pametnije',
     ukratko: 'Kako učiti kraće, a zapamtiti više – metode koje nauka o učenju potvrđuje.',
