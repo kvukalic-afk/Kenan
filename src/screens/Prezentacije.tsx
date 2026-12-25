@@ -44,6 +44,14 @@ export const PREZENTACIJE: Prezentacija[] = [
     igre: ['Primjer runde na tabli', 'Tajmer i odbrojavanje 3, 2, 1', 'Glasanje: po čemu ste ga prepoznali', 'Istina ili mit', 'Znam ili samo mislim'],
   },
   {
+    fajl: 'mozak-te-vara', naslov: 'Mozak te vara', emoji: '🌀', boja: '#24317e', uzrast: '8–9. razred', trajanje: '30–45 min', vrsta: 'Čas odjeljenske zajednice',
+    tema: 'Mozak te vara – klasični psihološki pokusi',
+    ukratko: 'Poznati pokusi iz psihologije koje razred isproba na sebi, i šta s njima može u učenju, svađi i grupi.',
+    uce: ['Müller-Lyerova iluzija i Stroopov test: navika je brža od namjere', 'Lažno sjećanje: zašto dvoje ljudi pamti istu svađu različito', 'Aschov pokus: grupa nas povuče, ali dovoljan je jedan koji kaže drugačije', 'Efekat posmatrača: kako tražiti pomoć', 'Učenje: ispitivanje sebe daje više od ponovnog čitanja'],
+    benefiti: ['Odgovara tihim razredima: glasa se rukom, niko nije prozvan', 'Konkretan savjet za učenje', 'Podstiče da kažu svoje mišljenje'],
+    igre: ['Koja je linija duža?', 'Reci boju, ne riječ', 'Zapamti riječi', 'Svi kažu A', 'Glasanje na tabli'],
+  },
+  {
     fajl: 'mozak-u-nadogradnji', naslov: 'Mozak u nadogradnji', emoji: '🧠', boja: '#6d28d9', uzrast: '6–9. razred', trajanje: '45 min', vrsta: 'Čas odjeljenske zajednice',
     tema: 'Mozak u nadogradnji – kako učiti pametnije',
     ukratko: 'Kako učiti kraće, a zapamtiti više – metode koje nauka o učenju potvrđuje.',

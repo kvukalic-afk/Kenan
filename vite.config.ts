@@ -39,7 +39,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/\/prezentacije\//, /\/uljez\/?$/, /\/cas\.html$/],
+        navigateFallbackDenylist: [/\/prezentacije\//, /\/(uljez|trik)\/?$/, /\/cas\.html$/],
         cleanupOutdatedCaches: true,
       },
     }),
