@@ -86,7 +86,7 @@ var SEED_PROIZVODI = [
 var TIPOVI = ['SALE', 'UNDO_SALE', 'RESTOCK', 'ADJUSTMENT', 'NAPOMENA', 'POTROSNJA', 'KASA_IZLAZ', 'TRENING_KLIJENTA'];
 var MAX_PROIZVODA_U_PREGLEDU = 40;
 var TIPOVI_PROIZVODA = ['roba', 'usluga', 'dnevna', 'clanarina', 'trener'];
-var VERZIJA_SEME = '21';
+var VERZIJA_SEME = '22';
 var DANI = ['pon', 'uto', 'sri', 'cet', 'pet', 'sub', 'ned'];   // povećaj kad se mijenja struktura tabela — nadogradnja se radi sama pri prvom otvaranju
 
 /* ═══════════════════════════════════════════════════════════════
@@ -888,6 +888,44 @@ function osigurajTabele_(formatiraj) {
     }
   } catch (e) { logMigracija_('SEED_DOSTAVA_1212', e); }
 
+  // dostava ES-CO 26.12. (vlasnik): nabavne = račun +10% (dostava), novi Laško Malt; roba na stanje
+  try {
+    if (!svojstva_().getProperty('SEED_DOSTAVA_1226')) {
+      svojstva_().setProperty('SEED_DOSTAVA_1226', '1');
+      var tp26 = tabela_(TAB.PROIZVODI), ima26 = {};
+      tp26.redovi.forEach(function (r) {
+        var id = s_(r.product_id); ima26[id] = true;
+        var nova = { voda05: 0.55, voda1: 0.77, powerade: 1.87, lasko_malt: 1.43 }[id];
+        if (nova !== undefined) { azurirajRed_(tp26, r, { nabavna_cijena: nova }); uradjeno.push(s_(r.naziv) + ': nabavna ' + nova); }
+      });
+      if (!ima26.lasko_malt) {
+        var o26 = {};
+        KOLONE.PROIZVODI.forEach(function (k) { o26[k] = ''; });
+        Object.assign(o26, { product_id: 'lasko_malt', kategorija: 'Sokovi', naziv: 'Laško Malt 0,33', cijena: 3, nabavna_cijena: 1.43,
+          prati_zalihu: true, aktivan: true, redoslijed: 86, minimum: 4, clanarina_mjeseci: 0, tip: 'roba', dodao: 'Kenan', jedinica: '', paket: 0 });
+        dodajRedove_(tabela_(TAB.PROIZVODI), [o26]); uradjeno.push('dodan Laško Malt 0,33');
+      }
+      var kol26 = { voda05: 72, voda1: 42, powerade: 60, lasko_malt: 24 };
+      var naz26 = { voda05: 'Voda 0,5 L', voda1: 'Voda 1 L', powerade: 'PowerRade', lasko_malt: 'Laško Malt 0,33' };
+      var sm26 = null;
+      tabela_(TAB.SMJENE).redovi.forEach(function (r) { if (s_(r.status) === 'OPEN') sm26 = r; });
+      if (sm26) {
+        var sid26 = s_(sm26.shift_id), t26 = sada_(), tInv26 = tabela_(TAB.INVENTURA), u26 = {};
+        tInv26.redovi.forEach(function (r) { if (s_(r.shift_id) === sid26) u26[s_(r.product_id)] = true; });
+        if (!u26.lasko_malt) dodajRedove_(tInv26, [{ shift_id: sid26, datum: datum_(sm26.datum), radnik: s_(sm26.radnik), product_id: 'lasko_malt', proizvod: naz26.lasko_malt, pocetno_stanje: 0, mjera: 'kom' }]);
+        dodajRedove_(tabela_(TAB.DOGADJAJI), Object.keys(kol26).map(function (k) {
+          return { event_id: 'E-dostava1226-' + k, shift_id: sid26, datum: t26.datum, timestamp: t26.ts, radnik: s_(sm26.radnik),
+            tip_dogadjaja: 'RESTOCK', product_id: k, proizvod: naz26[k], kolicina: kol26[k], cijena: 0, ukupno: 0, napomena: 'Dostava ES-CO 26.12. (unio vlasnik)' };
+        }));
+        uradjeno.push('dopuna dostave 26.12. upisana u otvorenu smjenu');
+      } else {
+        // nema otvorene smjene: radnik broji na početku; „prošli put" već uključuje dostavu
+        svojstva_().setProperty('DOSTAVA_NA_CEKANJU', JSON.stringify(kol26));
+        uradjeno.push('dostava 26.12. čeka sljedeću smjenu');
+      }
+    }
+  } catch (e) { logMigracija_('SEED_DOSTAVA_1226', e); }
+
   // 12.12.: Kenan uzeo 70 € + 50 KM iz kase (između smjena) za nabavku pića i vode — objašnjenje razlike 571 → 379 KM
   try {
     if (!svojstva_().getProperty('SEED_KASA_1212')) {
@@ -1330,6 +1368,9 @@ function prijedlog_(tInv, proizvodi) {
     if (s_(r.mjera) !== '' && sada[pid] && mjera_({ jedinica: r.mjera }) !== sada[pid]) { delete p[pid]; return; }
     p[pid] = Math.round(num_(r.stvarno_zavrsno));
   });
+  var cek = {};
+  try { cek = JSON.parse(svojstva_().getProperty('DOSTAVA_NA_CEKANJU') || '{}') || {}; } catch (e) { cek = {}; }
+  Object.keys(cek).forEach(function (pid) { p[pid] = (p[pid] || 0) + Math.round(num_(cek[pid])); });
   return p;
 }
 
@@ -1477,6 +1518,7 @@ function startShift(podaci) {
       };
       dodajRedove_(sm, [red]);
       red._red = sm.sh.getLastRow();
+      svojstva_().deleteProperty('DOSTAVA_NA_CEKANJU');
       return {postojeca: false, smjena: dovrsiInventuru_(sm, red, true)};
     });
   });

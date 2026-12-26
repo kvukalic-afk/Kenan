@@ -1013,3 +1013,29 @@ test('dostava 12.12.: nabavne +10%, novi Somersby, dopuna u otvorenu smjenu (jed
   delete g.__props.VERZIJA_SEME; ok(g.getBootstrap());
   assert.equal(g.__tabela('DOGADJAJI').filter(d => d.tip_dogadjaja === 'RESTOCK').length, 4, 'ne ponavlja se');
 });
+
+test('dostava 26.12.: nabavne, Laško Malt, dopuna u otvorenu smjenu', () => {
+  const g = napraviOkruzenje({ sada: SAT });
+  g.setupSpreadsheet();
+  ok(g.startShift({ shift_id: 'D6', radnik: 'Edin', pocetna: pocetno(g, { voda05: 5 }), kasa_pocetna: '0' }));
+  delete g.__props.SEED_DOSTAVA_1226; delete g.__props.VERZIJA_SEME;
+  ok(g.getBootstrap());
+  const p = id => g.__tabela('PROIZVODI').find(x => x.product_id === id);
+  assert.deepEqual([p('voda05').nabavna_cijena, p('voda1').nabavna_cijena, p('powerade').nabavna_cijena, p('lasko_malt').nabavna_cijena, p('lasko_malt').cijena], [0.55, 0.77, 1.87, 1.43, 3]);
+  const z = ok(g.closeShift('D6', pocetno(g, { voda05: 77, voda1: 42, powerade: 60, lasko_malt: 24 }), '0', ''));
+  assert.equal(z.izvjestaj.broj_razlika, 0);
+});
+
+test('dostava 26.12. bez otvorene smjene: čeka i ulazi u „prošli put", briše se pri otvaranju', () => {
+  const g = napraviOkruzenje({ sada: SAT });
+  g.setupSpreadsheet();
+  ok(g.startShift({ shift_id: 'D7', radnik: 'Edin', pocetna: pocetno(g, { voda05: 5 }), kasa_pocetna: '0' }));
+  ok(g.closeShift('D7', pocetno(g, { voda05: 5 }), '0', ''));
+  delete g.__props.SEED_DOSTAVA_1226; delete g.__props.VERZIJA_SEME;
+  const b = ok(g.getBootstrap());
+  assert.ok(g.__props.DOSTAVA_NA_CEKANJU);
+  assert.equal(b.prijedlog.voda05, 77);
+  assert.equal(b.prijedlog.lasko_malt, 24);
+  ok(g.startShift({ shift_id: 'D8', radnik: 'Edin', pocetna: pocetno(g, { voda05: 77 }), kasa_pocetna: '0' }));
+  assert.equal(g.__props.DOSTAVA_NA_CEKANJU, undefined);
+});
