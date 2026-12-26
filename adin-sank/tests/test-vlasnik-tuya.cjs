@@ -1039,3 +1039,12 @@ test('dostava 26.12. bez otvorene smjene: čeka i ulazi u „prošli put", briš
   ok(g.startShift({ shift_id: 'D8', radnik: 'Edin', pocetna: pocetno(g, { voda05: 77 }), kasa_pocetna: '0' }));
   assert.equal(g.__props.DOSTAVA_NA_CEKANJU, undefined);
 });
+
+test('paketi 26.12.: broj komada u paketu za pića', () => {
+  const g = napraviOkruzenje({ sada: SAT });
+  g.setupSpreadsheet();
+  delete g.__props.SEED_PAKETI_1226; delete g.__props.VERZIJA_SEME;
+  const b = ok(g.getBootstrap());
+  const p = id => b.proizvodi.find(x => x.product_id === id);
+  assert.deepEqual([p('powerade').paket, p('voda1').paket, p('voda05').paket, p('mega_watt').paket, p('hell_0_5_l').paket], [12, 6, 12, 24, 25]);
+});

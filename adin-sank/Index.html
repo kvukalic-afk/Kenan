@@ -212,7 +212,7 @@
 <body>
 <div id="root"></div>
 <script>
-/* Generisano iz src/app.jsx (2026-12-26 17:29 UTC) — ne uređuj ručno, pokreni npm run build */
+/* Generisano iz src/app.jsx (2026-12-26 20:07 UTC) — ne uređuj ručno, pokreni npm run build */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -833,7 +833,7 @@ async function kopirajTekst(tekst) {
     return false;
   }
 }
-const VERZIJA = "26. 12. u 18:29";
+const VERZIJA = "26. 12. u 21:07";
 const Trag = (() => {
   const KLJUC = "adin_trag_v1";
   let kontekst = { radnik: "", shift_id: "", ekran: "" };
@@ -1364,7 +1364,7 @@ function Radnik({ radnici, izabran, onDalje, onAdmin, raspored }) {
       onChange: (e) => setDrugi(e.target.value),
       placeholder: "Upiši ime"
     }
-  ), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !ime, onClick: () => onDalje(ime) }, "Dalje — prebroji robu"), /* @__PURE__ */ React.createElement(DanasTrening, { raspored }), /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", marginTop: 30 } }, /* @__PURE__ */ React.createElement("button", { className: "linkbtn", onClick: onAdmin }, "Vlasnik ›")), /* @__PURE__ */ React.createElement("div", { className: "sit", style: { textAlign: "center", opacity: 0.5 } }, "verzija 26. 12. u 18:29"));
+  ), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !ime, onClick: () => onDalje(ime) }, "Dalje — prebroji robu"), /* @__PURE__ */ React.createElement(DanasTrening, { raspored }), /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", marginTop: 30 } }, /* @__PURE__ */ React.createElement("button", { className: "linkbtn", onClick: onAdmin }, "Vlasnik ›")), /* @__PURE__ */ React.createElement("div", { className: "sit", style: { textAlign: "center", opacity: 0.5 } }, "verzija 26. 12. u 21:07"));
 }
 function Podsjetnik({ pid, mjera, pod, prij, v, set, onTap }) {
   const imaPrij = prij !== void 0 && prij !== null;
@@ -1379,7 +1379,8 @@ function Podsjetnik({ pid, mjera, pod, prij, v, set, onTap }) {
     if (onTap) onTap();
   } }, (isto ? "✓ " : "↺ ") + ko + ": " + opis);
 }
-function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) {
+function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik, paket }) {
+  const [pk, setPk] = useState({ p: "", k: "" });
   const n = v === "" || v === void 0 ? null : Number(v);
   const prazno = v === "" || v === void 0;
   const kl = "row" + (prazno ? " prazno" : "") + (oznaka ? " sumnja" : "");
@@ -1407,7 +1408,7 @@ function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) 
       }
     ), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--dim)", fontSize: 16 } }, "%")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, width: "100%", marginTop: 8 } }, [100, 75, 50, 25, 0].map((x) => /* @__PURE__ */ React.createElement("button", { key: x, className: "chip" + (n === x ? " on" : ""), style: { flex: 1, minHeight: 40, padding: "6px 0" }, onClick: () => set(String(x)) }, x === 0 ? "prazna" : x + "%"))));
   }
-  return /* @__PURE__ */ React.createElement("div", { className: kl }, /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15.5, fontWeight: 500 } }, naziv), hint, prij !== void 0 && prij !== null && pod !== void 0 && pod !== null && pod !== prij && /* @__PURE__ */ React.createElement("div", { className: "sit" }, "prošli put: ", pod)), /* @__PURE__ */ React.createElement("div", { className: "cnt" }, /* @__PURE__ */ React.createElement("button", { className: "cbtn", "aria-label": "manje " + naziv, onClick: () => set(String(Math.max(0, (n || 0) - 1))) }, "−"), /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { className: kl, style: paket > 0 ? { flexWrap: "wrap" } : void 0 }, /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15.5, fontWeight: 500 } }, naziv), hint, prij !== void 0 && prij !== null && pod !== void 0 && pod !== null && pod !== prij && /* @__PURE__ */ React.createElement("div", { className: "sit" }, "prošli put: ", pod)), /* @__PURE__ */ React.createElement("div", { className: "cnt" }, /* @__PURE__ */ React.createElement("button", { className: "cbtn", "aria-label": "manje " + naziv, onClick: () => set(String(Math.max(0, (n || 0) - 1))) }, "−"), /* @__PURE__ */ React.createElement(
     "input",
     {
       className: "cin" + (prazno ? " prazno" : ""),
@@ -1421,7 +1422,43 @@ function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) 
       onFocus: (e) => e.target.select(),
       onChange: (e) => set(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, ""))
     }
-  ), /* @__PURE__ */ React.createElement("button", { className: "cbtn", "aria-label": "više " + naziv, onClick: () => set(String((n || 0) + 1)) }, "+")));
+  ), /* @__PURE__ */ React.createElement("button", { className: "cbtn", "aria-label": "više " + naziv, onClick: () => set(String((n || 0) + 1)) }, "+")), paket > 0 && (() => {
+    const promijeni = (p, k) => {
+      setPk({ p, k });
+      if (p === "" && k === "") return;
+      set(String((Number(p) || 0) * paket + (Number(k) || 0)));
+    };
+    const cisto = (t) => t.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 3);
+    return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, width: "100%", marginTop: 8, fontSize: 14, color: "var(--dim)" } }, /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        className: "cin",
+        "data-paketi": pid,
+        "aria-label": naziv + " cijelih paketa",
+        inputMode: "numeric",
+        pattern: "[0-9]*",
+        value: pk.p,
+        placeholder: "0",
+        style: { width: 52, height: 40, fontSize: 18 },
+        onFocus: (e) => e.target.select(),
+        onChange: (e) => promijeni(cisto(e.target.value), pk.k)
+      }
+    ), /* @__PURE__ */ React.createElement("span", null, "pak. × ", paket, " +"), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        className: "cin",
+        "data-ostatak": pid,
+        "aria-label": naziv + " komada van paketa",
+        inputMode: "numeric",
+        pattern: "[0-9]*",
+        value: pk.k,
+        placeholder: "0",
+        style: { width: 52, height: 40, fontSize: 18 },
+        onFocus: (e) => e.target.select(),
+        onChange: (e) => promijeni(pk.p, cisto(e.target.value))
+      }
+    ), /* @__PURE__ */ React.createElement("span", null, "kom", n !== null ? " = " + n : ""));
+  })());
 }
 function Preskoceno({ lista, prijedlog, prijavljeno, dugme, zatvori, potvrdi }) {
   const odVlasnika = (p) => !!prijavljeno && prijavljeno[p.product_id] !== void 0 && prijavljeno[p.product_id] !== null;
@@ -1477,6 +1514,7 @@ function Pocetna({ proizvodi, prijedlog, prijavljeno, radnik, greska, radi, naza
       pid: p.product_id,
       naziv: p.naziv,
       mjera: Logika.mjera(p),
+      paket: !p.jedinica || p.jedinica === "kom" ? p.paket : 0,
       pod: prijedlog[p.product_id],
       prij: prijavljeno[p.product_id],
       v: v[p.product_id],
@@ -1942,7 +1980,7 @@ function Dopuna({ proizvodi, zatvori, potvrdi, noviProizvod }) {
       autoFocus: true,
       onChange: (e) => setKol(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 4))
     }
-  ), /* @__PURE__ */ React.createElement("button", { className: "cbtn", style: { width: 60, height: 60, borderRadius: "50%" }, onClick: () => setKol(String(n + 1)) }, "+")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8 } }, [6, 12, 24].map((x) => /* @__PURE__ */ React.createElement("button", { key: x, className: "chip" + (n === x ? " on" : ""), style: { flex: 1 }, onClick: () => setKol(String(x)) }, x))), p.paket > 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 8 } }, [1, 2, 3].map((k) => /* @__PURE__ */ React.createElement("button", { key: k, "data-kanta": k, className: "chip" + (n === k * p.paket ? " on" : ""), style: { flex: 1 }, onClick: () => setKol(String(k * p.paket)) }, k, " ", k === 1 ? "kanta" : "kante", " · ", k * p.paket))), /* @__PURE__ */ React.createElement("button", { className: "btn", style: { marginTop: 14 }, disabled: n < 1, onClick: () => potvrdi(p, n) }, n < 1 ? "Upiši količinu" : "Dodaj " + n + " " + (p.jedinica && p.jedinica !== "kom" ? p.jedinica : "kom")), /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { marginTop: 10 }, onClick: () => setP(null) }, "Nazad na listu")));
+  ), /* @__PURE__ */ React.createElement("button", { className: "cbtn", style: { width: 60, height: 60, borderRadius: "50%" }, onClick: () => setKol(String(n + 1)) }, "+")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8 } }, [6, 12, 24].map((x) => /* @__PURE__ */ React.createElement("button", { key: x, className: "chip" + (n === x ? " on" : ""), style: { flex: 1 }, onClick: () => setKol(String(x)) }, x))), p.paket > 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 8 } }, [1, 2, 3].map((k) => /* @__PURE__ */ React.createElement("button", { key: k, "data-kanta": k, className: "chip" + (n === k * p.paket ? " on" : ""), style: { flex: 1 }, onClick: () => setKol(String(k * p.paket)) }, k, " ", p.jedinica && p.jedinica !== "kom" ? k === 1 ? "kanta" : "kante" : k === 1 ? "paket" : "paketa", " · ", k * p.paket))), /* @__PURE__ */ React.createElement("button", { className: "btn", style: { marginTop: 14 }, disabled: n < 1, onClick: () => potvrdi(p, n) }, n < 1 ? "Upiši količinu" : "Dodaj " + n + " " + (p.jedinica && p.jedinica !== "kom" ? p.jedinica : "kom")), /* @__PURE__ */ React.createElement("button", { className: "btn2", style: { marginTop: 10 }, onClick: () => setP(null) }, "Nazad na listu")));
 }
 function Napomena({ zatvori, posalji }) {
   const [t, setT] = useState("");
@@ -2094,6 +2132,7 @@ function Zavrsna({ smjena, proizvodi, razlozi, greska, radi, cekaju, nazad, onGo
         pid: p.product_id,
         naziv: p.naziv,
         mjera: Logika.mjera(p),
+        paket: !p.jedinica || p.jedinica === "kom" ? p.paket : 0,
         v: v[p.product_id],
         oznaka: ponovo.indexOf(p.product_id) >= 0,
         set: (n) => setV((s) => __spreadProps(__spreadValues({}, s), { [p.product_id]: n }))

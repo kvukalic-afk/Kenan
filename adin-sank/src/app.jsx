@@ -984,7 +984,8 @@ function Podsjetnik({ pid, mjera, pod, prij, v, set, onTap }) {
   );
 }
 
-function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) {
+function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik, paket }) {
+  const [pk, setPk] = useState({ p: '', k: '' });
   const n = v === '' || v === undefined ? null : Number(v);
   const prazno = v === '' || v === undefined;
   const kl = 'row' + (prazno ? ' prazno' : '') + (oznaka ? ' sumnja' : '');
@@ -1023,7 +1024,7 @@ function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) 
     );
   }
   return (
-    <div className={kl}>
+    <div className={kl} style={paket > 0 ? { flexWrap: 'wrap' } : undefined}>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 15.5, fontWeight: 500 }}>{naziv}</div>
         {hint}
@@ -1037,6 +1038,24 @@ function Brojac({ pid, naziv, pod, prij, v, set, mjera, oznaka, onPodsjetnik }) 
           onChange={e => set(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))} />
         <button className="cbtn" aria-label={'više ' + naziv} onClick={() => set(String((n || 0) + 1))}>+</button>
       </div>
+      {paket > 0 && (() => {
+        const promijeni = (p, k) => {
+          setPk({ p, k });
+          if (p === '' && k === '') return;
+          set(String((Number(p) || 0) * paket + (Number(k) || 0)));
+        };
+        const cisto = t => t.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 3);
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', marginTop: 8, fontSize: 14, color: 'var(--dim)' }}>
+            <input className="cin" data-paketi={pid} aria-label={naziv + ' cijelih paketa'} inputMode="numeric" pattern="[0-9]*" value={pk.p} placeholder="0"
+              style={{ width: 52, height: 40, fontSize: 18 }} onFocus={e => e.target.select()} onChange={e => promijeni(cisto(e.target.value), pk.k)} />
+            <span>pak. × {paket} +</span>
+            <input className="cin" data-ostatak={pid} aria-label={naziv + ' komada van paketa'} inputMode="numeric" pattern="[0-9]*" value={pk.k} placeholder="0"
+              style={{ width: 52, height: 40, fontSize: 18 }} onFocus={e => e.target.select()} onChange={e => promijeni(pk.p, cisto(e.target.value))} />
+            <span>kom{n !== null ? ' = ' + n : ''}</span>
+          </div>
+        );
+      })()}
     </div>
   );
 }
@@ -1100,7 +1119,7 @@ function Pocetna({ proizvodi, prijedlog, prijavljeno, radnik, greska, radi, naza
           <div className="grp">{g.ime.toUpperCase()}</div>
           <div className="card0">
             {g.stavke.map(p => (
-              <Brojac key={p.product_id} pid={p.product_id} naziv={p.naziv} mjera={Logika.mjera(p)} pod={prijedlog[p.product_id]} prij={prijavljeno[p.product_id]}
+              <Brojac key={p.product_id} pid={p.product_id} naziv={p.naziv} mjera={Logika.mjera(p)} paket={(!p.jedinica || p.jedinica === 'kom') ? p.paket : 0} pod={prijedlog[p.product_id]} prij={prijavljeno[p.product_id]}
                 v={v[p.product_id]} set={n => post(p.product_id, n)} onPodsjetnik={() => { mjeri.current.prosli += 1; }} />
             ))}
           </div>
@@ -1650,7 +1669,7 @@ function Dopuna({ proizvodi, zatvori, potvrdi, noviProizvod }) {
           {p.paket > 0 && (
             <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
               {[1, 2, 3].map(k => (
-                <button key={k} data-kanta={k} className={'chip' + (n === k * p.paket ? ' on' : '')} style={{ flex: 1 }} onClick={() => setKol(String(k * p.paket))}>{k} {k === 1 ? 'kanta' : 'kante'} · {k * p.paket}</button>
+                <button key={k} data-kanta={k} className={'chip' + (n === k * p.paket ? ' on' : '')} style={{ flex: 1 }} onClick={() => setKol(String(k * p.paket))}>{k} {(p.jedinica && p.jedinica !== 'kom') ? (k === 1 ? 'kanta' : 'kante') : (k === 1 ? 'paket' : 'paketa')} · {k * p.paket}</button>
               ))}
             </div>
           )}
@@ -1871,7 +1890,7 @@ function Zavrsna({ smjena, proizvodi, razlozi, greska, radi, cekaju, nazad, onGo
             <div className="grp">{g.ime.toUpperCase()}</div>
             <div className="card0">
               {g.stavke.map(p => (
-                <Brojac key={p.product_id} pid={p.product_id} naziv={p.naziv} mjera={Logika.mjera(p)} v={v[p.product_id]} oznaka={ponovo.indexOf(p.product_id) >= 0}
+                <Brojac key={p.product_id} pid={p.product_id} naziv={p.naziv} mjera={Logika.mjera(p)} paket={(!p.jedinica || p.jedinica === 'kom') ? p.paket : 0} v={v[p.product_id]} oznaka={ponovo.indexOf(p.product_id) >= 0}
                   set={n => setV(s => ({ ...s, [p.product_id]: n }))} />
               ))}
             </div>
