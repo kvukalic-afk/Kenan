@@ -86,7 +86,7 @@ var SEED_PROIZVODI = [
 var TIPOVI = ['SALE', 'UNDO_SALE', 'RESTOCK', 'ADJUSTMENT', 'NAPOMENA', 'POTROSNJA', 'KASA_IZLAZ', 'TRENING_KLIJENTA'];
 var MAX_PROIZVODA_U_PREGLEDU = 40;
 var TIPOVI_PROIZVODA = ['roba', 'usluga', 'dnevna', 'clanarina', 'trener'];
-var VERZIJA_SEME = '23';
+var VERZIJA_SEME = '24';
 var DANI = ['pon', 'uto', 'sri', 'cet', 'pet', 'sub', 'ned'];   // povećaj kad se mijenja struktura tabela — nadogradnja se radi sama pri prvom otvaranju
 
 /* ═══════════════════════════════════════════════════════════════
@@ -930,7 +930,7 @@ function osigurajTabele_(formatiraj) {
   try {
     if (!svojstva_().getProperty('SEED_PAKETI_1226')) {
       svojstva_().setProperty('SEED_PAKETI_1226', '1');
-      var pak = { powerade: 12, voda1: 6, voda05: 12, lasko_malt: 24, hell_0_5_l: 25, mega_watt: 24 };
+      var pak = { powerade: 12, voda1: 6, voda05: 12, lasko_malt: 24, hell_0_5_l: 24, mega_watt: 24 };
       var tpk = tabela_(TAB.PROIZVODI);
       tpk.redovi.forEach(function (r) {
         var n = pak[s_(r.product_id)];
@@ -938,6 +938,13 @@ function osigurajTabele_(formatiraj) {
       });
     }
   } catch (e) { logMigracija_('SEED_PAKETI_1226', e); }
+  try {
+    if (!svojstva_().getProperty('SEED_HELL24_1226')) {
+      svojstva_().setProperty('SEED_HELL24_1226', '1');
+      var th = tabela_(TAB.PROIZVODI);
+      th.redovi.forEach(function (r) { if (s_(r.product_id) === 'hell_0_5_l') { azurirajRed_(th, r, { paket: 24 }); uradjeno.push('Hell: paket 24'); } });
+    }
+  } catch (e) { logMigracija_('SEED_HELL24_1226', e); }
 
   // 12.12.: Kenan uzeo 70 € + 50 KM iz kase (između smjena) za nabavku pića i vode — objašnjenje razlike 571 → 379 KM
   try {
