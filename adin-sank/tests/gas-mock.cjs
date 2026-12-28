@@ -207,6 +207,7 @@ function napraviOkruzenje(opcije = {}) {
   if (!opcije.dostava1226) props.SEED_DOSTAVA_1226 = '1';
   if (!opcije.paketi1226) props.SEED_PAKETI_1226 = '1';
   if (!opcije.djeca1228) props.SEED_DJECA_1228 = '1';
+  if (!opcije.zatvori1227) props.SEED_ZATVORI_1227 = '1';
   if (!opcije.zatvori) props.SEED_ZATVORI_1127 = '1'; // testovi rade sa starim početnim cijenama; migracija cijena ima vlastiti test
   let okidaci = [];
   const opcije_ok = { fetch: opcije.fetch || null };

@@ -1061,3 +1061,21 @@ test('djeca 28.12.: upisana jednom, bez naplate', () => {
   assert.match(c.find(x => x.ime === 'Ahmed Malić').napomena, /70 KM/);
   assert.equal(g.__tabela('DOGADJAJI').filter(d => d.tip_dogadjaja === 'SALE').length, 0);
 });
+
+test('zatvaranje Kenanove smjene 27.12. po brojanju 28.12.', () => {
+  const g = napraviOkruzenje({ sada: SAT });
+  g.setupSpreadsheet();
+  const id = g.SMJENA_KENAN_1227;
+  ok(g.startShift({ shift_id: id, radnik: 'Kenan', pocetna: pocetno(g, { voda05: 70, voda1: 40, redbull: 5, mega_watt: 16, powerade: 30, kreatin: 100 }), kasa_pocetna: '399' }));
+  ok(g.pushEvents(id, [{ event_id: 'k1', tip: 'SALE', product_id: 'voda1', kolicina: 1, cijena: 2, ukupno: 2, timestamp: '2026-12-27 17:09:00' }]));
+  delete g.__props.SEED_ZATVORI_1227; delete g.__props.VERZIJA_SEME;
+  ok(g.getBootstrap());
+  const s = g.__tabela('SMJENE').find(x => x.shift_id === id);
+  assert.equal(s.status, 'CLOSED');
+  assert.equal(Number(s.kasa_stvarno), 401);
+  assert.equal(Number(s.kasa_ocekivano), 399, 'Kenanova prodaja izašla iz kase');
+  const inv = pid => g.__tabela('INVENTURA').find(x => x.shift_id === id && x.product_id === pid);
+  assert.equal(Number(inv('mega_watt').razlika_kom), 0);
+  assert.equal(Number(inv('powerade').razlika_kom), 0, 'nebrojano = očekivano');
+  assert.equal(Number(inv('voda1').stvarno_zavrsno), 37);
+});

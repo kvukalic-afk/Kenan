@@ -86,7 +86,7 @@ var SEED_PROIZVODI = [
 var TIPOVI = ['SALE', 'UNDO_SALE', 'RESTOCK', 'ADJUSTMENT', 'NAPOMENA', 'POTROSNJA', 'KASA_IZLAZ', 'TRENING_KLIJENTA'];
 var MAX_PROIZVODA_U_PREGLEDU = 40;
 var TIPOVI_PROIZVODA = ['roba', 'usluga', 'dnevna', 'clanarina', 'trener'];
-var VERZIJA_SEME = '25';
+var VERZIJA_SEME = '26';
 var DANI = ['pon', 'uto', 'sri', 'cet', 'pet', 'sub', 'ned'];   // povećaj kad se mijenja struktura tabela — nadogradnja se radi sama pri prvom otvaranju
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1465,6 +1465,50 @@ function nadogradiOdmah_() {
     osigurajTabele_(true);
     svojstva_().setProperty('VERZIJA_SEME', VERZIJA_SEME);
   });
+  try { zatvoriKenan1227_(); } catch (e) { logMigracija_('SEED_ZATVORI_1227', e); }
+}
+
+/** Kenanova smjena od 27.12. ostala otvorena — zatvara se po njegovom brojanju od 28.12. (jednom). */
+var SMJENA_KENAN_1227 = 'Sb4d3d4f0-d0e5-4128-9ee0-4d4f6f89bc60';
+function zatvoriKenan1227_() {
+  if (svojstva_().getProperty('SEED_ZATVORI_1227')) return;
+  svojstva_().setProperty('SEED_ZATVORI_1227', '1');
+  var red = null;
+  tabela_(TAB.SMJENE).redovi.forEach(function (r) { if (s_(r.shift_id) === SMJENA_KENAN_1227) red = r; });
+  if (!red || s_(red.status) !== 'OPEN') return;
+  var t = sada_(), radnik = s_(red.radnik);
+  zakljucano_(function () {
+    var tp = tabela_(TAB.PROIZVODI);
+    tp.redovi.forEach(function (r) {
+      var id = s_(r.product_id);
+      if (id === 'malt') azurirajRed_(tp, r, { aktivan: false, naziv: 'Malt (duplikat — koristi Laško Malt)' });
+      if (id === 'hell') azurirajRed_(tp, r, { naziv: 'Hell 0,25 L', nabavna_cijena: 0.99, paket: 24 });
+    });
+    var tDog = tabela_(TAB.DOGADJAJI), dog = dogadjajiSmjene_(SMJENA_KENAN_1227, tDog);
+    var promet = 0;
+    dog.forEach(function (e) { var tip = s_(e.tip_dogadjaja || e.tip); if (tip === 'SALE' || tip === 'UNDO_SALE') promet += (tip === 'UNDO_SALE' ? -Math.abs(num_(e.ukupno)) : num_(e.ukupno)); });
+    var ev = function (id, tip, pid, naziv, kol, nap, izlaz) {
+      return { event_id: 'E-zatv1227-' + id, shift_id: SMJENA_KENAN_1227, datum: datum_(red.datum), timestamp: t.ts, radnik: radnik,
+        tip_dogadjaja: tip, product_id: pid, proizvod: naziv, kolicina: kol, cijena: izlaz || 0, ukupno: 0, napomena: nap, osoba: izlaz ? 'Kenan' : '', izlaz_km: izlaz || '' };
+    };
+    var nove = [
+      ev('mw', 'ADJUSTMENT', 'mega_watt', 'Mega Watt', 156, 'Skladište prvi put prebrojano: 6 paketa + pola paketa (12)'),
+      ev('malt', 'ADJUSTMENT', 'malt', 'Malt', -24, 'Duplikat Laško Malta (ista dostava upisana dva puta)')
+    ];
+    if (promet > 0) nove.push(ev('kasa', 'KASA_IZLAZ', '', '', 0, 'Kenan uzeo svoju prodaju iz smjene 27.12.', r2_(promet)));
+    dodajRedove_(tDog, nove);
+  });
+  // očekivano za sve što Kenan nije brojao, da ne pravi lažne razlike
+  var ps = pocetnaSmjene_(SMJENA_KENAN_1227, tabela_(TAB.INVENTURA));
+  var sz = sazetakDogadjaja_(dogadjajiSmjene_(SMJENA_KENAN_1227, tabela_(TAB.DOGADJAJI)), {});
+  var brojano = { voda05: 61, voda1: 37, redbull: 4, mega_watt: 172, hell: 24, hell_0_5_l: 2, lasko_malt: 23, malt: 0, kreatin: 80 };
+  var b = {};
+  Object.keys(ps.pocetna).forEach(function (pid) {
+    if (brojano[pid] !== undefined) { b[pid] = brojano[pid]; return; }
+    var x = sz[pid] || { prodano: 0, dopunjeno: 0, korekcija: 0, potroseno: 0 };
+    b[pid] = Math.max(0, Math.round(num_(ps.pocetna[pid]) + x.dopunjeno + x.korekcija - x.prodano - x.potroseno));
+  });
+  closeShift(SMJENA_KENAN_1227, b, '401', 'Zatvorio Claude po Kenanovom brojanju 28.12. Nebrojano (PowerRade, Somersby…) = očekivano. Kenan svoju prodaju uzeo sebi.');
 }
 
 function getBootstrap() {
