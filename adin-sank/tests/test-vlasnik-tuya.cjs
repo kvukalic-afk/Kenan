@@ -1048,3 +1048,16 @@ test('paketi 26.12.: broj komada u paketu za pića', () => {
   const p = id => b.proizvodi.find(x => x.product_id === id);
   assert.deepEqual([p('powerade').paket, p('voda1').paket, p('voda05').paket, p('mega_watt').paket, p('hell_0_5_l').paket], [12, 6, 12, 24, 24]);
 });
+
+test('djeca 28.12.: upisana jednom, bez naplate', () => {
+  const g = napraviOkruzenje({ sada: SAT });
+  g.setupSpreadsheet();
+  delete g.__props.SEED_DJECA_1228; delete g.__props.VERZIJA_SEME;
+  ok(g.getBootstrap());
+  delete g.__props.SEED_DJECA_1228; delete g.__props.VERZIJA_SEME;
+  ok(g.getBootstrap());
+  const c = g.__tabela('CLANOVI').filter(x => String(x.member_id).startsWith('M-djeca-'));
+  assert.equal(c.length, 4);
+  assert.match(c.find(x => x.ime === 'Ahmed Malić').napomena, /70 KM/);
+  assert.equal(g.__tabela('DOGADJAJI').filter(d => d.tip_dogadjaja === 'SALE').length, 0);
+});

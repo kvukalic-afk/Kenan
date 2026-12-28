@@ -86,7 +86,7 @@ var SEED_PROIZVODI = [
 var TIPOVI = ['SALE', 'UNDO_SALE', 'RESTOCK', 'ADJUSTMENT', 'NAPOMENA', 'POTROSNJA', 'KASA_IZLAZ', 'TRENING_KLIJENTA'];
 var MAX_PROIZVODA_U_PREGLEDU = 40;
 var TIPOVI_PROIZVODA = ['roba', 'usluga', 'dnevna', 'clanarina', 'trener'];
-var VERZIJA_SEME = '24';
+var VERZIJA_SEME = '25';
 var DANI = ['pon', 'uto', 'sri', 'cet', 'pet', 'sub', 'ned'];   // povećaj kad se mijenja struktura tabela — nadogradnja se radi sama pri prvom otvaranju
 
 /* ═══════════════════════════════════════════════════════════════
@@ -945,6 +945,27 @@ function osigurajTabele_(formatiraj) {
       th.redovi.forEach(function (r) { if (s_(r.product_id) === 'hell_0_5_l') { azurirajRed_(th, r, { paket: 24 }); uradjeno.push('Hell: paket 24'); } });
     }
   } catch (e) { logMigracija_('SEED_HELL24_1226', e); }
+  // dječji termin (vlasnik, 28.12.): djeca Malić i Vedad/Harun upisani kao članovi, još NIJE plaćeno
+  try {
+    if (!svojstva_().getProperty('SEED_DJECA_1228')) {
+      svojstva_().setProperty('SEED_DJECA_1228', '1');
+      var tc = tabela_(TAB.CLANOVI), ima = {};
+      tc.redovi.forEach(function (r) { ima[s_(r.member_id)] = true; });
+      var dug = 'Dječji termin (sri, sub, ned 16:00–17:30). NIJE PLAĆENO. ';
+      var nova = [
+        ['M-djeca-ahmed', 'Ahmed Malić', '2026-12-16', '2027-01-16', dug + 'Mama će uplatiti 70 KM. Stričevići Kan i Ela (doveli Ahmed i Iman): 26. i 27.12. trening 2×2×7 KM + 4 male vode = 32 KM, nije plaćeno.'],
+        ['M-djeca-iman', 'Iman Malić', '2026-12-16', '2027-01-16', dug + 'Mama će uplatiti 35 KM (drugo dijete).'],
+        ['M-djeca-vedad', 'Vedad', '2026-12-19', '2027-01-19', dug + 'Iznos još nije dogovoren.'],
+        ['M-djeca-harun', 'Harun', '2026-12-19', '2027-01-19', dug + 'Iznos još nije dogovoren.']
+      ].filter(function (x) { return !ima[x[0]]; }).map(function (x) {
+        var o = {};
+        KOLONE.CLANOVI.forEach(function (k) { o[k] = ''; });
+        Object.assign(o, { member_id: x[0], ime: x[1], vrsta: 'clan30', pocetak: x[2], istek: x[3], zadnje_produzenje: x[2], napomena: x[4], aktivan: true });
+        return o;
+      });
+      if (nova.length) { dodajRedove_(tc, nova); uradjeno.push('upisana djeca (dječji termin): ' + nova.length); }
+    }
+  } catch (e) { logMigracija_('SEED_DJECA_1228', e); }
 
   // 12.12.: Kenan uzeo 70 € + 50 KM iz kase (između smjena) za nabavku pića i vode — objašnjenje razlike 571 → 379 KM
   try {
